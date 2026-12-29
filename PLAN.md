@@ -22,12 +22,13 @@ Her aşama çalışan, test edilmiş ve kurulabilir bir sürümle biter. GitHub'
 
 | Aşama | Sürüm | Maddeler |
 |---|---|---|
-| 1. Temel | 0.1.0 | A1, A2, A3, B1, B2, F1, H1, EK1, ayarlar iskeleti (H2'nin ilk parçası), logo, banner, README |
-| 2. Günlük kullanım | 0.2.0 | A4, B3, B4, D1, D2, G1, G2, H2, H3, H4, EK2 (fonksiyonlar) |
-| 3. Yol takibi | 0.3.0 | C1, C2, C3, EK2 (API'ler), EK3 |
+| 1. Temel | 0.1.0 | A1, A2, A3, B1, B2, F1, H1, EK1, EK11, EK15, ayarlar iskeleti (H2'nin ilk parçası), logo, banner, README |
+| 2. Günlük kullanım | 0.2.0, ardından 0.2.1 | 0.2.0: A4, B3, B4, D1, D2, G1, G2, H2, H3, H4, EK2 (fonksiyonlar). 0.2.1: EK8, EK10, EK12, EK13, EK14, EK16 |
+| 3. Yol takibi | 0.3.0 | C1, C2, C3, EK2 (API'ler), EK3, EK5, EK17, EK18, EK19 |
 | 4. Diller | 0.4.0 | F2, F5, F3, F4 |
-| 5. Geçmiş ve sağlık | 0.5.0 | E1, E2, E3, D3, D4, D5 |
-| 6. İleri | 0.6.0, ardından 1.0.0 | A5, A6, B5, B6, C4, G3, G4, G5, EK4 |
+| 5. Geçmiş ve sağlık | 0.5.0 | E1, E2, E3, D3, D4, D5, EK6, EK7 |
+| 6. İleri | 0.6.0, ardından 1.0.0 | A5, A6, B5, B6, C4, G3, G4, G5, EK4, EK20 |
+| 1.0.0'dan sonra | 1.1.0 | EK9 |
 
 | ID | Özellik | Aşama | Nasıl yapılacak | Durum |
 |---|---|---|---|---|
@@ -80,6 +81,24 @@ Toplam 38 madde: 7 + 10 + 3 + 4 + 6 + 8.
 | EK2 | Kırılan sözleşme uyarısı | 2 ve 3 | Eski ve yeni imza (3. aşamada API adresi ve yöntemi) karşılaştırılır; eski hâliyle çağıranlar ayrı renk ve simgeyle gösterilir | planlanan |
 | EK3 | Korumasız adres kontrolü | 3 | Giriş kontrolü ara katmanından geçmeden tabloya yazan rotalar; sonuç her zaman "olası" | planlanan |
 | EK4 | Rehberli tur | 6 | Haritada sıralı duraklar ve notlar; G4'ün HTML çıktısına da girer | planlanan |
+| EK5 | Ortam değişkeni haritası | 3 | `process.env.X` gibi kullanımlar koddan okunur; yalnızca adlar, `.env` açılmaz | planlanan |
+| EK6 | npm paket haritası | 5 | `package.json` ile içe aktarmalar karşılaştırılır; hiç kullanılmayan "olası" | planlanan |
+| EK7 | TODO ve FIXME | 5 | Yorumlardan toplanır, haritada katman olarak açılır | planlanan |
+| EK8 | Kaldığın yerden devam | 2 | Son bakılan yerler, kamera konumu ve commit'lenmemiş değişiklikler | planlanan |
+| EK9 | React ve Next.js için yol takibi | 1.1.0 | JSX olayları, `app/api` rotaları ve sunucu eylemleri C1'e eklenir | planlanan |
+| EK10 | Hatadan haritaya | 2 | Yapıştırılan hata çıktısındaki dosya ve satırlar fonksiyonlara eşlenir, sırayla yanar | planlanan |
+| EK11 | İki yer arasındaki yol | 1 | Grafikte en kısa yol; kesin yol varsa önce o, yol yoksa açıkça söylenir | planlanan |
+| EK12 | Mini pencere | 2 | Üstte kalan küçük pencere; yalnızca son kaydın etkisi | planlanan |
+| EK13 | Kontrol listesi | 2 | Etkilenen yerler işaretlenebilir liste olur | planlanan |
+| EK14 | Odak görünümü | 2 | Seçilenin 1-3 adım çevresi kalır, gerisi silikleşir | planlanan |
+| EK15 | "Neden bağlı?" | 1 | Bağlantının kanıt satırı ve kesin/olası gerekçesi | planlanan |
+| EK16 | Bağlantı düzeltme | 2 | Elle gizlenen ve eklenen bağlantılar yerelde saklanır, "elle" diye işaretlenir | planlanan |
+| EK17 | Sütun etkisi | 3 | C1'in tersi: tablo ya da sütundan koda, API'ye ve düğmeye; `SELECT *` "olası" | planlanan |
+| EK18 | Döngüde sorgu | 3 | Döngü içinden doğrudan ya da dolaylı veritabanı çağrısı; dolaylı olanlar "olası" | planlanan |
+| EK19 | Karşılığı olmayan istek | 3 | Sunucuda bulunmayan adresler ve arayüzden hiç çağrılmayan rotalar | planlanan |
+| EK20 | README şeması | 6 | Klasör düzeyinde mimari şeması; SVG ya da Mermaid | planlanan |
+
+Toplam 38 madde ve 20 ek özellik.
 
 ### Her aşamanın bitme ölçütü
 
@@ -234,6 +253,8 @@ Ayrıca açılıştan pencereye en çok 2,5 sn, kurulum dosyası en çok 150 MB.
 
 **Yol takibi**
 - C1 başlangıçta yalnızca Express ile düz HTML/JS'i destekler. React, Next.js, Svelte ve Go sunucuları sonraki iş.
+- EK17'de sütun düzeyi, sorguda sütun adı yazılıysa kesindir. EK18 döngünün kaç kez döneceğini bilemez, yalnızca yeri gösterir.
+- EK19'da dışarıdan (mobil uygulama, webhook) çağrılan rotalar "çağrılmıyor" görünebilir.
 - C3 yalnızca kodda görünen SQL'i okur. ORM desteği ilk sürümde yok.
 - C4 yalnızca Node.js ve tarayıcı JavaScript'inde çalışır, kaydedilen programı yavaşlatır. Değişken değeri, adres parametresi ve istek içeriği kaydedilmez.
 
