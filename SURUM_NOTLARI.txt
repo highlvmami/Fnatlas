@@ -6,3 +6,4 @@ Hazırlık (30.12.2026)
 - Klasör GitHub reposuna bağlandı.
 - Tasarım ve aşama planı yazıldı: PLAN.md. Bütün maddelerin aşaması, teknoloji seçimleri, doğruluk ve hız hedefleri, baştan bilinen sınırlar içinde.
 - Henüz çalışan bir program yok; plan onaylanınca 1. aşama başlar.
+- Plana dört ek özellik girdi: etki geçmişi, kırılan sözleşme uyarısı, korumasız adres kontrolü ve rehberli tur.

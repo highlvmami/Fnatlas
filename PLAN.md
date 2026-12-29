@@ -22,12 +22,12 @@ Her aşama çalışan, test edilmiş ve kurulabilir bir sürümle biter. GitHub'
 
 | Aşama | Sürüm | Maddeler |
 |---|---|---|
-| 1. Temel | 0.1.0 | A1, A2, A3, B1, B2, F1, H1, ayarlar iskeleti (H2'nin ilk parçası), logo, banner, README |
-| 2. Günlük kullanım | 0.2.0 | A4, B3, B4, D1, D2, G1, G2, H2, H3, H4 |
-| 3. Yol takibi | 0.3.0 | C1, C2, C3 |
+| 1. Temel | 0.1.0 | A1, A2, A3, B1, B2, F1, H1, EK1, ayarlar iskeleti (H2'nin ilk parçası), logo, banner, README |
+| 2. Günlük kullanım | 0.2.0 | A4, B3, B4, D1, D2, G1, G2, H2, H3, H4, EK2 (fonksiyonlar) |
+| 3. Yol takibi | 0.3.0 | C1, C2, C3, EK2 (API'ler), EK3 |
 | 4. Diller | 0.4.0 | F2, F5, F3, F4 |
 | 5. Geçmiş ve sağlık | 0.5.0 | E1, E2, E3, D3, D4, D5 |
-| 6. İleri | 0.6.0, ardından 1.0.0 | A5, A6, B5, B6, C4, G3, G4, G5 |
+| 6. İleri | 0.6.0, ardından 1.0.0 | A5, A6, B5, B6, C4, G3, G4, G5, EK4 |
 
 | ID | Özellik | Aşama | Nasıl yapılacak | Durum |
 |---|---|---|---|---|
@@ -71,6 +71,15 @@ Her aşama çalışan, test edilmiş ve kurulabilir bir sürümle biter. GitHub'
 | H4 | Klavyeyle gezinme | 2 | Kutular arası oklar, içeri/dışarı, komut paleti | planlanan |
 
 Toplam 38 madde: 7 + 10 + 3 + 4 + 6 + 8.
+
+### Ek özellikler
+
+| ID | Özellik | Aşama | Nasıl yapılacak | Durum |
+|---|---|---|---|---|
+| EK1 | Etki geçmişi | 1 | Her kaydın etki sonucu yerelde saklanır; seçilince haritada yeniden yanar | planlanan |
+| EK2 | Kırılan sözleşme uyarısı | 2 ve 3 | Eski ve yeni imza (3. aşamada API adresi ve yöntemi) karşılaştırılır; eski hâliyle çağıranlar ayrı renk ve simgeyle gösterilir | planlanan |
+| EK3 | Korumasız adres kontrolü | 3 | Giriş kontrolü ara katmanından geçmeden tabloya yazan rotalar; sonuç her zaman "olası" | planlanan |
+| EK4 | Rehberli tur | 6 | Haritada sıralı duraklar ve notlar; G4'ün HTML çıktısına da girer | planlanan |
 
 ### Her aşamanın bitme ölçütü
 
