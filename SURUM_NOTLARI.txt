@@ -1,0 +1,8 @@
+FNATLAS — SÜRÜM NOTLARI
+=======================
+
+Hazırlık (30.12.2026)
+----------------------------------------------------
+- Klasör GitHub reposuna bağlandı.
+- Tasarım ve aşama planı yazıldı: PLAN.md. Bütün maddelerin aşaması, teknoloji seçimleri, doğruluk ve hız hedefleri, baştan bilinen sınırlar içinde.
+- Henüz çalışan bir program yok; plan onaylanınca 1. aşama başlar.

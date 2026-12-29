@@ -1,0 +1,282 @@
+# Fnatlas: tasarım ve aşama planı
+
+> See what your change touches.
+
+**Durum:** taslak, onay bekliyor (30.12.2026). Onaydan önce uygulama kodu yazılmaz.
+
+Fnatlas bir kod reposunu gezilebilir, canlı bir 2B haritaya çeviren ücretsiz bir Windows programıdır. Bir dosya kaydedildiğinde değişikliğin dokunduğu yerler haritada yanar; bir düğmeden veritabanı tablosuna kadar giden yol izlenebilir.
+
+## 1. Değişmez kurallar
+
+1. Ücretli ya da kotalı servis, API anahtarı ve yapay zekâ özelliği yok.
+2. Kod bilgisayardan çıkmaz. İnternet yalnızca güncelleme kontrolü (H1) ve isteğe bağlı GitHub özelliği (G3) için kullanılır. Telemetri yok.
+3. Harita sade ve 2B.
+4. Analiz edilen repodaki kod kendiliğinden çalıştırılmaz. B4 ve C4 yalnızca kullanıcı başlatınca çalışır.
+5. Kesin bağlantı ile olası bağlantı her yerde ayrı gösterilir.
+6. `.env`, anahtar dosyaları ve `.gitignore` kapsamındakiler varsayılan olarak atlanır.
+7. Analiz edilen repoya, kullanıcı istemedikçe hiçbir dosya yazılmaz. Fnatlas verisi `%APPDATA%\Fnatlas` altında durur.
+
+## 2. Aşamalar ve bütün maddeler
+
+Her aşama çalışan, test edilmiş ve kurulabilir bir sürümle biter. GitHub'da sürüm yayımlamadan önce ayrıca onay alınır.
+
+| Aşama | Sürüm | Maddeler |
+|---|---|---|
+| 1. Temel | 0.1.0 | A1, A2, A3, B1, B2, F1, H1, ayarlar iskeleti (H2'nin ilk parçası), logo, banner, README |
+| 2. Günlük kullanım | 0.2.0 | A4, B3, B4, D1, D2, G1, G2, H2, H3, H4 |
+| 3. Yol takibi | 0.3.0 | C1, C2, C3 |
+| 4. Diller | 0.4.0 | F2, F5, F3, F4 |
+| 5. Geçmiş ve sağlık | 0.5.0 | E1, E2, E3, D3, D4, D5 |
+| 6. İleri | 0.6.0, ardından 1.0.0 | A5, A6, B5, B6, C4, G3, G4, G5 |
+
+| ID | Özellik | Aşama | Nasıl yapılacak | Durum |
+|---|---|---|---|---|
+| A1 | Klasör → dosya → fonksiyon haritası | 1 | İç içe kutular; ayrıntı yakınlaştıkça açılır | planlanan |
+| A2 | Kod önizleme, VS Code'da satırı açma | 1 | Yan panel, salt okunur; `vscode://file/...:satır` | planlanan |
+| A3 | Arama ve haritada oraya uçma | 1 | SQLite FTS5 dizini, bulanık eşleşme | planlanan |
+| A4 | Renk katmanları | 2 | Değişim sıklığı git'ten, karmaşıklık koddan, test durumu bağlantılardan | planlanan |
+| A5 | Elle yerleştirme | 6 | Kutunun üst kutuya göre konumu saklanır | planlanan |
+| A6 | Not ve etiket | 6 | Yerel veritabanında; istenirse dosyaya aktarma | planlanan |
+| B1 | Kim kullanıyor, kimi kullanıyor | 1 | Bağlantı grafiğinde iki yönlü sorgu | planlanan |
+| B2 | Kaydedince canlı yanma | 1 | Bkz. bölüm 4 | planlanan |
+| B3 | Commit öncesi risk özeti | 2 | `git diff` ile değişen fonksiyonlar, etkilenenler, testi olmayanlar | planlanan |
+| B4 | Yalnızca etkilenen testler | 2 | Düğmeyle başlar; önce `node --test`, Vitest, Jest | planlanan |
+| B5 | "Silsem ne olur?" | 6 | Grafiğin bellekteki kopyasında deneme; dosyaya dokunmaz | planlanan |
+| B6 | İki branch'i karşılaştırma | 6 | Dosyalar git nesnelerinden okunur, branch değiştirilmez | planlanan |
+| C1 | Düğme → API → servis → tablo | 3 | Bkz. bölüm 5 | planlanan |
+| C2 | API adresleri ve kullanıldıkları yerler | 3 | Express rotaları ile `fetch` ve sarmalayıcı çağrıları eşlenir | planlanan |
+| C3 | Tabloyu okuyan ve yazan kod | 3 | Koddaki SQL metni ayrıştırılır; veritabanına bağlanılmaz | planlanan |
+| C4 | Çalışma anı kaydı | 6 | Kullanıcı başlatır; yalnızca fonksiyon kimliği, sıra ve süre | planlanan |
+| D1 | Kullanılmayan kod ve dosyalar | 2 | Giriş noktalarından ulaşılamayanlar; yalnızca öneri | planlanan |
+| D2 | Döngüsel bağımlılıklar | 2 | Güçlü bağlı bileşenler (Tarjan) | planlanan |
+| D3 | Kopyalanmış kod | 5 | Sözcük dizisi parmak izleri (winnowing) | planlanan |
+| D4 | Mimari kurallar | 5 | Kural dosyası; ihlal haritada ve terminalde | planlanan |
+| D5 | Sağlık puanı | 5 | Açık formül; her puanın yanında kırılımı | planlanan |
+| E1 | Zaman çubuğu | 5 | Seçilmiş commit'lerden dosya düzeyinde anlık görüntüler | planlanan |
+| E2 | Birlikte değişen dosyalar | 5 | Git geçmişinde ortak commit sayısı ve oranı | planlanan |
+| E3 | Fonksiyonun geçmişi | 5 | `git log -L`, ad değişimi için imza benzerliği | planlanan |
+| F1 | TypeScript/JavaScript | 1 | TypeScript derleyicisi | planlanan |
+| F2 | Go | 4 | tree-sitter; Go kuruluysa gopls | planlanan |
+| F3 | Python | 4 | Programla gelen Pyright | planlanan |
+| F4 | C# | 4 | Roslyn; proje dosyası çalıştırılmadan | planlanan |
+| F5 | Svelte ve Vue | 4 | Dillerin kendi derleyicileriyle TypeScript'e eşleme | planlanan |
+| G1 | VS Code eklentisi | 2 | Fonksiyon üstünde etki sayısı; "haritada göster" | planlanan |
+| G2 | `fnatlas` terminal komutu | 2 | Aynı çekirdek; programla birlikte kurulur | planlanan |
+| G3 | PR'a etki özeti | 6 | GitHub Action; yalnızca elle eklenen repoda | planlanan |
+| G4 | Görsel ya da tek HTML paylaşımı | 6 | PNG/SVG/HTML; kaynak kod sorusu varsayılan "hayır" | planlanan |
+| G5 | Çoklu repo | 6 | Repo en üst kutu olur; paket adları ve API adresleriyle bağlanır | planlanan |
+| H1 | Sürüm kontrolü ve güncelleme | 1 | electron-updater ve GitHub Releases; erişilemiyorsa uyarı | planlanan |
+| H2 | Tema ve ayrıntılı ayarlar | 2 | Ayarlarda arama; iskelet ve açık/koyu tema 1. aşamada | planlanan |
+| H3 | Türkçe ve İngilizce arayüz | 2 | Metinler 1. aşamadan itibaren çeviri dosyasında tutulur | planlanan |
+| H4 | Klavyeyle gezinme | 2 | Kutular arası oklar, içeri/dışarı, komut paleti | planlanan |
+
+Toplam 38 madde: 7 + 10 + 3 + 4 + 6 + 8.
+
+### Her aşamanın bitme ölçütü
+
+- **1:** Gerçek bir repo açılır, haritada gezilir, kaydedilen değişikliğin etkisi yanar. Doğruluk ve hız raporu yazılır. Kurulum ve bir sürümden diğerine güncelleme denenir.
+- **2:** Bir commit'in risk özeti hem programda hem terminalde aynı sonucu verir. Yalnızca etkilenen testler çalışır.
+- **3:** Gerçek bir projede en az 10 düğmenin tabloya kadar yolu elle doğrulanır.
+- **4:** Her dil kendi test setiyle ölçülür; hedefi tutmayan dil README'de "deneysel" yazılır.
+- **5:** Sağlık puanı aynı commit için her çalıştırmada aynı çıkar.
+- **6:** 1.0.0'dan önce temiz bir Windows'ta kurulum denenir.
+
+## 3. Teknoloji seçimleri
+
+| Konu | Seçim | Neden |
+|---|---|---|
+| Kabuk | Electron 45, `sandbox` ve `contextIsolation` açık, `nodeIntegration` kapalı | WebGL, VS Code eklentisiyle ortak dil ve hazır güncelleme altyapısı |
+| Dil | TypeScript, strict | Çekirdek, arayüz, terminal ve eklenti aynı dilde |
+| TS/JS analizi | **TypeScript 7.1 API**, arkasında değiştirilebilir bir katman ve yedek olarak 6.0 | Aşağıdaki ölçüm |
+| Diğer diller | tree-sitter (WASM), üstüne dilin kendi aracı | Araç kurulu değilse de harita çıkar, bağlantılar "olası" kalır |
+| Veri | SQLite, Node'un yerleşik `node:sqlite` modülü | Electron'la geliyor, ayrı derlenen parça gerekmiyor; FTS5'in çalıştığı denendi |
+| Harita | PixiJS 8 (WebGL) | Çok sayıda kutu ve yazıyı tek çizim yüzeyinde toplar |
+| Yerleşim | Kendi iç içe kutu yerleşimimiz | Yeni dosya eklenince eski kutular yerinde kalmalı; hazır treemap'ler her değişiklikte kaydırır |
+| Dosya izleme | `@parcel/watcher` | Windows'ta klasör ağacını yerel olaylarla izler |
+| Paketleme | electron-builder (NSIS) ve electron-updater | Kurulum ve GitHub Releases güncellemesi |
+| Test | Vitest, Playwright | Çekirdek ve arayüz testleri |
+| Lisans | MIT | Kullanılan bütün parçalar izin verici lisanslı |
+
+### TypeScript 7.1 neden?
+
+7.1, 17.12.2026'da çıktı ve derleyici API'sini geri getirdi. İki sürüm aynı bilgisayarda (i5-1235U, 8 GB RAM), aynı dosyalarda, küçük bir deneme betiğiyle ölçüldü:
+
+| Repo | Dosya / çağrı | İlk tarama, 6.0 | İlk tarama, 7.1 | Tek dosya değişince, 6.0 (ortanca) | Tek dosya değişince, 7.1 (ortanca) |
+|---|---|---|---|---|---|
+| LumoraSocial | 58 / 4.817 | 1,3 sn | 0,4 sn | 49 ms | 6 ms |
+| Zelvo | 211 / 15.460 | 4,1 sn | 2,2 sn | 318 ms | 19 ms |
+| PackWhisper | 133 / 35.815 | 4,7 sn | 1,6 sn | 164 ms | 9 ms |
+
+- İlk iki repoda iki sürüm aynı sayıda bağlantı çözdü. PackWhisper'da 35.815 çağrının 68'inde sayılar farklı çıktı; nedeni 1. aşamada incelenecek.
+- "Tek dosya değişince" sütunları 6.0 için 20, 7.1 için 12 denemenin ortancasıdır.
+- Bu sayılar yalnızca derleyicinin payıdır. Veritabanı, dosya izleme ve çizim dahil değildir.
+- **Riski:** API çok yeni. Bu yüzden derleyici ayrı bir katmanın arkasında durur ve aynı test seti iki sürümde de çalıştırılır.
+
+## 4. Mimari
+
+```mermaid
+flowchart LR
+  subgraph Kabuklar
+    D[Masaüstü]
+    T[Terminal: fnatlas]
+    V[VS Code eklentisi]
+  end
+  subgraph Çekirdek["Çekirdek (arayüzden bağımsız paket)"]
+    S[Dosya tarayıcı ve gizli dosya süzgeci]
+    A[Dil çözümleyicileri]
+    G[(SQLite bağlantı grafiği)]
+    E[Etki motoru]
+    S --> A --> G --> E
+  end
+  D --> Çekirdek
+  T --> Çekirdek
+  V --> Çekirdek
+```
+
+```
+packages/core      tarama, dil çözümleyicileri, grafik, etki motoru
+packages/desktop   Electron: ana süreç, analiz süreci, arayüz
+packages/cli       fnatlas komutu
+packages/vscode    VS Code eklentisi
+fixtures/          elle doğrulanmış doğruluk projeleri
+```
+
+- **Süreçler:** Analiz ayrı bir süreçte (Electron `utilityProcess`) çalışır; arayüz yalnızca hazır sonucu alır ve donmaz. Arayüzün dosya sistemine erişimi yoktur, sınırlı ve doğrulanmış bir köprüyle konuşur.
+- **Veri modeli:** Düğüm (klasör, dosya, fonksiyon, sınıf, rota, tablo, arayüz öğesi) ve bağlantı (çağırır, içe aktarır, okur, yazar, istek atar, dinler). Her bağlantı kanıtını (dosya ve satır), güven türünü ve gerekçesini taşır.
+- **Artımlı güncelleme:** Dosyanın içerik özeti değişmediyse yeniden hesaplanmaz. Değişen dosyanın bağlantıları ve dışa açtığı adlar değiştiyse ona bağlı dosyalar yenilenir.
+
+### Canlı yanma (B2)
+
+1. Kayıt algılanır, art arda gelen olaylar kısa süre birleştirilir.
+2. Dosyanın eski ve yeni hâli fonksiyon fonksiyon karşılaştırılır. Yalnızca boşluk ya da yorum değiştiyse hiçbir şey yanmaz.
+3. Değişen fonksiyonlardan geriye doğru, onları kullananlar bulunur.
+4. Değişen yer en parlak, doğrudan kullananlar parlak, dolaylı olanlar uzaklaştıkça soluk yanar. Kesin yollar düz, olası yollar kesikli çizgiyle gösterilir.
+5. Yan panelde sayı ve liste çıkar: "3 fonksiyon değişti, 12 yer etkileniyor (9 kesin, 3 olası)".
+
+### Okunaklı harita
+
+- Uzakta yalnızca klasörler ve aralarındaki birleştirilmiş kalın bağlantılar görünür. Yaklaştıkça önce dosyalar, sonra fonksiyonlar açılır.
+- Bağlantıların tümü birden çizilmez. Varsayılan olarak seçili ya da yanan yerin bağlantıları görünür.
+- Renk tek başına anlam taşımaz; çizgi biçimi ve simge de kullanılır.
+
+### Kesin ve olası
+
+- **Kesin:** Derleyicinin ya da dil aracının tek bir hedefe çözdüğü bağlantı; ya da adresi ve yöntemi tek bir rotayla eşleşen istek.
+- **Olası:** Ad benzerliği, birden çok aday, çalışma anında kurulan ad, adres ya da SQL.
+- Çözülemeyen çağrılar gizlenmez; dosya başına "çözülemeyen" sayısı gösterilir.
+
+### Güvenlik
+
+- Git yalnızca okuma komutlarıyla ve repodaki ayarların program başlatmasını engelleyen seçeneklerle çağrılır (`core.fsmonitor`, harici diff ve textconv kapalı).
+- Repodaki derleyici eklentileri, derleme betikleri ve paket betikleri yüklenmez.
+- Git'e eklenmiş olsa bile `.env*`, `*.pem`, `*.key`, `*.pfx`, `id_rsa*` ve benzerleri atlanır; adları görünebilir, içerikleri okunmaz.
+
+## 5. Yol takibi (C1)
+
+İlk hedef Express ile düz HTML/JS:
+
+1. **Düğme:** HTML öğeleri ve `addEventListener` çağrıları. Öğe, seçici ve oluşturulduğu yer üzerinden eşlenir.
+2. **İstek:** `fetch` ve onu saran yardımcı fonksiyonlar. `api('/posts')` gibi çağrılarda sarmalayıcının eklediği ön ek hesaba katılır.
+3. **Rota:** `app.use('/api/posts', router)` ile `router.post('/')` birleştirilir; ara katmanlar yolda gösterilir.
+4. **Servis:** Rotadan sonra normal çağrı grafiği.
+5. **Tablo:** SQL metinlerinden tablo adı ve okuma/yazma ayrımı.
+
+İlk deneme projesinde ham bir sayımla 121 rota tanımı, 24 `app.use` kaydı, 87 olay dinleyicisi ve 212 SQL hazırlama çağrısı var; metni parçadan kurulan en az 5 SQL görüldü. Son grup "olası" kalacak.
+
+## 6. Doğruluk ölçümü
+
+- **Test seti:** `fixtures/` altında küçük projeler. Her birinin beklenen bağlantıları kod okunarak elle yazılır; Fnatlas'ın çıktısından üretilmez.
+- **1. aşama kapsamı:** En az 12 proje ve 250 bağlantı. Yeniden dışa aktarma, sınıf ve miras, geri çağırma, dinamik `import`, aynı adlı fonksiyonlar, CommonJS, JSX, olay dinleyicileri ve bilerek konmuş tuzaklar.
+- **Ölçü:** Doğru, kaçırılan ve yanlış sayısı; "kesin" ve "olası" için ayrı ayrı.
+- **Gerçek proje örneği:** LumoraSocial'dan rastgele 100 bağlantı elle kontrol edilir. Bu repo yalnızca okunur, programı çalıştırılmaz.
+- **Kural:** Rapor her sürümde README'ye yazılır. Doğruluk düşerse test başarısız olur.
+
+| Ölçü (TS/JS) | Hedef |
+|---|---|
+| "Kesin" denenlerin doğru olma oranı | en az %99 |
+| "Olası" denenlerin doğru olma oranı | en az %70 |
+| Var olan bağlantılardan bulunanlar (kesin + olası) | en az %90 |
+
+Go, Python, C#, Svelte ve Vue hedefleri 4. aşamanın başında, test setleri kurulunca yazılır.
+
+## 7. Hız hedefleri
+
+Ölçüm bilgisayarı: i5-1235U, 8 GB RAM, Intel UHD, 1920×1080, 60 Hz. Gerçek ölçümler her sürümde bu tabloya eklenir.
+
+| Ölçü | Küçük (~60 dosya) | Orta (~200 dosya) | Büyük (2.000 dosya, üretilmiş) | Gerçek |
+|---|---|---|---|---|
+| İlk tarama | ≤ 3 sn | ≤ 7 sn | ≤ 60 sn | ölçülmedi |
+| Değişmemiş repoyu yeniden açma | ≤ 1 sn | ≤ 1,5 sn | ≤ 4 sn | ölçülmedi |
+| Kayıttan haritanın yanmasına, ortanca | ≤ 250 ms | ≤ 300 ms | ≤ 700 ms | ölçülmedi |
+| Kayıttan haritanın yanmasına, %95 | ≤ 500 ms | ≤ 700 ms | ≤ 1,5 sn | ölçülmedi |
+| Bellek, bütün süreçler | ≤ 450 MB | ≤ 600 MB | ≤ 1,2 GB | ölçülmedi |
+| Gezinirken kare hızı, ortanca | 60 | 60 | ≥ 45 | ölçülmedi |
+
+Ayrıca açılıştan pencereye en çok 2,5 sn, kurulum dosyası en çok 150 MB.
+
+## 8. Yapılamayacak ya da sınırlı kalacaklar
+
+**Analiz**
+- Hiçbir durağan analiz bütün bağlantıları bulamaz. Çalışma anında kurulan adlar, `eval`, bağımlılık enjeksiyonu ve dışarıdan yüklenen eklentiler kaçabilir ya da "olası" kalır.
+- Tipsiz JavaScript'te derleyici tek başına yetmiyor: LumoraSocial'daki 4.817 çağrının 1.224'ünü (%25) çözemedi. En sık görülenler Express ve DOM çağrıları; bir kısmı Fnatlas'ın kendi Express bilgisiyle kapanacak, hepsi değil.
+- D1 (kullanılmayan kod) kesin hüküm vermez. Dışarıya açık paketlerde ve dinamik kullanımda yanlış öneri çıkabilir.
+- E3 fonksiyon adı ve yeri aynı anda değişirse geçmişi kaybedebilir.
+- E1 bütün commit'leri değil seçilmiş noktaları gösterir ve geçmişte dosya düzeyinde kalır.
+
+**Yol takibi**
+- C1 başlangıçta yalnızca Express ile düz HTML/JS'i destekler. React, Next.js, Svelte ve Go sunucuları sonraki iş.
+- C3 yalnızca kodda görünen SQL'i okur. ORM desteği ilk sürümde yok.
+- C4 yalnızca Node.js ve tarayıcı JavaScript'inde çalışır, kaydedilen programı yavaşlatır. Değişken değeri, adres parametresi ve istek içeriği kaydedilmez.
+
+**Diller**
+- F2: Go kurulu değilse yöntem ve arayüz çağrıları çoğunlukla "olası" kalır.
+- F4: Roslyn için .NET çalışma ortamı gerekir; yoksa tree-sitter kullanılır. MSBuild repodaki kodu çalıştırabildiği için proje dosyaları yalnızca okunur; kaynak üreteçlerinin ürettiği kod görünmez.
+- F3: Python'da tipsiz kod ve dinamik özellikler nedeniyle doğruluk TypeScript'ten düşük olacak.
+
+**Test**
+- B4 ilk sürümde `node --test`, Vitest ve Jest ile çalışır. Etkilenen test seçimi bağlantı grafiğine dayanır; dinamik bağlantı varsa test kaçabilir. Bu yüzden "hepsini çalıştır" da durur.
+- "Testi yok", bir testten ulaşılamıyor demektir; gerçek kapsama ölçümü değildir. Varsa `lcov` raporu okunur.
+
+**Dağıtım**
+- Kurulum dosyası imzasız olacak, çünkü kod imzalama sertifikası ücretli. Windows SmartScreen ilk açılışta uyarı gösterebilir. Güncelleme dosyaları özetiyle doğrulanır, ama bu yayıncı imzasının yerini tutmaz. Açık kaynak projelere ücretsiz imza veren SignPath Foundation'a 1.0.0'a doğru başvurulabilir; kabulü garanti değil.
+- G1 önce `.vsix` dosyası olarak verilir. VS Code Marketplace yayını için repo sahibinin yayıncı hesabı açması gerekir.
+- **G3 "kotasız" kuralıyla kısmen çelişir:** GitHub Actions herkese açık repolarda ücretsizdir, özel repolarda aylık bir kullanım sınırı vardır. Bu özellik için kod zaten GitHub'dadır ve özet yine GitHub'da kalır.
+- GitHub Actions ile otomatik derleme için `gh` oturumuna `workflow` izni gerekir; o zamana kadar sürümler yerelde derlenir.
+- Yalnızca Windows x64.
+
+## 9. Benzer araçlar ve fark
+
+- **Code Atlas Live:** Ücretsiz ve Apache 2.0. Kendi sitesine göre kaydedince diyagramları yeniliyor, değişiklikleri diyagramda renklendiriyor ve API isteğinden veritabanına kadar sıra diyagramı çiziyor. Yani "kaydedince canlı güncelleme" tek başına bize özgü değil.
+- **GitKraken Codemaps:** Kendi sitesinde erken erişimde; bağımlılık haritası ve ekip turları öne çıkıyor.
+
+Bu yüzden Fnatlas şu dört noktaya dayanır:
+1. Dosyanın değiştiğini değil, **değişen fonksiyonun kimleri etkilediğini** yakar.
+2. Yol, API'den değil **ekrandaki düğmeden** başlar.
+3. Her bağlantı **kesin ya da olası** diye işaretlidir ve doğruluk her sürümde ölçülüp yayımlanır.
+4. Yapay zekâ, hesap ve sunucu gerektirmeyen, editörden bağımsız tek bir program.
+
+## 10. 1. aşamanın iş sırası
+
+1. Logo: 4-5 özgün SVG taslak yan yana, seçim, simgeler ve banner.
+2. Doğruluk test seti ve ölçüm aracı (analizden önce).
+3. Çekirdek: tarama, gizli dosya süzgeci, TypeScript çözümleyicisi, SQLite grafiği.
+4. Artımlı güncelleme ve etki motoru; hız ölçümü.
+5. Harita: yerleşim, yakınlaştırma, arama, kod paneli.
+6. Canlı yanma.
+7. Ayarlar iskeleti, kurulum, güncelleme.
+8. README (Türkçe ve İngilizce), ölçüm sonuçları, 0.1.0 adayı.
+
+## 11. Çalışma kuralları
+
+- Her değişiklikten sonra `SURUM_NOTLARI.txt` güncellenir.
+- Yapılmamış özellikler README'de "planlanan" yazılır.
+- Özellik başına en çok 1-2 ekran görüntüsü.
+- Biten her adım `main` dalına gönderilir; sürüm yayımlamak ayrıca onay ister.
+
+## Kaynaklar
+
+- TypeScript 7.1: https://devblogs.microsoft.com/typescript/announcing-typescript-7-1/
+- Code Atlas Live: https://www.codeatlas.live/
+- GitKraken Codemaps: https://gitkraken.com/solutions/codemaps
+- SignPath Foundation: https://signpath.org/terms
+- electron-builder güncelleme: https://www.electron.build/docs/features/auto-update
