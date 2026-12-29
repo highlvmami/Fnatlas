@@ -5,11 +5,11 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import opentype from 'opentype.js';
 import wawoff2 from 'wawoff2';
-import { logos } from './logos.mjs';
+import { Resvg } from '@resvg/resvg-js';
+import { logo } from './logo.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../..');
-const SECILEN = '1-kutu-f'; // geçici; seçim yapılınca burası değişir
 
 const load = async (p) => {
   const b = await wawoff2.decompress(readFileSync(path.join(here, 'node_modules/@fontsource', p)));
@@ -68,7 +68,7 @@ function banner(t) {
   lit('e', 625, 262, 150, 24, t.far, 'refreshFeed()', t === themes.dark ? t.ink : '#14171C');
 
   const left = `
-<g transform="translate(46 74) scale(.72)">${logos[SECILEN].svg({ ink: t.ink, lit: t.lit, bg: t.bg })}</g>
+<g transform="translate(46 74) scale(.72)">${logo({ ink: t.ink, lit: t.lit, bg: t.bg })}</g>
 ${text('Fnatlas', 154, 146, 84, t.ink, 'head')}
 ${text('See what your change touches.', 58, 222, 32, t.ink, 'text')}
 ${text('A live map of your codebase,', 58, 266, 20, t.dim, 'text')}
@@ -108,20 +108,36 @@ ${o.join('\n')}</svg>`;
 
 mkdirSync(path.join(root, 'assets/logo'), { recursive: true });
 mkdirSync(path.join(root, 'docs'), { recursive: true });
-for (const [id, l] of Object.entries(logos))
-  for (const [n, t] of Object.entries(themes))
-    writeFileSync(path.join(root, `assets/logo/${id}-${n}.svg`), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">${l.svg(t)}\n</svg>\n`);
+for (const [n, t] of Object.entries(themes))
+  writeFileSync(path.join(root, `assets/logo/fnatlas-${n}.svg`), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">${logo(t)}\n</svg>\n`);
 for (const [n, t] of Object.entries(themes)) {
   writeFileSync(path.join(root, `docs/banner-${n}.svg`), banner(t));
   writeFileSync(path.join(root, `docs/path-${n}.svg`), yol(t));
 }
 
-// Yan yana karşılaştırma sayfası (yalnızca seçim için, repoya girmez)
-if (process.argv[2]) {
-  const cols = Object.entries(logos).map(([id, l], i) => {
-    const s = (t, px) => `<svg width="${px}" height="${px}" viewBox="0 0 128 128">${l.svg(t)}</svg>`;
-    const box = (t) => `<div class="b" style="background:${t.bg}">${s(t, 150)}<div class="r">${s(t, 48)}${s(t, 32)}${s(t, 16)}</div></div>`;
-    return `<div><h2>${i + 1}. ${l.ad}</h2>${box(themes.light)}${box(themes.dark)}</div>`;
-  }).join('');
-  writeFileSync(process.argv[2], `<!doctype html><meta charset="utf-8"><style>body{margin:0;padding:28px;background:#fff;font-family:"Segoe UI";display:grid;grid-template-columns:repeat(5,1fr);gap:20px;width:1344px}h2{font-size:20px;margin:0 0 12px}.b{border-radius:16px;padding:30px 0 20px;display:flex;flex-direction:column;align-items:center;gap:26px;margin-bottom:16px}.r{display:flex;gap:18px;align-items:center}</style>${cols}`);
-}
+// Uygulama simgesi: koyu zemin üzerinde logo. Küçük boyutlarda logo zemini daha çok doldurur.
+const icon = (px) => {
+  const k = px <= 24 ? 0.86 : px <= 48 ? 0.78 : 0.7;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="${themes.dark.bg}"/><g transform="translate(${64 * (1 - k)} ${64 * (1 - k)}) scale(${k})">${logo(themes.dark)}</g></svg>`;
+  return { svg, png: new Resvg(svg, { fitTo: { mode: 'width', value: px } }).render().asPng() };
+};
+const sizes = [16, 24, 32, 48, 64, 128, 256];
+const pngs = sizes.map((px) => icon(px).png);
+const head = Buffer.alloc(6 + 16 * sizes.length);
+head.writeUInt16LE(1, 2);
+head.writeUInt16LE(sizes.length, 4);
+let offset = head.length;
+sizes.forEach((px, i) => {
+  const at = 6 + 16 * i;
+  head.writeUInt8(px % 256, at);
+  head.writeUInt8(px % 256, at + 1);
+  head.writeUInt16LE(1, at + 4);
+  head.writeUInt16LE(32, at + 6);
+  head.writeUInt32LE(pngs[i].length, at + 8);
+  head.writeUInt32LE(offset, at + 12);
+  offset += pngs[i].length;
+});
+mkdirSync(path.join(root, 'assets/icon'), { recursive: true });
+writeFileSync(path.join(root, 'assets/icon/icon.ico'), Buffer.concat([head, ...pngs]));
+writeFileSync(path.join(root, 'assets/icon/icon.svg'), icon(512).svg + '\n');
+writeFileSync(path.join(root, 'assets/icon/icon-512.png'), icon(512).png);

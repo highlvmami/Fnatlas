@@ -8,6 +8,6 @@ Hazırlık (30.12.2026)
 - Henüz çalışan bir program yok; plan onaylanınca 1. aşama başlar.
 - Plana dört ek özellik girdi: etki geçmişi, kırılan sözleşme uyarısı, korumasız adres kontrolü ve rehberli tur.
 - Plana on altı ek özellik daha girdi (EK5-EK20). 2. aşama uzamasın diye iki sürüme bölündü: 0.2.0 ve 0.2.1.
-- Beş logo taslağı çizildi; seçim bekliyor, şimdilik "Kutu F" kullanılıyor.
+- Beş logo taslağı arasından "Kutu F" seçildi; uygulama simgeleri ondan üretildi.
 - README Türkçe ve İngilizce yazıldı; açık ve koyu temaya uyan hareketli banner eklendi.
 - MIT lisansı eklendi.
