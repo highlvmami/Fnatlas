@@ -74,14 +74,15 @@ Every item and how it will be built is in [PLAN.md](PLAN.md) (Turkish).
 The desktop app, the terminal command and the VS Code extension will share one core.
 
 ```mermaid
-flowchart LR
-  R[(Code repository)] --> S[Scanner and secret filter]
+flowchart TB
+  R[(Code repository)] --> core
   subgraph core [Core]
-    S --> A[Language analyzers] --> G[(SQLite link graph)] --> E[Impact engine]
+    direction LR
+    S[Scanner and secret filter] --> A[Language analyzers] --> G[(SQLite link graph)] --> E[Impact engine]
   end
-  E --> D[Desktop map]
-  E --> T[Terminal: fnatlas]
-  E --> V[VS Code extension]
+  core --> D[Desktop map]
+  core --> T[Terminal: fnatlas]
+  core --> V[VS Code extension]
 ```
 
 ## Speed

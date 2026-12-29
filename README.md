@@ -74,14 +74,15 @@ Bütün maddeler ve nasıl yapılacakları [PLAN.md](PLAN.md) dosyasında.
 Masaüstü programı, terminal komutu ve VS Code eklentisi aynı çekirdeği kullanacak.
 
 ```mermaid
-flowchart LR
-  R[(Kod reposu)] --> S[Tarayıcı ve gizli dosya süzgeci]
+flowchart TB
+  R[(Kod reposu)] --> core
   subgraph core [Çekirdek]
-    S --> A[Dil çözümleyicileri] --> G[(SQLite bağlantı grafiği)] --> E[Etki motoru]
+    direction LR
+    S[Tarayıcı ve gizli dosya süzgeci] --> A[Dil çözümleyicileri] --> G[(SQLite bağlantı grafiği)] --> E[Etki motoru]
   end
-  E --> D[Masaüstü haritası]
-  E --> T[Terminal: fnatlas]
-  E --> V[VS Code eklentisi]
+  core --> D[Masaüstü haritası]
+  core --> T[Terminal: fnatlas]
+  core --> V[VS Code eklentisi]
 ```
 
 ## Hız
