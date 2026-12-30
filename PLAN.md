@@ -252,6 +252,17 @@ Ayrıca açılıştan pencereye en çok 2,5 sn, kurulum dosyası en çok 150 MB.
 
 Ölçümler 30.12.2026'da paketlenmiş programla yapıldı: LumoraSocial (71 dosya), Zelvo (278 dosya) ve üretilmiş 2.000 dosya. Bütün hedefler tuttu. Aynı gün bilgisayarın belleği neredeyse doluyken yapılan iki büyük repo ölçümünde yeniden açma 5,0 ve 5,9 saniye, bir ölçümde %95 kayıt süresi 1.542 ms çıktı; yani yoğun bilgisayarda büyük repo hedefi aşılabiliyor.
 
+0.2.1, 0.2.0 ile aynı gün ve art arda ölçüldü. Bilgisayar yoğundu; aynı 0.2.0 paketi sabahki ölçümden 2-3 kat yavaş çıktı ve iki sürüm de bazı hedefleri aştı. Bu yüzden sayılar hedefle değil birbiriyle karşılaştırılmalı: 0.2.1 daha yavaş değil.
+
+| Yoğun bilgisayarda (0.2.0 → 0.2.1) | Orta (Zelvo) | Büyük (2.000 dosya) |
+|---|---|---|
+| İlk açılış | 11,7 → 10,3 sn | 39,1 → 19,5 sn |
+| Yeniden açma | 2,4 → 2,2 sn | 5,3 → 5,2 sn |
+| Kayıttan yanmaya, ortanca | 362 → 277 ms | 792 → 425 ms |
+| Kayıttan yanmaya, %95 | 2.308 → 1.589 ms | 1.468 → 676 ms |
+
+LumoraSocial'da son 0.2.1 paketi: ilk açılış 2,8 sn, yeniden açma 1,2 sn, ortanca 174 ms, %95 308 ms, 252 MB, 60 kare/sn. Yeniden açma hedefi (1 sn) bu ölçümde aşıldı.
+
 ## 8. Yapılamayacak ya da sınırlı kalacaklar
 
 **Analiz**
