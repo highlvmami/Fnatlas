@@ -407,6 +407,7 @@ function showPath(from: string, to: string, steps: PathStep[] | null, reverse: b
 // ---- etki ----
 const allowed = (i: ImpactItem): boolean => (settings.possible || i.certain) && (!settings.depth || i.depth <= settings.depth);
 function show(next: typeof shown, animate: boolean): void {
+  if (!next && shown && tab === 'impact' && opened) void loadDirty(); // liste yeniden görünecek
   shown = next;
   if (next) traceOpen = false;
   map.light(next?.items.filter(allowed) ?? [], animate);
@@ -609,6 +610,7 @@ function openTab(next: Tab): void {
   showLeft(true);
   tab = next;
   renderLeft();
+  if (next === 'impact' && !shown && !traceOpen && opened) void loadDirty();
   if (next === 'risk') void loadRisk(true);
   if (next === 'health') void loadHealth();
 }
@@ -931,7 +933,6 @@ function onEvent(e: AppEvent): void {
       resume(e.kept);
       opened = true;
       openTab(tab);
-      void loadDirty();
       renderStatus();
       if (e.files.length) cover.replaceChildren();
       else cover.replaceChildren(h('div', { class: 'loading' }, h('strong', {}, e.name), h('p', {}, t('status.empty')), h('button', { class: 'btn', onclick: () => void bridge.invoke('pickFolder') }, t('repo.openOther'))));
@@ -963,7 +964,7 @@ function onEvent(e: AppEvent): void {
       map.refresh();
       // Açık sekme kayıtlar durulunca kendini yeniler.
       clearTimeout(refreshTimer);
-      refreshTimer = window.setTimeout(() => (void loadDirty(), tab === 'risk' ? void loadRisk(false) : tab === 'health' && void loadHealth()), 700);
+      refreshTimer = window.setTimeout(() => (tab === 'risk' ? void loadRisk(false) : tab === 'health' ? void loadHealth() : !shown && !traceOpen && void loadDirty()), 700);
       break;
     }
     case 'failed':
