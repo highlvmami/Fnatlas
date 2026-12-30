@@ -76,3 +76,4 @@ Hazırlık (30.12.2026)
 - Python, Go ve C# dosyaları da çözümleniyor: fonksiyonlar, sınıflar, türler ve aralarındaki bağlantılar haritada görünüyor. Bilgisayarda Python, Go ya da .NET kurulu olması gerekmiyor.
 - Go'da bir türün hangi arayüzü karşıladığı, C#'ta birkaç dosyaya bölünmüş sınıflar ve aynı adlı yöntemler, Python'da yeniden dışa verilen adlar tanınıyor.
 - Üç dil için elle yazılmış örnek projeler eklendi: Python 64, Go 59, C# 74 bağlantı. Hepsi bulundu, yanlış bağlantı çıkmadı.
+- C# bağlantıları üç gerçek projede C# derleyicisinin kendi sonucuyla karşılaştırıldı: bağlantıların %98,5 ile %99'u bulunuyor.

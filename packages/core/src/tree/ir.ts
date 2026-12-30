@@ -14,7 +14,7 @@ export type Ex =
   | { k: 'call'; f: Ex; a: Ex[]; c: number | null; p: number }
   | { k: 'new'; t: T | null; a: Ex[]; c: number | null; i: Ex[]; p: number }
   | { k: 'lit'; n?: string }
-  | { k: 'at'; o: Ex; i: Ex[] }
+  | { k: 'at'; o: Ex; i: Ex[]; p?: number }
   | { k: 'wait'; o: Ex }
   | { k: 'fn'; ps: Param[]; b: St[] }
   | { k: 'cast'; t: T; o: Ex | null }

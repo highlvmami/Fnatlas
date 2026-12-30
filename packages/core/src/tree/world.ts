@@ -55,7 +55,8 @@ const COMMON = new Set(
     'execute executemany fetchone fetchall fetchmany commit rollback cursor connect disconnect send recv start stop run wait cancel result done submit shutdown map filter first last all any one delete save create exists find findall ' +
     'match search sub group groups startswith endswith lower upper title isdigit json text status post put patch head options request info debug warning error exception critical log main setup teardown next iter load loads dump dumps ' +
     'mkdir unlink rename resolve is_file is_dir glob rglob stat touch acquire release put_nowait get_nowait task_done setdefault discard union query session show hide destroy pack grid place config configure bind after quit ' +
-    'Add Remove Clear Contains Dispose ToString Equals GetHashCode Close Open Start Stop Run Write WriteLine Read ReadLine Append Insert Invoke Show Hide Save Load Update Create Delete Get Set Send Error String Len Less Swap Lock Unlock Done').split(' '),
+    'Add Remove Clear Contains Dispose ToString Equals GetHashCode Close Open Start Stop Run Write WriteLine Read ReadLine Append Insert Invoke Show Hide Save Load Update Create Delete Get Set Send Error String Len Less Swap Lock Unlock Done ' +
+    'Select Where Count Sum Any All Min Max First Last Single Skip Take Concat Except Union Zip Average Aggregate StartsWith EndsWith Substring Trim Split Join Replace IndexOf Insert').split(' '),
 );
 const SAME = /^(?:Where|OrderBy|OrderByDescending|ThenBy|ThenByDescending|Order|Take|Skip|TakeLast|SkipLast|TakeWhile|SkipWhile|ToList|ToArray|ToHashSet|ToImmutableArray|ToImmutableList|ToObservableCollection|AsEnumerable|AsQueryable|AsParallel|AsReadOnly|AsSpan|AsMemory|Distinct|DistinctBy|Reverse|Concat|Append|Prepend|Union|Except|Intersect|FindAll|GetRange|Slice|DefaultIfEmpty|copy|GetEnumerator|ToFrozenSet|ConfigureAwait|WithCancellation|union|difference|intersection)$/;
 const ONE = /^(?:First|FirstOrDefault|Last|LastOrDefault|Single|SingleOrDefault|ElementAt|ElementAtOrDefault|Find|FindLast|MinBy|MaxBy|Min|Max|Pop|Peek|Dequeue|pop|popleft|GetValueOrDefault|GetOrAdd|AddOrUpdate|get|setdefault|\w+Async)$/;
@@ -94,7 +95,7 @@ export class World {
     if (this.fresh) return;
     this.fresh = true;
     this.spaces = new Map(); this.typeOf = new Map(); this.methods = new Map(); this.exts = new Map(); this.memo = new Map(); this.selfs = new Map(); this.busy = new Set();
-    this.globals = []; this.ifaces = [];
+    this.globals = []; this.ifaces = []; this.names = null;
     if (this.lang === 'go') this.mods = [...this.files].filter((f) => /(?:^|\/)go\.mod$/.test(f)).flatMap((f) => { const m = /^\s*module\s+"?([^\s"]+)/m.exec(this.read(f)); const dir = path.posix.dirname(f); return m ? [{ name: m[1]!, dir: dir === '.' ? '' : dir }] : []; }).sort((a, b) => b.name.length - a.name.length);
     const units = [...this.units.values()].sort((a, b) => (a.file < b.file ? -1 : 1));
     for (const u of units) {
@@ -236,12 +237,16 @@ export class World {
     const ns = cx.td?.d.ns ?? cx.u.pkg;
     const alias = [...cx.u.uses, ...this.globals].find((x) => x.as === n[0]);
     if (alias) n = [...alias.path.split('.'), ...n.slice(1)];
-    for (const v of this.visible(cx.u, ns))
+    const levels = ns ? ns.split('.').length + 1 : 1;
+    for (const [at, v] of this.visible(cx.u, ns).entries()) {
       for (let i = n.length - 1; i >= 0; i--) {
         const space = [v, ...n.slice(0, i)].filter(Boolean).join('.');
         const r = deep(pick(this.spaces.get(space)?.types.get(n[i]!)), n.slice(i + 1));
         if (r) return r;
       }
+      // İçteki ad alanı, using ile gelen aynı adlı türü gizler.
+      if (at < levels && this.isSpace(v ? `${v}.${n[0]}` : n[0]!)) return null;
+    }
     return null;
   }
   private innerOf(t: Type, n: string, seen = new Set<Type>()): Type[] | undefined {
@@ -295,6 +300,7 @@ export class World {
     const args = t.a?.map((x) => this.type(x, cx));
     if (d) {
       this.hit(cx, d.d.id, 'type', true, t.p);
+      if (t.n.length > 1 && this.lang !== 'go') for (let o = d.d.outer; o; o = o.outer) this.hit(cx, this.typeOf.get(o)!.d.id, 'type', true, t.p);
       return { k: 'inst', d, ...(args ? { a: args } : {}) };
     }
     const l = t.n.at(-1)!;
@@ -460,7 +466,11 @@ export class World {
       default: return none(EXT);
     }
   }
-  private isSpace = (m: string): boolean => [...this.spaces.keys()].some((k) => k === m || k.startsWith(m + '.'));
+  private names: Set<string> | null = null;
+  private isSpace(m: string): boolean {
+    if (!this.names) { this.names = new Set(); for (const k of this.spaces.keys()) for (let n = k; n; n = n.includes('.') ? n.slice(0, n.lastIndexOf('.')) : '') this.names.add(n); }
+    return this.names.has(m);
+  }
   /** Türün kendisi ve repodaki bütün üstleri. */
   private line(t: Type, seen = new Set<Type>()): Type[] {
     if (seen.has(t)) return [];
@@ -489,6 +499,8 @@ export class World {
       if (o.k === 'ext' && want.k === 'ext') { if (o.n !== want.n) sure = false; return !(o.n && want.n && PLAIN.test(o.n)) || o.n === want.n; }
       return false;
     });
+    // Koleksiyonun kendi yöntemi varsa o çağrılır; hangi tür olduğu bilinmediği için kesin denmez.
+    if ((o.k === 'list' || o.k === 'map') && LISTOWN.test(n)) sure = false;
     return fits.length ? { ty: { k: 'fn', fs: fits, on: { k: 'ext', n: '*' }, ...(sure ? {} : { w: true }) }, to: [], n, p } : null;
   }
 
@@ -606,6 +618,7 @@ export class World {
         if (u.k === 'inst') {
           if (this.lang === 'python') { const g = this.find(u.d, '__getitem__')?.defs; return g ? this.ret(g[0]!, u) : ANY; }
           const ix = u.d.parts.flatMap((d) => d.loose).find((d) => d.n === 'this[]');
+          if (ix) this.hit(cx, u.d.d.id, 'ref', !u.w, e.p ?? 0);
           return ix ? this.ret(ix, u) : this.each(u);
         }
         return u.k === 'list' ? u.of : u.k === 'any' ? u : this.lang === 'python' ? LOOSE : EXT;
@@ -966,5 +979,6 @@ export class World {
     return a.ps.length === b.ps.length && a.ps.every((p, i) => loose(s(p.t), s(b.ps[i]!.t))) && loose(s(a.r), s(b.r));
   }
 }
+const LISTOWN = /^(?:IndexOf|LastIndexOf|Contains|Add|AddRange|Insert|InsertRange|Remove|RemoveAt|RemoveAll|RemoveRange|Clear|Sort|Reverse|ForEach|Find|FindIndex|FindAll|Exists|BinarySearch|CopyTo|TrueForAll|Push|Enqueue)$/;
 const PLAIN = /^(?:string|int|long|short|byte|bool|double|float|decimal|char|object|uint|ulong|ushort|sbyte|nint|nuint|str)$/;
 const NUMBER = /^(?:long|short|byte|double|float|decimal|uint|ulong|ushort|sbyte|nint|nuint)$/;

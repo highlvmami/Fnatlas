@@ -36,8 +36,16 @@ export const ready = (l: Lang): boolean => parsers.has(l);
 
 const WHOLE = /^(?:string|interpreted_string_literal|raw_string_literal|rune_literal|string_literal|verbatim_string_literal|character_literal|interpolated_string_expression)$/;
 
+/** Dil bilgisinin henüz tanımadığı yazımlar, aynı uzunlukta tanıdığı bir karşılıkla ayrıştırılır. */
+const readable = (text: string): string =>
+  text
+    .replace(/^#[:!].*$/gm, (m) => '//' + ' '.repeat(m.length - 2))
+    .replace(/(\?\s*)\[\](?=\s*:)/g, '$10 ')
+    .replace(/(:\s*)\[\](?=\s*[;,)])/g, '$10 ')
+    .replace(/\[(type|field|event|method|param|return|property|assembly|module)(?=\s*,)/g, (m) => '[' + '_'.repeat(m.length - 1));
+
 export function parse(lang: Lang, text: string): Tree | null {
-  const tree = parsers.get(lang)?.parse(text);
+  const tree = parsers.get(lang)?.parse(lang === 'csharp' ? readable(text) : text);
   if (!tree) return null;
   const leaves: number[] = [];
   const cur = tree.walk();

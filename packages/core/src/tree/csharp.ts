@@ -72,7 +72,14 @@ export function readCSharp(file: string, tree: Tree): Unit {
       case 'declaration_pattern': { const t = given(field(n, 'type')), nm = field(n, 'name'); return [{ k: 'let', n: [nm && nm.t !== 'discard' ? tx(nm) : '_'], t, ...(t ? {} : { v: subject ?? undefined }), how: 'is' }]; }
       case 'recursive_pattern': {
         const t = field(n, 'type'), nm = field(n, 'name');
-        return [...(t ? [{ k: 'ex', e: { k: 'type', t: type(t) } } as St] : []), ...n.c.filter((x) => /clause$/.test(x.t)).flatMap((x) => x.c).flatMap((x) => (x.t === 'subpattern' ? x.c.slice(x.c.length > 1 ? 1 : 0) : [x])).flatMap((x) => pattern(x, null)), ...(nm ? [{ k: 'let', n: [tx(nm)], ...(t ? { t: type(t) } : { v: subject ?? undefined }), how: 'is' } as St] : [])];
+        return [...(t ? [{ k: 'ex', e: { k: 'type', t: type(t) } } as St] : []), ...n.c.filter((x) => /clause$/.test(x.t)).flatMap((x) => x.c).flatMap((x): St[] => {
+          if (x.t !== 'subpattern' || x.c.length < 2) return x.c.length && x.t === 'subpattern' ? pattern(x.c[0]!, null) : pattern(x, null);
+          // { Ad: … } ve { Tema.Gecerli: … } : özelliğin kendisi de kullanılmış olur.
+          const base: Ex | null = t ? { k: 'cast', t: type(t), o: null } : subject;
+          const key = x.c[0]!, path = key.t === 'identifier' ? [key] : /member_access|qualified/.test(key.t) ? key.c : [];
+          const own = base && path.length ? path.reduce<Ex>((o, y) => mem(o, y), base) : null;
+          return [...(own ? [{ k: 'ex', e: own } as St] : []), ...pattern(x.c[1]!, own)];
+        }), ...(nm ? [{ k: 'let', n: [tx(nm)], ...(t ? { t: type(t) } : { v: subject ?? undefined }), how: 'is' } as St] : [])];
       }
       case 'var_pattern': return [{ k: 'let', n: n.c.map(tx), v: subject ?? undefined, how: 'is' }];
       case 'type_pattern': return [{ k: 'ex', e: { k: 'type', t: type(field(n, 'type') ?? n.c[0]) } }];
@@ -106,7 +113,7 @@ export function readCSharp(file: string, tree: Tree): Unit {
       }
       case 'object_creation_expression': { const l = field(n, 'arguments'); return { k: 'new', t: type(field(n, 'type')), a: args(l), c: l?.c.length ?? 0, i: init(field(n, 'initializer') ?? kid(n, 'initializer_expression')), p }; }
       case 'implicit_object_creation_expression': { const l = kid(n, 'argument_list'); return { k: 'new', t: null, a: args(l), c: l?.c.length ?? 0, i: init(kid(n, 'initializer_expression')), p }; }
-      case 'array_creation_expression': return { k: 'or', a: [{ k: 'cast', t: type(field(n, 'type')), o: null }], x: { k: 'seq', a: init(kid(n, 'initializer_expression')) } };
+      case 'array_creation_expression': return { k: 'or', a: [{ k: 'cast', t: type(field(n, 'type')), o: null }], x: { k: 'seq', a: [...n.c.flatMap((t) => (t.t === 'array_type' ? (field(t, 'rank')?.c ?? []).map(ex) : [])), ...init(kid(n, 'initializer_expression'))] } };
       case 'implicit_array_creation_expression': case 'implicit_stackalloc_expression': case 'collection_expression': return { k: 'list', a: init(kid(n, 'initializer_expression') ?? n) };
       case 'initializer_expression': return { k: 'list', a: init(n) };
       case 'anonymous_object_creation_expression': return { k: 'seq', a: n.c.filter((x) => x.f !== 'name').map(ex) };
@@ -128,10 +135,13 @@ export function readCSharp(file: string, tree: Tree): Unit {
       case 'assignment_expression': { const l = field(n, 'left')!, r = field(n, 'right')!; return { k: 'call', f: { k: 'id', n: '=', p }, a: [ex(l), ex(r)], c: null, p }; }
       case 'postfix_unary_expression': case 'parenthesized_expression': case 'ref_expression': case 'checked_expression': case 'throw_expression': return n.c[0] ? ex(n.c[0]) : { k: 'lit' };
       case 'prefix_unary_expression': case 'range_expression': return { k: 'seq', a: n.c.map(ex) };
-      case 'element_access_expression': return { k: 'at', o: ex(field(n, 'expression')!), i: args(field(n, 'subscript') ?? n.c[1]) };
+      case 'element_access_expression': return { k: 'at', o: ex(field(n, 'expression')!), i: args(field(n, 'subscript') ?? n.c[1]), p };
       case 'tuple_expression': { const all = args(n); return { k: 'tup', a: all }; }
       case 'declaration_expression': { const nm = field(n, 'name'), t = given(field(n, 'type')); return nm ? lets([tx(nm)], 'is', t) : lets(tupleNames(n.c.at(-1)!), 'tuple', t); }
-      case 'with_expression': return { k: 'or', a: [ex(n.c[0]!)], x: { k: 'seq', a: n.c.slice(1).flatMap((x) => (x.t === 'with_initializer' ? x.c.slice(1) : x.c.flatMap((y) => (y.t === 'with_initializer' ? y.c.slice(1) : [y])))).map(ex) } };
+      case 'with_expression': {
+        const o = ex(n.c[0]!), set = n.c.slice(1).flatMap((x) => (x.t === 'with_initializer' ? [x] : x.c.filter((y) => y.t === 'with_initializer')));
+        return { k: 'or', a: [o], x: { k: 'seq', a: set.flatMap((x) => [mem(o, x.c[0]!), ...x.c.slice(1).map(ex)]) } };
+      }
       case 'interpolated_string_expression': return { k: 'or', a: [{ k: 'lit', n: 'string' }], x: { k: 'seq', a: n.c.filter((x) => x.t === 'interpolation').flatMap((x) => x.c.filter((y) => !/^interpolation_/.test(y.t))).map(ex) } };
       case 'string_literal': case 'verbatim_string_literal': case 'raw_string_literal': return { k: 'lit', n: 'string' };
       case 'integer_literal': return { k: 'lit', n: 'int' };
