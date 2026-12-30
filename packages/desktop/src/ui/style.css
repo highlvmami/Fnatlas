@@ -205,3 +205,30 @@ button:disabled { opacity: 0.55; cursor: default; }
 
 @media (max-width: 1080px) { #main:has(#panel:not([hidden])) #impact { display: none; } }
 @media (max-width: 860px) { .welcome { grid-template-columns: minmax(0, 520px); gap: 36px; } }
+
+/* 0.2.1 */
+.check { display: grid; grid-template-columns: 30px minmax(0, 1fr); align-items: start; }
+.check input { width: 15px; height: 15px; margin: 8px 0 0 14px; accent-color: var(--layer-tested); }
+.check .row { padding-left: 8px; }
+.check.done .row { opacity: 0.55; }
+.checked { padding: 6px 14px 2px; color: var(--muted); font-size: 12px; }
+.side .checked progress { height: 4px; border-radius: 2px; margin-top: 4px; }
+.checked progress::-webkit-progress-value { background: var(--layer-tested); }
+.paste { padding: 4px 14px 6px; }
+.paste textarea { display: block; width: 100%; resize: vertical; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--raise); font: 11.5px/1.5 "Cascadia Mono", Consolas, monospace; user-select: text; white-space: pre; overflow: auto; }
+.frame { display: grid; grid-template-columns: 34px minmax(0, 1fr); }
+.frame > span { justify-self: end; align-self: start; margin-top: 6px; min-width: 20px; padding: 0 4px; border-radius: 5px; background: var(--far); color: var(--far-ink); text-align: center; font-size: 12px; line-height: 18px; }
+.note + .frame > span { background: var(--lit); color: var(--lit-ink); font-weight: 600; }
+.frame .row { padding-left: 9px; }
+.tag.manual { border: 1px solid var(--select); color: var(--select); border-radius: 4px; padding: 0 5px; }
+.btn.pick { border-radius: 7px; color: var(--muted); padding-right: 4px; }
+.btn.pick select { border: 0; background: transparent; color: var(--ink); height: 26px; }
+.btn.pick option { background: var(--raise); }
+body.mini { grid-template-rows: 34px minmax(0, 1fr); background: var(--panel); border: 1px solid var(--line); }
+.mini #bar { display: flex; align-items: center; gap: 8px; padding: 0 3px 0 12px; border-bottom: 1px solid var(--line); -webkit-app-region: drag; }
+.mini #bar b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.mini #bar small { color: var(--muted); }
+.mini #bar button { -webkit-app-region: no-drag; }
+.mini .empty { padding: 8px 12px 4px; }
+.mini .row { padding: 4px 12px; }
+.mini .row .dot { display: inline-block; margin-right: 7px; vertical-align: -1px; }

@@ -6,7 +6,7 @@ import { t, type Key } from './i18n.ts';
 export const EDITORS: Record<Settings['editor'], string> = { vscode: 'VS Code', 'vscode-insiders': 'VS Code Insiders', vscodium: 'VSCodium', cursor: 'Cursor', windsurf: 'Windsurf' };
 const KEYS: [keys: string, what: Key][] = [
   ['Ctrl K', 'keys.search'], ['Ctrl O', 'keys.open'], ['Ctrl ,', 'keys.settings'], ['key.tabs', 'keys.tabs'], ['F6', 'keys.region'], ['key.alt', 'keys.back'],
-  ['key.arrows', 'keys.move'], ['key.enter', 'keys.inout'], ['key.shift', 'keys.pan'], ['key.zoom', 'keys.zoom'], ['0', 'keys.fit'], ['Esc', 'keys.escape'], ['F1', 'keys.help'],
+  ['key.arrows', 'keys.move'], ['key.enter', 'keys.inout'], ['key.shift', 'keys.pan'], ['key.zoom', 'keys.zoom'], ['0', 'keys.fit'], ['Esc', 'keys.escape'], ['Ctrl M', 'keys.mini'], ['Ctrl V', 'keys.paste'], ['F1', 'keys.help'],
 ];
 
 export function openSettings(bridge: Bridge, now: () => Settings, version: string, updateText: () => string, query = ''): void {

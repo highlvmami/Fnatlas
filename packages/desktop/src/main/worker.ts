@@ -1,11 +1,11 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { watch, type FSWatcher } from 'node:fs';
 import path from 'node:path';
-import { churn, createCompiler7, Engine, isShown, isTest, risk, Store, testRuns, unused, type FileResult } from '@fnatlas/core';
-import type { AppEvent } from '../api.ts';
+import { churn, coverage, createCompiler7, dirty, Engine, isShown, isTest, risk, Store, testRuns, unused, type FileResult, type Fix } from '@fnatlas/core';
+import type { AppEvent, Kept } from '../api.ts';
 
 /** Çözümleme arayüzden ayrı bir süreçte yapılır; büyük repoda bile pencere donmaz. */
-export type ToWorker = { type: 'open'; root: string; name: string; db: string; exclude: string[]; compiler: string } | { type: 'source'; id: number; file: string } | { type: 'clearImpacts' } | { type: 'query'; id: number; name: string; args: unknown[] } | { type: 'runTests'; files: string[] } | { type: 'stopTests' };
+export type ToWorker = { type: 'open'; root: string; name: string; db: string; exclude: string[]; compiler: string } | { type: 'source'; id: number; file: string } | { type: 'clearImpacts' } | { type: 'query'; id: number; name: string; args: unknown[] } | { type: 'runTests'; files: string[] } | { type: 'stopTests' } | { type: 'keep'; kept: Kept } | { type: 'setFixes'; fixes: Fix[] };
 export type FromWorker = AppEvent | { type: 'reply'; id: number; value: unknown };
 
 const port = process.parentPort;
@@ -65,12 +65,22 @@ function settleSoon(wait = 500): void {
   );
 }
 
+function kept(s: Store): Kept | null {
+  try {
+    return JSON.parse(s.meta('ui') ?? 'null') as Kept | null;
+  } catch {
+    return null;
+  }
+}
+
 async function query(name: string, args: unknown[]): Promise<unknown> {
   if (!engine) throw new Error('repo açık değil');
   const e = engine;
   if (name === 'risk') return risk(e, String(args[0] ?? 'HEAD'));
   if (name === 'unused') return unused(e.root, e.graph, (f) => e.source(f));
   if (name === 'churn') return churn(e.root);
+  if (name === 'dirty') return dirty(e.root);
+  if (name === 'coverage') return coverage(e.root, e.graph);
   throw new Error('bilinmeyen soru');
 }
 
@@ -125,6 +135,12 @@ function follow(root: string): void {
 port.on('message', ({ data }: { data: ToWorker }) => {
   if (data.type === 'source') return send({ type: 'reply', id: data.id, value: engine?.source(data.file) ?? null });
   if (data.type === 'clearImpacts') return store?.clearImpacts();
+  if (data.type === 'keep') return store?.setMeta('ui', JSON.stringify(data.kept));
+  if (data.type === 'setFixes') {
+    store?.setMeta('links', JSON.stringify(data.fixes));
+    // Kayıtlarla aynı sıraya girer; süren hesap yarıda değişmez.
+    return run(async () => engine?.graph.fix(data.fixes));
+  }
   if (data.type === 'stopTests') return stopTests();
   if (data.type === 'runTests') return void runTests(data.files);
   if (data.type === 'query') {
@@ -149,7 +165,7 @@ port.on('message', ({ data }: { data: ToWorker }) => {
         send({ type: 'progress', ...p });
       },
     });
-    send({ type: 'opened', path: data.root, name: data.name, files: [...engine.graph.results.values()].map(slim), impacts: store.impacts(), ms: Math.round(performance.now() - t), cached: !scanned });
+    send({ type: 'opened', path: data.root, name: data.name, files: [...engine.graph.results.values()].map(slim), impacts: store.impacts(), fixes: store.fixes(), kept: kept(store), ms: Math.round(performance.now() - t), cached: !scanned });
     follow(data.root);
     // Önbellekten açıldıysa derleyici şimdi ısınır; ilk kayıt beklemez.
     setTimeout(() => run(async () => engine?.warm()), 300);

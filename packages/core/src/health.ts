@@ -1,7 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { reach } from './reach.ts';
-import { git } from './files.ts';
+import { git, isShown } from './files.ts';
+import { parseLcov, type Coverage } from './lcov.ts';
 import type { Graph } from './graph.ts';
 import { fileOf, type SymbolNode } from './model.ts';
 import { isCode, isTest, shortName } from './names.ts';
@@ -181,3 +183,48 @@ export function testRuns(root: string, tests: string[]): { runs: TestRun[]; unkn
   return { runs: [...groups.values()].map((r) => ({ ...r, args: [...r.args, ...r.files] })), unknown };
 }
 
+/** Son commit'ten beri değişen dosyalar. Git yoksa ya da henüz commit yoksa boş. */
+export async function dirty(root: string): Promise<string[]> {
+  const list = async (args: string[]): Promise<string[]> => (await git(root, args)).split('\0').filter(Boolean);
+  try {
+    const all = [...(await list(['diff', '--name-only', '-z', '--no-renames', '--no-ext-diff', '--no-textconv', '--relative', 'HEAD', '--'])), ...(await list(['ls-files', '-z', '--others', '--exclude-standard']))];
+    return [...new Set(all)].filter(isShown).sort();
+  } catch {
+    return [];
+  }
+}
+
+export interface CoverageReport {
+  /** Okunan rapor dosyaları. */
+  paths: string[];
+  /** En eski raporun yazıldığı an. */
+  time: number;
+  files: Coverage;
+  /** Rapordan sonra değişen dosyalar; satırları kaymış olabileceği için gösterilmez. */
+  stale: string[];
+}
+/** Repoda hazır duran lcov raporları. Test çalıştırılmaz, rapor üretilmez. */
+export async function coverage(root: string, graph: Graph): Promise<CoverageReport | null> {
+  const dirs = new Set(['', ...[...graph.results.keys()].filter((f) => f.endsWith('/package.json')).map((f) => path.posix.dirname(f))]);
+  const out: CoverageReport = { paths: [], time: Infinity, files: {}, stale: [] };
+  const stale = new Set<string>();
+  for (const dir of dirs)
+    for (const name of ['coverage/lcov.info', 'lcov.info']) {
+      const rel = path.posix.join(dir, name), full = path.join(root, rel);
+      const info = await stat(full).catch(() => null);
+      if (!info?.isFile() || info.size > 200 * 1024 * 1024) continue;
+      const read = parseLcov(await readFile(full, 'utf8'), (p) => {
+        const tries = path.isAbsolute(p) ? [path.relative(root, p)] : [path.join(dir, p), p];
+        return tries.map((x) => path.normalize(x).replace(/\\/g, '/')).find((x) => graph.results.has(x)) ?? null;
+      });
+      out.paths.push(rel);
+      out.time = Math.min(out.time, info.mtimeMs);
+      for (const [f, rows] of Object.entries(read)) {
+        const src = await stat(path.join(root, f)).catch(() => null);
+        if (!src || src.mtimeMs > info.mtimeMs) stale.add(f);
+        else (out.files[f] ??= []).push(...rows);
+      }
+    }
+  out.stale = [...stale].filter((f) => !out.files[f]);
+  return out.paths.length ? out : null;
+}

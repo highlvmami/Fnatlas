@@ -1,10 +1,11 @@
 import { execFile } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, renameSync, unlinkSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, net, protocol, session, shell, utilityProcess, type UtilityProcess } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, net, protocol, screen, session, shell, utilityProcess, type UtilityProcess } from 'electron';
 import { autoUpdater } from 'electron-updater';
-import { CHOICES, DEFAULT_SETTINGS, type AppEvent, type Recent, type Settings, type UpdateState } from '../api.ts';
+import { CHOICES, DEFAULT_SETTINGS, type AppEvent, type Kept, type Last, type Recent, type Settings, type UpdateState } from '../api.ts';
 import { compilerPath, data, readJson, repoDb } from './places.ts';
+import type { Fix } from '@fnatlas/core/model';
 import type { FromWorker, ToWorker } from './worker.ts';
 
 const REPO = 'highlvmami/Fnatlas';
@@ -44,7 +45,15 @@ let nextId = 1;
 
 const send = (e: AppEvent): void => {
   if (win && !win.isDestroyed()) win.webContents.send('event', e);
+  if (e.type === 'opening') last = null;
+  else if (e.type === 'opened') last = e.impacts[0] ?? null;
+  else if (e.type === 'patch' && e.impact) last = e.impact;
+  else if (e.type !== 'settings') return;
+  if (mini && !mini.isDestroyed()) mini.webContents.send('event', lastNow());
 };
+let mini: BrowserWindow | null = null;
+let last: Last['impact'] = null;
+const lastNow = (): Last => ({ repo: root && path.basename(root), impact: last, settings });
 const setUpdate = (u: UpdateState): void => {
   update = u;
   send({ type: 'update', update });
@@ -167,6 +176,14 @@ const api: Record<string, (...a: unknown[]) => unknown> = {
     send({ type: 'settings', settings });
     if (root && old.exclude.join('\n') !== settings.exclude.join('\n')) openRepo(root);
   },
+  keep(kept) {
+    if (worker && kept && typeof kept === 'object' && JSON.stringify(kept).length < 2_000_000) post({ type: 'keep', kept: kept as Kept });
+  },
+  setFixes(fixes) {
+    const ok = (f: unknown): f is Fix => !!f && typeof (f as Fix).from === 'string' && typeof (f as Fix).to === 'string' && ['add', 'hide'].includes((f as Fix).do);
+    if (worker && Array.isArray(fixes) && fixes.length < 5000 && fixes.every(ok)) post({ type: 'setFixes', fixes: fixes.map(({ from, to, do: what }) => ({ from, to, do: what })) });
+  },
+  mini: () => (mini ? mini.close() : openMini()),
   reload: () => win?.webContents.reload(),
   checkUpdate: () => checkUpdate(),
   installUpdate() {
@@ -237,9 +254,47 @@ function createWindow(): void {
   });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
-  win.on('closed', () => (win = null));
+  win.on('closed', () => ((win = null), mini?.close()));
   void win.loadURL('app://ui/index.html');
 }
+
+/** Üstte kalan küçük pencere: yalnızca son kaydın etkisi. */
+function openMini(): void {
+  const place = readJson<{ x?: number; y?: number; width?: number; height?: number }>('mini.json', {});
+  const n = (v: unknown, d: number, min: number): number => (Number.isFinite(v) ? Math.max(min, Math.round(v as number)) : d);
+  const width = n(place.width, 320, 260), height = n(place.height, 300, 140);
+  // Ekran değiştiyse pencere görünmeyen bir yerde açılmasın.
+  const seen = Number.isFinite(place.x) && Number.isFinite(place.y) && screen.getAllDisplays().some(({ workArea: a }) => place.x! + 60 > a.x && place.x! < a.x + a.width - 60 && place.y! >= a.y - 10 && place.y! < a.y + a.height - 40);
+  const area = screen.getPrimaryDisplay().workArea;
+  const m = (mini = new BrowserWindow({
+    width, height, minWidth: 260, minHeight: 140, show: false, frame: false, alwaysOnTop: true, maximizable: false, fullscreenable: false, minimizable: false,
+    x: seen ? Math.round(place.x!) : area.x + area.width - width - 18, y: seen ? Math.round(place.y!) : area.y + area.height - height - 18,
+    title: 'Fnatlas', icon: path.join(__dirname, 'icon.ico'), backgroundColor: nativeTheme.shouldUseDarkColors ? '#1A1E24' : '#FBFAF6',
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false, backgroundThrottling: false },
+  }));
+  m.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  m.webContents.on('will-navigate', (e) => e.preventDefault());
+  m.webContents.on('did-finish-load', () => m.webContents.setZoomFactor(settings.scale / 100));
+  m.once('ready-to-show', () => {
+    if (hidden) (m.setPosition(-8000, 0), m.setSkipTaskbar(true));
+    m.showInactive(); // yazarken odağı çalmasın
+  });
+  m.on('close', () => !hidden && writeJson('mini.json', m.getBounds()));
+  m.on('closed', () => ((mini = null), send({ type: 'mini', open: false })));
+  void m.loadURL('app://ui/mini.html');
+  send({ type: 'mini', open: true });
+}
+/** Mini pencerenin çağırabildikleri. */
+const miniApi: Record<string, (...a: unknown[]) => unknown> = {
+  miniInit: () => ({ locale: app.getLocale(), last: lastNow() }),
+  miniClose: () => mini?.close(),
+  miniGo(place) {
+    if (typeof place !== 'string' || !win) return;
+    if (win.isMinimized()) win.restore();
+    if (!hidden) win.focus();
+    send({ type: 'goto', place });
+  },
+};
 
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
@@ -266,8 +321,9 @@ void app.whenReady().then(() => {
   });
   const own = (e: Electron.IpcMainInvokeEvent): boolean => e.senderFrame?.url === 'app://ui/index.html';
   ipcMain.handle('api', (e, method: unknown, args: unknown) => {
-    if (!own(e) || typeof method !== 'string' || !Object.hasOwn(api, method) || !Array.isArray(args)) throw new Error('geçersiz istek');
-    return api[method]!(...args);
+    const table = own(e) ? api : e.senderFrame?.url === 'app://ui/mini.html' ? miniApi : {};
+    if (typeof method !== 'string' || !Object.hasOwn(table, method) || !Array.isArray(args)) throw new Error('geçersiz istek');
+    return table[method]!(...args);
   });
   ipcMain.handle('dropped', (e, p: unknown) => {
     if (own(e) && isDir(p)) openRepo(p);

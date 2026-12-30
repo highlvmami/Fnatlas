@@ -94,6 +94,7 @@ export class MapView {
     const anchor = keepView ? this.at(this.w / 2, this.h / 2, (b) => b.kind === 'file') : null;
     const old = anchor && { id: anchor.id, x: anchor.x, y: anchor.y };
     this.layout = buildLayout(this.graph().results.values());
+    this.focus = null; // eski kutulara bakıyordu; seçim yenilenince geri kurulur
     this.gl.setBoxes(this.layout.boxes);
     this.overview.key = '';
     this.hover = null;
@@ -116,6 +117,7 @@ export class MapView {
   }
 
   private items: ImpactItem[] = [];
+  private focus: { near: Set<Box>; around: Set<Box> } | null = null;
   light(items: ImpactItem[], animate: boolean): void {
     this.items = items;
     this.litAt = performance.now();
@@ -154,6 +156,33 @@ export class MapView {
   color(name: string): [number, number, number] {
     const x = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--' + name).trim().slice(1), 16);
     return [(x >> 16) / 255, ((x >> 8) & 255) / 255, (x & 255) / 255];
+  }
+  /** Yalnızca bu yerler belirgin kalır; null hepsini geri getirir. */
+  setFocus(ids: Iterable<string> | null): void {
+    this.focus = null;
+    if (ids) {
+      const near = new Set<Box>(), around = new Set<Box>();
+      for (const id of ids) {
+        const b = this.boxOf(id);
+        if (!b) continue;
+        near.add(b);
+        for (let p = b.parent; p; p = p.parent) around.add(p);
+      }
+      this.focus = { near, around };
+    }
+    this.redraw();
+  }
+  get camera(): { x: number; y: number; z: number; w: number; h: number } {
+    const v = this.flight?.to ?? this.view, r = this.layout.root;
+    return { x: v.x + this.w / 2 / v.z, y: v.y + this.h / 2 / v.z, z: v.z, w: r.w, h: r.h };
+  }
+  /** Harita o zamankiyle aynı boydaysa kamerayı geri yükler. */
+  restore(c: { x: number; y: number; z: number; w: number; h: number }): boolean {
+    const r = this.layout.root;
+    if (![c.x, c.y, c.z].every(Number.isFinite) || c.z <= 0 || Math.abs(c.w - r.w) > 1 || Math.abs(c.h - r.h) > 1) return false;
+    this.resize();
+    this.go({ x: c.x - this.w / 2 / c.z, y: c.y - this.h / 2 / c.z, z: c.z }, false);
+    return true;
   }
   select(id: string | null, mode: MapMode): void {
     this.selected = id;
@@ -351,6 +380,7 @@ export class MapView {
     const c = this.ctx;
     c.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
     c.clearRect(0, 0, this.w, this.h);
+    if (this.focus) this.drawVeil(this.focus);
     this.drawLinks(now);
     this.drawLabels();
     this.onDrawn?.();
@@ -377,6 +407,21 @@ export class MapView {
     }
     return [...out.values()];
   }
+  /** Odak dışındaki kutuları zemine yaklaştırır. */
+  private drawVeil({ near, around }: { near: Set<Box>; around: Set<Box> }): void {
+    const { x, y, z } = this.view, c = this.ctx;
+    c.fillStyle = this.css['map-bg']!;
+    c.globalAlpha = 0.74;
+    const visit = (b: Box): void => {
+      if (near.has(b)) return;
+      const px = (b.x - x) * z, py = (b.y - y) * z, pw = b.w * z, ph = b.h * z;
+      if (px > this.w || py > this.h || px + pw < 0 || py + ph < 0) return;
+      if (!around.has(b)) c.fillRect(px - 1, py - 1, pw + 2, ph + 2);
+      else if (open(b, z)) for (const k of b.children) visit(k);
+    };
+    for (const b of this.layout.root.children) visit(b);
+    c.globalAlpha = 1;
+  }
   private drawLinks(now: number): void {
     const c = this.ctx;
     if (this.mode.type === 'none') {
@@ -395,7 +440,9 @@ export class MapView {
     const sel = this.selected ? this.boxOf(this.selected) : null;
     for (const l of this.merge(this.mode.edges).slice(0, 600)) {
       const out = this.mode.type === 'path' || (sel !== null && (l.a === sel || inside(sel, l.a) || inside(l.a, sel)));
-      this.curve(l, this.css[this.mode.type === 'path' ? 'select' : out ? 'uses' : 'used-by']!, 0.85, Math.min(4, 1.3 + Math.log2(l.count) * 0.5), true);
+      // Odakta, seçilene değmeyen komşu bağlantılar da görünür.
+      const into = sel !== null && (l.b === sel || inside(sel, l.b) || inside(l.b, sel));
+      this.curve(l, this.css[this.mode.type === 'path' ? 'select' : out ? 'uses' : into ? 'used-by' : 'link']!, out || into ? 0.85 : 0.5, Math.min(4, 1.3 + Math.log2(l.count) * 0.5), true);
     }
     c.globalAlpha = 1;
   }
@@ -445,9 +492,12 @@ export class MapView {
     const { x, y, z } = this.view, c = this.ctx;
     c.textBaseline = 'middle';
     const ui = '"Segoe UI Variable Text","Segoe UI",sans-serif', mono = '"Cascadia Mono",Consolas,monospace';
-    const visit = (b: Box): void => {
+    const { focus } = this;
+    const visit = (b: Box, near = !focus): void => {
       const px = (b.x - x) * z, py = (b.y - y) * z, pw = b.w * z, ph = b.h * z;
       if (px > this.w || py > this.h || px + pw < 0 || py + ph < 0) return;
+      near ||= focus!.near.has(b);
+      if (!near && !focus!.around.has(b)) return; // silik kutunun adı üstüne gelince okunur
       const isOpen = open(b, z), m = this.marks.get(b.index), own = !!m;
       const hot = own && m.heat === 1 ? this.css['lit-ink']! : null;
       const file = b.kind === 'file', folder = b.kind === 'folder';
@@ -464,7 +514,7 @@ export class MapView {
           if (s) c.fillText(s, left, py + (b.head * z) / 2 + 1);
           c.globalAlpha = 1;
         }
-        for (const k of b.children) visit(k);
+        for (const k of b.children) visit(k, near);
         return;
       }
       const size = strong ? Math.max(10, Math.min(15, ph * 0.3, 7 + z * 9)) : Math.min(13.5, Math.max(9.5, 12 * z));
@@ -495,7 +545,7 @@ export class MapView {
         c.textAlign = 'left';
       } else c.fillText(s, left, py + Math.min(ph / 2, size * 0.95 + 1));
     };
-    for (const b of this.layout.root.children) visit(b);
+    for (const b of this.layout.root.children) visit(b, !focus);
     const hv = this.hover;
     if (hv) {
       // Sığmayan adın tamamı, imlecin üstündeki kutunun yanında.

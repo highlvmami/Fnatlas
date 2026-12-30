@@ -8,7 +8,9 @@
     ".": "./src/index.ts",
     "./model": "./src/model.ts",
     "./graph": "./src/graph.ts",
-    "./reach": "./src/reach.ts"
+    "./reach": "./src/reach.ts",
+    "./trace": "./src/trace.ts",
+    "./lcov": "./src/lcov.ts"
   },
   "dependencies": {
     "ignore": "^7.0.5",

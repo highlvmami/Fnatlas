@@ -28,7 +28,7 @@ export async function launch({ args = [], data = mkdtempSync(path.join(os.tmpdir
   let log = '';
   app.stderr.on('data', (d) => (log += d));
   const started = Date.now();
-  const target = await until('pencere', async () => (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((p) => p.url.startsWith('app://')), 60000);
+  const target = await until('pencere', async () => (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((p) => p.url.startsWith('app://ui/index')), 60000);
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((ok, no) => ((ws.onopen = ok), (ws.onerror = no)));
   let id = 0;
@@ -58,6 +58,16 @@ export async function launch({ args = [], data = mkdtempSync(path.join(os.tmpdir
   return {
     app, data, errors, started, cdp, run, key,
     log: () => log,
+    /** İkinci pencerede (mini) ifade çalıştırır; pencere yoksa undefined. */
+    other: async (part, expression) => {
+      const t = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((p) => p.url.includes(part));
+      if (!t) return undefined;
+      const s = new WebSocket(t.webSocketDebuggerUrl);
+      await new Promise((ok, no) => ((s.onopen = ok), (s.onerror = no)));
+      const r = await new Promise((ok) => ((s.onmessage = (m) => ok(JSON.parse(m.data))), s.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true } }))));
+      s.close();
+      return r.result.result.value ?? r.result.exceptionDetails?.exception?.description;
+    },
     type: (text) => cdp('Input.insertText', { text }),
     click: async (x, y) => {
       for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await cdp('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1 });

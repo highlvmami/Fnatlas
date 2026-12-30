@@ -1,5 +1,5 @@
-import type { Risk, Unused } from '@fnatlas/core';
-import type { FileResult, Impact } from '@fnatlas/core/model';
+import type { CoverageReport, Risk, Unused } from '@fnatlas/core';
+import type { FileResult, Fix, Impact } from '@fnatlas/core/model';
 
 /** Arayüz ile ana süreç arasındaki sözleşme. */
 export interface Settings {
@@ -19,10 +19,10 @@ export interface Settings {
   exclude: string[];
 }
 /** Kutuların neye göre boyandığı. */
-export type Layer = 'none' | 'churn' | 'complexity' | 'tests';
+export type Layer = 'none' | 'churn' | 'complexity' | 'tests' | 'coverage';
 export const CHOICES = {
   language: ['system', 'tr', 'en'], theme: ['system', 'light', 'dark'], scale: [90, 100, 110, 125, 150], motion: ['system', 'on', 'off'],
-  layer: ['none', 'churn', 'complexity', 'tests'], depth: [0, 1, 2, 3], editor: ['vscode', 'vscode-insiders', 'vscodium', 'cursor', 'windsurf'],
+  layer: ['none', 'churn', 'complexity', 'tests', 'coverage'], depth: [0, 1, 2, 3], editor: ['vscode', 'vscode-insiders', 'vscodium', 'cursor', 'windsurf'],
 } as const satisfies { [K in keyof Settings]?: readonly Settings[K][] };
 export const DEFAULT_SETTINGS: Settings = { language: 'system', theme: 'system', scale: 100, motion: 'system', layer: 'none', possible: true, depth: 0, editor: 'vscode', reopen: false, checkUpdates: true, exclude: [] };
 
@@ -31,8 +31,26 @@ export interface Queries {
   risk: { args: [base: string]; result: Risk };
   unused: { args: []; result: Unused[] };
   churn: { args: []; result: Record<string, number> };
+  dirty: { args: []; result: string[] };
+  coverage: { args: []; result: CoverageReport | null };
 }
 export type QueryResult<T> = { ok: T } | { error: string };
+
+/** Repo başına saklanan yer: yeniden açılınca kalınan yerden sürer. */
+export interface Kept {
+  trail: string[];
+  selected: string | null;
+  /** Kamera ve o andaki haritanın boyu; boy değiştiyse kamera geri yüklenmez. */
+  view: { x: number; y: number; z: number; w: number; h: number } | null;
+  /** Kontrol listeleri: liste → işaretlenen yer → işaretlendiği andaki durum. */
+  checks: Record<string, Record<string, string>>;
+}
+/** Mini pencerenin gösterdiği son kayıt. */
+export interface Last {
+  repo: string | null;
+  impact: Impact | null;
+  settings: Settings;
+}
 
 export interface Recent {
   path: string;
@@ -47,7 +65,7 @@ export type UpdateState =
 export type AppEvent =
   | { type: 'opening'; path: string; name: string }
   | { type: 'progress'; stage: 'list' | 'outline' | 'link' | 'save'; done: number; total: number }
-  | { type: 'opened'; path: string; name: string; files: FileResult[]; impacts: Impact[]; ms: number; cached: boolean }
+  | { type: 'opened'; path: string; name: string; files: FileResult[]; impacts: Impact[]; fixes: Fix[]; kept: Kept | null; ms: number; cached: boolean }
   /** time: kaydın algılandığı an (Date.now) */
   | { type: 'patch'; files: FileResult[]; deleted: string[]; impact: Impact | null; time: number }
   | { type: 'failed'; message: string }
@@ -57,6 +75,7 @@ export type AppEvent =
   | { type: 'test'; state: 'done'; code: number | null; unknown: string[] }
   /** Dışarıdan (terminal, VS Code) istenen yer. */
   | { type: 'goto'; place: string }
+  | { type: 'mini'; open: boolean }
   | { type: 'update'; update: UpdateState }
   | { type: 'settings'; settings: Settings };
 
@@ -77,7 +96,21 @@ export interface Bridge {
     /** Terminal komutunun kurulu olup olmadığı; install verilirse kurar ya da kaldırır. */
     (method: 'terminal', install?: boolean): Promise<boolean>;
     (method: 'installExtension'): Promise<boolean>;
+    (method: 'keep', kept: Kept): Promise<void>;
+    (method: 'setFixes', fixes: Fix[]): Promise<void>;
+    /** Mini pencereyi açar ya da kapatır. */
+    (method: 'mini'): Promise<void>;
   };
   openDropped: (file: File) => Promise<void>;
   on: (cb: (e: AppEvent) => void) => void;
+}
+
+/** Mini pencerenin sınırlı kapısı. */
+export interface MiniBridge {
+  invoke: {
+    (method: 'miniInit'): Promise<{ locale: string; last: Last }>;
+    (method: 'miniGo', place: string): Promise<void>;
+    (method: 'miniClose'): Promise<void>;
+  };
+  on: (cb: (e: Last) => void) => void;
 }

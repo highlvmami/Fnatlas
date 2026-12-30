@@ -9,9 +9,9 @@ mkdirSync(`${root}/dist/ui`, { recursive: true });
 const built = await Promise.all([
   build({ ...common, entryPoints: { main: 'src/main/main.ts', app: 'src/main/app.ts', preload: 'src/main/preload.ts' }, outdir: 'dist', outExtension: { '.js': '.cjs' }, platform: 'node', target: 'node24', format: 'cjs', external: ['electron', './app.cjs', './cli.mjs'] }),
   build({ ...common, entryPoints: { worker: 'src/main/worker.ts', cli: 'src/main/cli.ts' }, outdir: 'dist', outExtension: { '.js': '.mjs' }, platform: 'node', target: 'node24', format: 'esm', external: ['electron'], banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" } }),
-  build({ ...common, entryPoints: { app: 'src/ui/app.ts', style: 'src/ui/style.css' }, outdir: 'dist/ui', platform: 'browser', target: 'chrome148', format: 'esm', loader: { '.json': 'json' } }),
+  build({ ...common, entryPoints: { app: 'src/ui/app.ts', mini: 'src/ui/mini.ts', style: 'src/ui/style.css' }, outdir: 'dist/ui', platform: 'browser', target: 'chrome148', format: 'esm', loader: { '.json': 'json' } }),
 ]);
-cpSync(`${root}/src/ui/index.html`, `${root}/dist/ui/index.html`);
+for (const f of ['index.html', 'mini.html']) cpSync(`${root}/src/ui/${f}`, `${root}/dist/ui/${f}`);
 cpSync(`${root}/build/icon.ico`, `${root}/dist/icon.ico`);
 
 // Pakete giren açık kaynak kütüphanelerin lisansları programla birlikte dağıtılır.

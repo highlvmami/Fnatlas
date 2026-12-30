@@ -54,6 +54,7 @@ export class Engine {
   static async open(root: string, opt: EngineOptions): Promise<Engine> {
     const e = new Engine(root, opt);
     await e.scan();
+    if (opt.store) e.graph.fix(opt.store.fixes());
     if (opt.ephemeral) e.keep = null;
     return e;
   }

@@ -1,5 +1,5 @@
 import { shortName } from './names.ts';
-import { fileOf, type Edge, type FileNode, type FileResult, type ImpactItem, type PathStep, type SymbolNode } from './model.ts';
+import { fileOf, type Edge, type FileNode, type Fix, type FileResult, type ImpactItem, type PathStep, type SymbolNode } from './model.ts';
 
 /** Bellekteki bağlantı grafiği ve üzerindeki sorgular. */
 export class Graph {
@@ -11,6 +11,7 @@ export class Graph {
   private out = new Map<string, Edge[]>();
   private in = new Map<string, Edge[]>();
   private dirty = true;
+  private fixes: readonly Fix[] = [];
 
   set(r: FileResult): void {
     this.declare(r.file, r.symbols, r.props);
@@ -55,18 +56,33 @@ export class Graph {
   reachable = (prop: string): readonly string[] => this.byProp.get(prop) ?? [];
   childrenOf = (id: string): readonly string[] => this.kids.get(id) ?? [];
 
+  /** Elle yapılan düzeltmeler. Yeri artık bulunmayanlar beklemede kalır, geri gelirse yeniden uygulanır. */
+  fix(list: readonly Fix[]): void {
+    this.fixes = list;
+    this.dirty = true;
+  }
+  /** Satırı içeren en dar tanım; yoksa dosya. */
+  at(file: string, line: number): string | null {
+    const r = this.results.get(file);
+    if (!r) return null;
+    return r.symbols.filter((s) => s.line <= line && s.endLine >= line).sort((a, b) => a.endLine - a.line - (b.endLine - b.line))[0]?.id ?? file;
+  }
+
   private build(): void {
     if (!this.dirty) return;
     this.dirty = false;
     this.out = new Map();
     this.in = new Map();
+    const hidden = new Set(this.fixes.filter((f) => f.do === 'hide').map((f) => `${f.from}\n${f.to}`));
     const add = (e: Edge): void => {
-      if (!this.has(e.to) || !this.has(e.from)) return;
+      if (!this.has(e.to) || !this.has(e.from) || (hidden.size && hidden.has(`${e.from}\n${e.to}`))) return;
       push(this.out, e.from, e);
       push(this.in, e.to, e);
     };
     for (const r of this.results.values()) for (const e of r.edges) add(e);
     for (const e of this.dispatch()) add(e);
+    for (const f of this.fixes)
+      if (f.do === 'add' && !this.out.get(f.from)?.some((e) => e.to === f.to)) add({ from: f.from, to: f.to, kind: 'ref', certain: true, reason: 'manual', line: this.symbols.get(f.from)?.line ?? 1, count: 1 });
   }
 
   /** Arayüz ya da üst sınıf yöntemi → onu uygulayan alt sınıf yöntemi. Hangisinin çalışacağı baştan bilinemez. */

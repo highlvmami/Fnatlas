@@ -150,6 +150,61 @@ try {
     assert.equal(await ui.run(`fnatlas.invoke('openInEditor', '../../../Windows/win.ini', 1)`), false);
     assert.equal(await ui.run(`typeof require + typeof process`), 'undefinedundefined');
   });
+  await step('hata çıktısı haritada sırayla yanar', async () => {
+    const trace = `Error: yok\n    at findSession (${path.join(repo, 'models/session.js')}:4:9)\n    at requireAuth (${path.join(repo, 'middleware.js')}:5:3)\n    at Layer.handle (${path.join(repo, 'node_modules/express/lib/router/layer.js')}:95:5)`;
+    await ui.run(`(() => { const d = new DataTransfer(); d.setData('text/plain', ${JSON.stringify(trace)}); document.querySelector('#over').dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true })); })()`);
+    const rows = await ui.run(`[...document.querySelectorAll('#impact .frame b')].map(x => x.innerText)`);
+    assert.deepEqual(rows, ['findSession', 'requireAuth']);
+    assert.match(await text('#impact'), /1 satır atlandı/);
+    await ui.run(`document.querySelector('#impact .bar .flat').click()`);
+  });
+  await step('odak görünümü', async () => {
+    await ui.run(`__fnatlas.goTo('middleware.js#requireAuth'); __fnatlas.setFocus(1)`);
+    const near = await ui.run(`__fnatlas.map.focus.near.size`), all = await ui.run(`__fnatlas.map.layout.boxes.length`);
+    assert.ok(near > 1 && near < all, `${near}/${all}`);
+    await ui.run(`__fnatlas.setFocus(0)`);
+    assert.equal(await ui.run(`__fnatlas.map.focus`), null);
+  });
+  await step('kontrol listesi işaretlenir', async () => {
+    await ui.run(`__fnatlas.whatIf('db.js')`);
+    await ui.run(`document.querySelector('#impact .check input').click()`);
+    assert.match(await text('#impact .checked'), /yerden 1 tanesine bakıldı/);
+  });
+  await step('bağlantı gizlenir, elle eklenir', async () => {
+    const uses = () => ui.run(`__fnatlas.graph().uses('middleware.js#requireAuth').map(e => e.to + ' ' + e.reason)`);
+    await ui.run(`__fnatlas.goTo('middleware.js#requireAuth')`);
+    await ui.run(`(() => { const i = [...document.querySelectorAll('#panel .item')].find(x => x.innerText.includes('findSession')); i.querySelector('.why').click(); [...i.querySelectorAll('.proof .text')].at(-1).click(); })()`);
+    assert.ok(!(await uses()).some((x) => x.startsWith('models/session.js#findSession')));
+    assert.match(await text('#panel'), /Gizlenen bağlantılar/);
+    await ui.run(`__fnatlas.startLink('middleware.js#requireAuth')`);
+    await ui.type('createPost');
+    await ui.key('Enter', 13);
+    await until('elle bağlantı', async () => (await uses()).some((x) => /createPost manual/.test(x)));
+    assert.match(await text('#panel'), /elle/);
+  });
+  await step('hazır lcov raporu', async () => {
+    mkdirSync(path.join(repo, 'coverage'), { recursive: true });
+    writeFileSync(path.join(repo, 'coverage/lcov.info'), 'SF:middleware.js\nDA:1,1\nDA:4,1\nDA:5,0\nend_of_record\n');
+    await ui.run(`(() => { const s = document.querySelector('#layers select'); s.value = 'coverage'; s.dispatchEvent(new Event('change')); })()`);
+    await until('rapor', async () => /rapor:/.test(await text('#layers')));
+    await until('oran', async () => /testte çalışmış/.test(await text('#panel .facts')));
+  });
+  await step('mini pencere son kaydı gösterir', async () => {
+    await ui.run(`fnatlas.invoke('mini')`);
+    const mini = (x) => ui.other('mini.html', x);
+    await until('mini', async () => /etkilenen/.test((await mini('document.body.innerText')) ?? ''));
+    const f = path.join(repo, 'models/posts.js');
+    writeFileSync(f, readFileSync(f, 'utf8').replace(/return /, 'return void 0 ?? '));
+    await until('yeni kayıt', async () => /posts\.js/.test(await mini(`document.querySelector('#bar b').innerText`)));
+    await mini(`document.querySelector('#list .row').click()`);
+    await until('ana pencerede seçim', async () => (await ui.run('__fnatlas.selected()')) !== 'middleware.js#requireAuth');
+    assert.match(await mini(`fnatlas.invoke('saveSettings', {}).then(() => 'geçti', e => e.message)`), /geçersiz istek/);
+    await ui.run(`fnatlas.invoke('mini')`);
+    await until('kapandı', async () => (await mini('1')) === undefined);
+  });
+  await ui.run(`__fnatlas.goTo('server.js')`);
+  await sleep(2300);
+  const camera = await ui.run('__fnatlas.map.camera');
   const data = ui.data;
   await ui.close(true);
   await step('yeniden açılışta geçmiş ve son repolar durur', async () => {
@@ -158,6 +213,14 @@ try {
     await ui.run(`document.querySelector('.recent button').click()`);
     await ui.ready();
     assert.match(await text('#impact .hist'), /session\.js/);
+  });
+  await step('kaldığı yerden sürer', async () => {
+    assert.equal(await ui.run('__fnatlas.selected()'), 'server.js');
+    const now = await ui.run('__fnatlas.map.camera');
+    assert.ok(Math.abs(now.x - camera.x) < 2 && Math.abs(now.z - camera.z) < 0.01, JSON.stringify([camera, now]));
+    await until("commit'lenmemiş", async () => /Commit'lenmemiş/.test(await text('#impact')));
+    assert.match(await text('#impact'), /Son baktığın/);
+    assert.equal((await ui.run('__fnatlas.fixes()')).length, 2);
   });
   await step('arayüzde hata yok', () => assert.deepEqual(ui.errors, []));
 } finally {

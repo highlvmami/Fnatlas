@@ -40,7 +40,8 @@ export type Reason =
   | 'dynamic-key' // nesne[ad]() gibi, ad çalışırken belli olur
   | 'dynamic-import' // import(`./${ad}.js`)
   | 'name' // tür bilgisi yok, yalnızca ad eşleşti
-  | 'script-tag'; // HTML <script src>
+  | 'script-tag' // HTML <script src>
+  | 'manual'; // kullanıcı elle ekledi
 
 export interface Edge {
   from: string;
@@ -59,6 +60,13 @@ export interface Edge {
   typeOnly?: boolean;
   /** import: aldığını yeniden dışa veriyor. */
   reexport?: boolean;
+}
+
+/** Kullanıcının düzeltmesi: bulunamayan bağlantıyı ekler ya da yanlış olanı gizler. */
+export interface Fix {
+  from: string;
+  to: string;
+  do: 'add' | 'hide';
 }
 
 export interface FileResult {

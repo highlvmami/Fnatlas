@@ -1,5 +1,5 @@
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
-import type { Edge, FileResult, Impact, SymbolNode } from './model.ts';
+import type { Edge, FileResult, Fix, Impact, SymbolNode } from './model.ts';
 
 /** Biçim değişince eski önbellek atılır; kullanıcı verisi (etki geçmişi, düzen) korunur. */
 const CACHE_VERSION = '2';
@@ -74,6 +74,16 @@ export class Store {
     for (const r of this.db.prepare('SELECT * FROM edge').all() as any[])
       out.get(r.file)?.result.edges.push({ from: r.src, to: r.dst, kind: r.kind, certain: !!r.certain, reason: r.reason, line: r.line, count: r.count, ...(r.extra ? JSON.parse(r.extra) : {}) } as Edge);
     return out;
+  }
+
+  /** Kullanıcının elle düzelttiği bağlantılar; önbellek yenilense de kalır. */
+  fixes(): Fix[] {
+    try {
+      const list: unknown = JSON.parse(this.meta('links') ?? '[]');
+      return Array.isArray(list) ? list.filter((f): f is Fix => typeof f?.from === 'string' && typeof f.to === 'string' && (f.do === 'add' || f.do === 'hide')) : [];
+    } catch {
+      return [];
+    }
   }
 
   addImpact(i: Omit<Impact, 'id'>): Impact {

@@ -1,8 +1,10 @@
 import { Graph } from '@fnatlas/core/graph';
-import type { Risk, Unused } from '@fnatlas/core';
-import { fileOf, nameOf, type Broken, type Edge, type Impact, type ImpactItem, type PathStep } from '@fnatlas/core/model';
+import type { CoverageReport, Risk, Unused } from '@fnatlas/core';
+import { covered } from '@fnatlas/core/lcov';
+import { fileOf, nameOf, type Broken, type Edge, type Fix, type Impact, type ImpactItem, type PathStep } from '@fnatlas/core/model';
 import { affectedTests, callable, cycles, isTest, testedBy } from '@fnatlas/core/reach';
-import type { AppEvent, Bridge, Layer, Recent, Settings, UpdateState } from '../api.ts';
+import { trace, type Frame } from '@fnatlas/core/trace';
+import type { AppEvent, Bridge, Kept, Layer, Recent, Settings, UpdateState } from '../api.ts';
 import { $, h, icon } from './dom.ts';
 import { codeLines } from './highlight.ts';
 import { clock, num, setLang, t, type Key, type Lang } from './i18n.ts';
@@ -27,9 +29,15 @@ let update: UpdateState = start.update;
 let repo: { path: string; name: string } | null = null;
 let impacts: Impact[] = [];
 /** Haritada yanan sonuç: gerçek bir kayıt ya da "değişse ne etkilenir?" denemesi. */
-let shown: { impact: Impact | null; title: string; items: ImpactItem[]; removed: string[]; broken: Broken[] } | null = null;
+let shown: { /** Kontrol listesinin anahtarı. */ key: string; impact: Impact | null; title: string; items: ImpactItem[]; removed: string[]; broken: Broken[] } | null = null;
 let selected: string | null = null;
 let pathFrom: string | null = null;
+/** Yol değil, elle bağlantı eklemek için hedef seçiliyor. */
+let linking = false;
+let fixes: Fix[] = [];
+let checks: Kept['checks'] = {};
+/** Seçilenin kaç adım çevresi belirgin kalsın? 0: kapalı. */
+let focusDepth = 0;
 const sources = new Map<string, string | null>();
 
 const map = new MapView($('map'), $('over'), () => graph);
@@ -71,7 +79,8 @@ function showLeft(on: boolean): void {
   left.hidden = !on;
   impactButton.setAttribute('aria-pressed', String(on));
 }
-$('top').append(h('div', { class: 'brand' }, logo(), repoButton, repoMenu), find, h('div', { class: 'right' }, updateSlot, impactButton, flat('gear', t('top.settings'), () => openSettings())));
+const miniButton = flat('mini', t('top.mini'), () => void bridge.invoke('mini'), { 'aria-pressed': 'false' });
+$('top').append(h('div', { class: 'brand' }, logo(), repoButton, repoMenu), find, h('div', { class: 'right' }, updateSlot, flat('bug', t('trace.open'), () => openTrace()), miniButton, impactButton, flat('gear', t('top.settings'), () => openSettings())));
 $('tools').append(flat('plus', t('map.zoomIn'), () => map.zoom(1.4)), flat('minus', t('map.zoomOut'), () => map.zoom(1 / 1.4)), flat('fit', t('map.fit'), () => map.fit()));
 $('over').setAttribute('aria-label', t('map.label'));
 
@@ -107,7 +116,7 @@ function choose(i: number): void {
   input.value = '';
   closeResults();
   $('over').focus({ preventScroll: true });
-  if (pathFrom) return findPath(pathFrom, id);
+  if (pathFrom) return picked(pathFrom, id);
   select(id);
   map.flyTo(id);
 }
@@ -144,13 +153,18 @@ document.addEventListener('pointerdown', (e) => {
 });
 
 // ---- seçim ve yan panel ----
-function linksOf(id: string): { by: Edge[]; uses: Edge[] } {
-  // Dosya ve sınıfta, içindekilerin dışarıyla bağları gösterilir.
+/** Yerin kendisi ve içindekiler. */
+function ownOf(id: string): Set<string> {
   const own = new Set<string>([id]);
   if (id.endsWith('/')) for (const r of graph.results.values()) if (r.file.path.startsWith(id)) own.add(r.file.path);
   for (const f of [...own]) for (const s of graph.results.get(f)?.symbols ?? []) own.add(s.id);
   const queue = [...own];
   for (let i = 0; i < queue.length; i++) for (const c of graph.childrenOf(queue[i]!)) if (!own.has(c)) (own.add(c), queue.push(c));
+  return own;
+}
+function linksOf(id: string): { by: Edge[]; uses: Edge[] } {
+  // Dosya ve sınıfta, içindekilerin dışarıyla bağları gösterilir.
+  const own = ownOf(id);
   const gather = (get: (x: string) => readonly Edge[], far: (e: Edge) => string): Edge[] => {
     const best = new Map<string, Edge>();
     for (const x of own)
@@ -163,6 +177,30 @@ function linksOf(id: string): { by: Edge[]; uses: Edge[] } {
     return [...best.values()].sort((a, b) => Number(b.certain) - Number(a.certain) || (far(a) < far(b) ? -1 : 1));
   };
   return { by: gather((x) => graph.usedBy(x), (e) => e.from), uses: gather((x) => graph.uses(x), (e) => e.to) };
+}
+
+/** Seçilenin focusDepth adım çevresi ve bu çevrenin kendi içindeki bağlantılar. */
+function around(id: string): { ids: Set<string>; edges: Edge[] } {
+  const ids = ownOf(id), whole = !id.includes('#');
+  const ok = (e: Edge): boolean => (settings.possible || e.certain) && (whole || e.kind !== 'import');
+  let ring = [...ids];
+  for (let i = 0; i < focusDepth; i++) {
+    const next: string[] = [];
+    const add = (x: string): void => void (!ids.has(x) && (ids.add(x), next.push(x)));
+    for (const x of ring) {
+      for (const e of graph.uses(x)) if (ok(e)) add(e.to);
+      for (const e of graph.usedBy(x)) if (ok(e)) add(e.from);
+    }
+    ring = next;
+  }
+  return { ids, edges: [...ids].flatMap((x) => graph.uses(x).filter((e) => ok(e) && ids.has(e.to))) };
+}
+function setFocus(depth: number): void {
+  focusDepth = depth;
+  if (!selected) return;
+  const id = selected;
+  select(id, false);
+  if (depth) map.reveal([...around(id).ids]);
 }
 
 // Seçim geçmişi: Alt ve sol ok ile geri dönülür.
@@ -179,11 +217,14 @@ function select(id: string | null, keep = true): void {
   if (selected && keep && trail[at] !== selected) (trail = [...trail.slice(Math.max(0, at - 99), at + 1), selected]), (at = trail.length - 1);
   if (!selected) {
     panel.hidden = true;
+    map.setFocus(null);
     map.select(null, { type: 'none' });
     return;
   }
   const { by, uses } = linksOf(selected);
-  map.select(selected, { type: 'links', edges: [...by, ...uses] });
+  const near = focusDepth ? around(selected) : null;
+  map.setFocus(near?.ids ?? null);
+  map.select(selected, { type: 'links', edges: near?.edges ?? [...by, ...uses] });
   void renderPanel(selected, by, uses);
 }
 function goTo(id: string, keep = true): void {
@@ -191,15 +232,55 @@ function goTo(id: string, keep = true): void {
   map.flyTo(id);
 }
 
+// ---- elle bağlantı düzeltme ----
+function setFixes(next: Fix[]): void {
+  fixes = next;
+  graph.fix(fixes);
+  void bridge.invoke('setFixes', fixes);
+  testedCache = null;
+  // Yol paneli eski bağlantılarla çizilmişti; seçilene dönülür.
+  if (selected) select(selected, false);
+  renderStatus();
+  map.refresh();
+  if (layer !== 'none') paintLayer();
+  if (tab === 'risk') void loadRisk(false);
+  else if (tab === 'health') void loadHealth();
+}
+const dropFix = (from: string, to: string): void => setFixes(fixes.filter((f) => f.from !== from || f.to !== to));
+function hideLink(e: Edge): void {
+  setFixes([...fixes.filter((f) => f.from !== e.from || f.to !== e.to), { from: e.from, to: e.to, do: 'hide' }]);
+  hint(t('fix.hiddenNow'), 5000);
+}
+function addLink(from: string, to: string): void {
+  stopPath();
+  if (from === to) return hint(t('fix.same'), 4000);
+  const hidden = fixes.some((f) => f.do === 'hide' && f.from === from && f.to === to);
+  if (!hidden && graph.uses(from).some((e) => e.to === to)) return hint(t('fix.exists'), 4000);
+  // Gizlenmiş gerçek bağlantı yeniden ekleniyorsa yalnızca gizleme kalkar.
+  setFixes([...fixes.filter((f) => f.from !== from || f.to !== to), ...(hidden ? [] : [{ from, to, do: 'add' as const }])]);
+  goTo(from);
+}
+const picked = (from: string, to: string): void => (linking ? addLink(from, to) : findPath(from, to));
+function fixRow(f: Fix): HTMLElement {
+  const el = h('div', { class: 'item' }, row(f.from, () => goTo(graph.has(f.from) ? f.from : fileOf(f.from)), h('span', { class: 'tag' }, t(f.do === 'add' ? 'fix.added' : 'fix.hidden'))));
+  const small = el.querySelector('small')!;
+  small.textContent = `→ ${title(f.to)}${graph.has(f.from) && graph.has(f.to) ? '' : ` · ${t('fix.waiting')}`}`;
+  const undo = flat('close', t(f.do === 'add' ? 'fix.remove' : 'fix.restore'), () => dropFix(f.from, f.to));
+  undo.classList.add('why');
+  el.append(undo);
+  return el;
+}
+
 function why(e: Edge): HTMLElement {
+  if (e.reason === 'manual') return h('div', { class: 'proof' }, h('p', {}, t('why.manual')), h('button', { class: 'text', onclick: () => dropFix(e.from, e.to) }, t('fix.remove')));
   const file = e.at ?? fileOf(e.from);
   const key = (e.reason === 'resolved' || e.reason === 'script-tag' ? `why.${e.reason}.${e.kind}` : `why.${e.reason}`) as Key;
   const pre = h('pre', {}, h('code', {}, '…'));
   void source(file).then((s) => pre.replaceChildren(...(s === null ? [h('code', {}, t('panel.noSource'))] : codeLines(s, e.line - 1, e.line, false).map((l) => (l.firstChild?.nodeType === Node.TEXT_NODE && (l.firstChild.textContent = l.firstChild.textContent!.trimStart()), l)))));
-  return h('div', { class: 'proof' }, h('p', {}, t(key)), pre, h('button', { class: 'text', onclick: () => void openEditor(file, e.line) }, t('why.at', { file, line: e.line })), e.count > 1 && h('p', { class: 'muted' }, t('why.count', { n: e.count })));
+  return h('div', { class: 'proof' }, h('p', {}, t(key)), pre, h('button', { class: 'text', onclick: () => void openEditor(file, e.line) }, t('why.at', { file, line: e.line })), e.count > 1 && h('p', { class: 'muted' }, t('why.count', { n: e.count })), h('p', {}, h('button', { class: 'text', onclick: () => hideLink(e) }, t('fix.hide'))));
 }
 function linkItem(e: Edge, id: string): HTMLElement {
-  const box = h('div', { class: 'item' }, row(id, () => goTo(id), tag(e.certain)));
+  const box = h('div', { class: 'item' }, row(id, () => goTo(id), e.reason === 'manual' ? h('span', { class: 'tag manual' }, t('fix.tag')) : tag(e.certain)));
   const b = flat('chevron', t('why.button'), () => {
     const open = b.getAttribute('aria-expanded') !== 'true';
     b.setAttribute('aria-expanded', String(open));
@@ -229,6 +310,8 @@ function facts(id: string): HTMLElement | null {
   if (!callable(s)) return null;
   const parts = [t('panel.complexity', { n: s!.complexity ?? 1 })];
   if (!isTest(s!.file) && hasTests()) parts.push(t(!tested().has(id) ? 'panel.untested' : tested().get(id) ? 'panel.tested' : 'panel.maybeTested'));
+  const ran = layer === 'coverage' && covered(report?.files[s!.file], s!.line, s!.endLine);
+  if (typeof ran === 'number') parts.push(t('panel.covered', { p: Math.round(ran * 100) }));
   return h('p', { class: 'facts' }, parts.join(' · '));
 }
 
@@ -240,9 +323,11 @@ async function renderPanel(id: string, by: Edge[], uses: Edge[]): Promise<void> 
     h('h3', { class: 'sect' }, h('i', { class: cls }), t(key), h('span', {}, num(list.length))),
     ...(list.length ? long(list.map((e) => linkItem(e, far(e)))) : [h('p', { class: 'note' }, t(none))]),
   ];
-  const code = h('div');
+  const code = h('div'), own = ownOf(id), hidden = fixes.filter((f) => f.do === 'hide' && (own.has(f.from) || own.has(f.to)));
+  const depth = h('select', { 'aria-label': t('focus.label'), onchange: () => setFocus(Number(depth.value)) }, [0, 1, 2, 3].map((n) => h('option', { value: String(n), selected: n === focusDepth }, t(`focus.${n}` as Key))));
   const body = h('div', { class: 'scroll' },
     info && !info.analyzed ? h('p', { class: 'note' }, t('panel.notAnalyzed')) : [...sect('panel.usedBy', by, (e) => e.from, 'panel.noUsedBy', 'by'), ...sect('panel.uses', uses, (e) => e.to, 'panel.noUses', '')],
+    ...(hidden.length ? [h('h3', { class: 'sect' }, t('fix.hiddenList'), h('span', {}, num(hidden.length))), ...long(hidden.map(fixRow), 10)] : []),
     !s && info && info.unresolved > 0 && h('p', { class: 'note' }, t('panel.unresolved', { n: info.unresolved })),
     code,
   );
@@ -255,6 +340,8 @@ async function renderPanel(id: string, by: Edge[], uses: Edge[]): Promise<void> 
         file && h('button', { class: 'btn', onclick: () => void openEditor(file, s?.line ?? 1) }, icon('external'), t('panel.open', { editor: EDITORS[settings.editor] })),
         file && info?.analyzed && h('button', { class: 'btn', onclick: () => whatIf(id) }, icon('spark'), t('panel.whatIf')),
         file && info?.analyzed && h('button', { class: 'btn', onclick: () => startPath(id) }, icon('route'), t('panel.path')),
+        file && info?.analyzed && h('button', { class: 'btn', onclick: () => startLink(id) }, icon('link'), t('fix.add')),
+        h('label', { class: 'btn pick' }, t('focus.label'), depth),
       ),
     ),
     body,
@@ -271,8 +358,15 @@ async function renderPanel(id: string, by: Edge[], uses: Edge[]): Promise<void> 
 }
 
 // ---- iki yer arasındaki yol ----
+function startLink(id: string): void {
+  startPath(id);
+  linking = true;
+  input.placeholder = t('fix.placeholder', { name: title(id) });
+  hint(t('fix.pick', { name: title(id) }));
+}
 function startPath(id: string): void {
   pathFrom = id;
+  linking = false;
   find.classList.add('pick');
   input.placeholder = t('search.pathPlaceholder');
   hint(t('path.pick'));
@@ -280,6 +374,7 @@ function startPath(id: string): void {
 }
 function stopPath(): void {
   pathFrom = null;
+  linking = false;
   find.classList.remove('pick');
   input.placeholder = t('search.placeholder');
   hint(null);
@@ -304,6 +399,7 @@ function showPath(from: string, to: string, steps: PathStep[] | null, reverse: b
   panel.hidden = false;
   selected = from;
   const ids = steps?.map((s) => s.id) ?? [from, to];
+  map.setFocus(null);
   map.select(from, { type: 'path', ids, edges });
   map.reveal(ids);
 }
@@ -312,18 +408,20 @@ function showPath(from: string, to: string, steps: PathStep[] | null, reverse: b
 const allowed = (i: ImpactItem): boolean => (settings.possible || i.certain) && (!settings.depth || i.depth <= settings.depth);
 function show(next: typeof shown, animate: boolean): void {
   shown = next;
+  if (next) traceOpen = false;
   map.light(next?.items.filter(allowed) ?? [], animate);
   renderLeft();
 }
 function showImpact(i: Impact, animate: boolean): void {
-  show({ impact: i, title: i.files.map((f) => nameOf(f)).slice(0, 3).join(', ') + (i.files.length > 3 ? ` +${i.files.length - 3}` : ''), items: i.items, removed: i.changed.filter((c) => c.change === 'removed').map((c) => c.id), broken: i.broken ?? [] }, animate);
+  show({ key: 'i:' + i.id, impact: i, title: i.files.map((f) => nameOf(f)).slice(0, 3).join(', ') + (i.files.length > 3 ? ` +${i.files.length - 3}` : ''), items: i.items, removed: i.changed.filter((c) => c.change === 'removed').map((c) => c.id), broken: i.broken ?? [] }, animate);
 }
 function whatIf(id: string): void {
   const seeds = id.includes('#') ? [id] : [id, ...(graph.results.get(id)?.symbols.map((s) => s.id) ?? [])];
   const items = graph.impact(seeds);
   showLeft(true);
   tab = 'impact';
-  show({ impact: null, title: t('impact.whatIf', { name: title(id) }), items, removed: [], broken: [] }, true);
+  map.setFocus(null);
+  show({ key: 'w:' + id, impact: null, title: t('impact.whatIf', { name: title(id) }), items, removed: [], broken: [] }, true);
   map.select(id, { type: 'none' });
   map.reveal(items.filter(allowed).map((i) => i.id));
 }
@@ -342,6 +440,137 @@ function brokenRows(list: Broken[]): HTMLElement[] {
     small!.className = 'wrap';
     return el;
   }), 20)];
+}
+
+// ---- kontrol listesi ----
+/** Kayda götüren değişikliğin o anki hâli; commit riskinde o yer yeniden değişince işaret düşer. */
+function signature(items: ImpactItem[]): (i: ImpactItem) => string {
+  const by = new Map(items.map((i) => [i.id, i]));
+  return (i) => {
+    let cur = i;
+    for (let n = 0; cur.depth > 0 && cur.via && n < 1000; n++) cur = by.get(cur.via) ?? { ...cur, id: cur.via, depth: 0 };
+    return `${cur.id}@${graph.symbols.get(cur.id)?.hash ?? graph.results.get(cur.id)?.bodyHash ?? ''}`;
+  };
+}
+function checklist(key: string, all: ImpactItem[]): { bar: HTMLElement | null; row: (i: ImpactItem, ...extra: (HTMLElement | null)[]) => HTMLElement } {
+  const items = all.filter((i) => i.depth > 0 && allowed(i)), sig = key.startsWith('r:') ? signature(all) : () => '1';
+  const done = (i: ImpactItem): boolean => checks[key]?.[i.id] === sig(i);
+  const label = h('span'), meter = h('progress', { max: items.length || 1 });
+  const count = (): void => {
+    const n = items.filter(done).length;
+    meter.value = n;
+    label.textContent = t(n === items.length ? 'check.all' : 'check.some', { n, all: items.length });
+  };
+  count();
+  return {
+    bar: items.length ? h('div', { class: 'checked' }, label, meter) : null,
+    row: (i, ...extra) => {
+      const box = h('input', { type: 'checkbox', checked: done(i), 'aria-label': t('check.label', { name: title(i.id) }), onchange: () => {
+        const list = { ...checks[key] };
+        if (box.checked) list[i.id] = sig(i);
+        else delete list[i.id];
+        // En son dokunulan liste sonda durur; eskiler sınır aşılınca düşer.
+        const { [key]: _old, ...rest } = checks;
+        checks = Object.fromEntries([...Object.entries(rest), [key, list] as const].filter(([, l]) => Object.keys(l).length).slice(-60));
+        el.classList.toggle('done', box.checked);
+        count();
+      } });
+      const el = h('div', { class: 'check' + (done(i) ? ' done' : '') }, box, row(i.id, () => goTo(i.id), ...extra));
+      return el;
+    },
+  };
+}
+
+// ---- hatadan haritaya ----
+let traceOpen = false, traceText = '', frames: Frame[] = [];
+function openTrace(text?: string): void {
+  if (!graph.results.size) return;
+  showLeft(true);
+  tab = 'impact';
+  traceOpen = true;
+  if (text !== undefined) traceText = text;
+  readTrace();
+  const area = side.querySelector('textarea');
+  area?.setSelectionRange(0, 0);
+  area?.focus();
+}
+function readTrace(): void {
+  frames = traceText.trim() ? trace(graph, traceText, repo?.path) : [];
+  select(null);
+  shown = null;
+  // Sıra, hatanın çıktığı yerden onu çağıranlara doğrudur.
+  const ids = [...new Set(frames.flatMap((f) => (f.id ? [f.id] : [])))];
+  map.light(ids.map((id, i) => ({ id, depth: i, certain: frames.some((f) => f.id === id && f.certain), via: i ? ids[i - 1]! : null })), true);
+  map.select(null, { type: 'path', ids, edges: ids.flatMap((id, i) => (i ? graph.uses(id).filter((e) => e.to === ids[i - 1]).slice(0, 1) : [])) });
+  if (ids.length) map.reveal(ids);
+  renderLeft();
+}
+function renderTrace(): void {
+  const area = h('textarea', { value: traceText, spellcheck: false, 'aria-label': t('trace.open'), placeholder: t('trace.placeholder'), rows: frames.length ? 3 : 9, oninput: () => {
+    traceText = area.value;
+    const at = area.selectionStart;
+    readTrace();
+    const next = side.querySelector('textarea');
+    next?.focus();
+    next?.setSelectionRange(at, at);
+  } });
+  const inside = frames.filter((f) => f.id), outside = frames.length - inside.length;
+  side.replaceChildren(
+    h('div', { class: 'bar' }, h('h2', {}, t('trace.open')), flat('close', t('trace.close'), () => {
+      traceOpen = false;
+      map.select(null, { type: 'none' });
+      show(null, false);
+    })),
+    h('div', { class: 'scroll' },
+      h('div', { class: 'paste' }, area),
+      !traceText.trim() ? h('p', { class: 'note' }, t('trace.help')) : !inside.length ? h('p', { class: 'note' }, t('trace.none')) : h('p', { class: 'note' }, t('trace.order')),
+      inside.map((f, i) => {
+        const el = row(f.id!, () => goTo(f.id!), tag(f.certain));
+        el.children[1]!.textContent = `${f.file}:${f.line}`;
+        el.title = f.raw;
+        return h('div', { class: 'frame' }, h('span', {}, String(i + 1)), el);
+      }),
+      outside > 0 && h('p', { class: 'note' }, t('trace.outside', { n: outside })),
+    ),
+  );
+}
+document.addEventListener('paste', (e) => {
+  if ((e.target as HTMLElement).closest?.('input, textarea') || settingsOpen()) return;
+  const text = e.clipboardData?.getData('text/plain') ?? '';
+  if (graph.results.size && trace(graph, text, repo?.path).some((f) => f.id)) openTrace(text);
+});
+
+// ---- kaldığın yerden devam ----
+let dirtyNow: string[] = [];
+function renderResume(): (HTMLElement | null)[] {
+  const last = [...new Set(trail.toReversed())].filter((id) => graph.has(id)).slice(0, 6);
+  return [
+    ...(dirtyNow.length ? [h('h3', { class: 'sect' }, t('resume.dirty'), h('span', {}, num(dirtyNow.length))), ...long(dirtyNow.map((f) => row(f, () => goTo(f), graph.has(f) ? null : h('span', { class: 'tag' }, t('impact.removed')))), 5), h('div', { class: 'run' }, h('button', { class: 'btn', onclick: () => openTab('risk') }, t('resume.risk')))] : []),
+    ...(last.length ? [h('h3', { class: 'sect' }, t('resume.last')), ...last.map((id) => row(id, () => goTo(id)))] : []),
+  ];
+}
+async function loadDirty(): Promise<void> {
+  const g = graph, r = await bridge.invoke('query', 'dirty');
+  if (g !== graph) return;
+  dirtyNow = 'ok' in r ? r.ok : [];
+  if (tab === 'impact' && !shown && !traceOpen) renderLeft();
+}
+let opened = false, keptText = '';
+/** Yer değiştikçe saklanır; program kapanınca kaldığı yer bilinir. */
+function keep(): void {
+  if (!opened) return;
+  const now: Kept = { trail: trail.slice(-30), selected, view: map.camera, checks }, text = JSON.stringify(now);
+  if (text === keptText) return;
+  keptText = text;
+  void bridge.invoke('keep', now);
+}
+setInterval(keep, 1500);
+function resume(k: Kept | null): void {
+  checks = k?.checks && typeof k.checks === 'object' ? k.checks : {};
+  trail = Array.isArray(k?.trail) ? k.trail.filter((x) => typeof x === 'string') : [];
+  at = trail.length - 1;
+  if (typeof k?.selected === 'string' && (graph.has(k.selected) || map.layout.byId.has(k.selected))) select(k.selected, false);
+  if (!(k?.view && map.restore(k.view)) && selected) map.flyTo(selected);
 }
 
 // ---- testler: yalnızca düğmeye basınca çalışır ----
@@ -416,7 +645,7 @@ async function loadRisk(light: boolean): Promise<void> {
 }
 function lightRisk(r: Risk): void {
   if (!r.items.length) return show(null, false);
-  show({ impact: null, title: t('risk.title', { base: r.base }), items: r.items, removed: r.changed.filter((c) => c.change === 'removed').map((c) => c.id), broken: r.broken }, true);
+  show({ key: 'r:' + r.base, impact: null, title: t('risk.title', { base: r.base }), items: r.items, removed: r.changed.filter((c) => c.change === 'removed').map((c) => c.id), broken: r.broken }, true);
 }
 function renderRisk(): void {
   const base = h('input', { type: 'text', value: riskBase, 'aria-label': t('risk.base'), spellcheck: false, onchange: () => ((riskBase = base.value.trim() || 'HEAD'), void loadRisk(true)) });
@@ -437,10 +666,11 @@ function renderRisk(): void {
       parts.push(...testButton(r.tests));
       const kinds = new Map(r.changed.map((c) => [c.id, c.change]));
       parts.push(heading(t('impact.changed'), '', r.changed.length), ...long(r.changed.map((c) => row(c.id, () => goTo(graph.has(c.id) ? c.id : fileOf(c.id)), kinds.get(c.id) === 'changed' ? null : h('span', { class: 'tag' }, t(c.change === 'added' ? 'impact.added' : 'impact.removed')))), 20));
-      const reached = r.items.filter((i) => i.depth > 0 && allowed(i));
-      if (reached.length) parts.push(heading(t('impact.direct'), 'h2', reached.filter((i) => i.depth === 1).length), ...long(reached.filter((i) => i.depth === 1).map((i) => row(i.id, () => goTo(i.id), tag(i.certain))), 20));
+      const reached = r.items.filter((i) => i.depth > 0 && allowed(i)), list = checklist('r:' + r.base, r.items);
+      parts.push(list.bar);
+      if (reached.length) parts.push(heading(t('impact.direct'), 'h2', reached.filter((i) => i.depth === 1).length), ...long(reached.filter((i) => i.depth === 1).map((i) => list.row(i, tag(i.certain))), 20));
       const far = reached.filter((i) => i.depth > 1);
-      if (far.length) parts.push(heading(t('impact.indirect'), 'h3', far.length), ...long(far.map((i) => row(i.id, () => goTo(i.id), tag(i.certain))), 20));
+      if (far.length) parts.push(heading(t('impact.indirect'), 'h3', far.length), ...long(far.map((i) => list.row(i, tag(i.certain))), 20));
       parts.push(h('p', { class: 'note' }, t('risk.note')));
     }
   }
@@ -490,16 +720,18 @@ function renderHealth(): void {
     const bare = [...graph.symbols.values()].filter((s) => callable(s) && !isTest(s.file) && !tested().has(s.id)).sort((a, b) => (b.complexity ?? 0) - (a.complexity ?? 0));
     sect('health.untested', bare.length, note(bare.length ? 'health.untested.note' : 'health.untested.none'), ...long(bare.map((s) => row(s.id, () => goTo(s.id), count(t('panel.complexity', { n: s.complexity ?? 1 })))), 10));
   }
+  if (fixes.length) sect('fix.list', fixes.length, note('fix.note'), ...long(fixes.map(fixRow), 20));
   side.replaceChildren(h('div', { class: 'scroll' }, parts));
 }
 
 function renderImpact(): void {
+  if (traceOpen) return renderTrace();
   const parts: (HTMLElement | null)[] = [];
-  if (!shown) parts.push(h('p', { class: 'empty' }, t('impact.empty')));
+  if (!shown) parts.push(h('p', { class: 'empty' }, t('impact.empty')), ...renderResume());
   else {
     const { removed, impact, broken } = shown, items = shown.items.filter(allowed), cut = shown.items.length - items.length;
-    const maybe = items.filter((i) => !i.certain).length;
-    parts.push(h('div', { class: 'sum' }, h('strong', {}, shown.title), h('span', { class: 'muted' }, impact ? summary(impact) : t('impact.summary', { changed: items.filter((i) => i.depth === 0).length, n: items.filter((i) => i.depth > 0).length }), maybe ? ` (${t('impact.possible', { n: maybe })})` : ''), cut > 0 && h('p', { class: 'muted' }, t('impact.filtered', { n: cut }))));
+    const maybe = items.filter((i) => !i.certain).length, checked = checklist(shown.key, shown.items);
+    parts.push(h('div', { class: 'sum' }, h('strong', {}, shown.title), h('span', { class: 'muted' }, impact ? summary(impact) : t('impact.summary', { changed: items.filter((i) => i.depth === 0).length, n: items.filter((i) => i.depth > 0).length }), maybe ? ` (${t('impact.possible', { n: maybe })})` : ''), cut > 0 && h('p', { class: 'muted' }, t('impact.filtered', { n: cut }))), checked.bar);
     parts.push(...brokenRows(broken));
     const group = (key: Key, cls: string, list: ImpactItem[], gone: string[] = []): void => {
       if (!list.length && !gone.length) return;
@@ -507,7 +739,7 @@ function renderImpact(): void {
       const change = new Map(impact?.changed.map((c) => [c.id, c.change]));
       parts.push(
         ...long([
-          ...list.map((i) => row(i.id, () => goTo(i.id), !graph.has(i.id) ? h('span', { class: 'tag' }, t('impact.gone')) : i.depth === 0 && change.get(i.id) === 'added' ? h('span', { class: 'tag' }, t('impact.added')) : tag(i.certain))),
+          ...list.map((i) => (i.depth ? (...x: (HTMLElement | null)[]) => checked.row(i, ...x) : (...x: (HTMLElement | null)[]) => row(i.id, () => goTo(i.id), ...x))(!graph.has(i.id) ? h('span', { class: 'tag' }, t('impact.gone')) : i.depth === 0 && change.get(i.id) === 'added' ? h('span', { class: 'tag' }, t('impact.added')) : tag(i.certain))),
           ...gone.map((id) => row(id, () => goTo(fileOf(id)), h('span', { class: 'tag' }, t('impact.removed')))),
         ], 30),
       );
@@ -525,6 +757,7 @@ function renderImpact(): void {
         (clear = h('button', { class: 'text', onclick: () => {
           if (clear.dataset.sure) {
             impacts = [];
+            checks = Object.fromEntries(Object.entries(checks).filter(([k]) => !k.startsWith('i:')));
             void bridge.invoke('clearImpacts');
             show(null, false);
           } else {
@@ -601,14 +834,15 @@ function renderUpdate(): void {
 const openSettings = (query = ''): void => settingsDialog(bridge, () => settings, start.version, updateText, query);
 
 // ---- renk katmanı ----
-let layer: Layer = settings.layer, churnNow: Record<string, number> | null = null;
-const layerPick = h('select', { 'aria-label': t('layer.label'), onchange: () => setLayer(layerPick.value as Layer) }, (['none', 'churn', 'complexity', 'tests'] as const).map((v) => h('option', { value: v }, t(`layer.${v}`))));
+let layer: Layer = settings.layer, churnNow: Record<string, number> | null = null, report: CoverageReport | null = null, reportAsked = false;
+const layerPick = h('select', { 'aria-label': t('layer.label'), onchange: () => setLayer(layerPick.value as Layer) }, (['none', 'churn', 'complexity', 'tests', 'coverage'] as const).map((v) => h('option', { value: v }, t(`layer.${v}`))));
 const layerKey = h('div', { class: 'keys' });
 $('layers').append(h('label', {}, t('layer.label'), layerPick), layerKey);
 function setLayer(next: Layer): void {
   layer = next;
   layerPick.value = next;
   paintLayer();
+  if (next === 'coverage' && graph.results.size) void loadReport();
   if (next === 'churn' && !churnNow && graph.results.size) {
     const g = graph;
     void bridge.invoke('query', 'churn').then((r) => {
@@ -618,17 +852,31 @@ function setLayer(next: Layer): void {
     });
   }
 }
+async function loadReport(): Promise<void> {
+  const g = graph, r = await bridge.invoke('query', 'coverage');
+  if (g !== graph) return;
+  report = 'ok' in r ? r.ok : null;
+  reportAsked = true;
+  paintLayer();
+  if (selected && layer === 'coverage') select(selected, false);
+}
+function reportKeys(): HTMLElement[] {
+  if (!reportAsked) return [];
+  if (!report) return [h('span', {}, t('layer.coverage.none'))];
+  const day = new Date(report.time).toLocaleString(langOf(settings), { dateStyle: 'medium', timeStyle: 'short' });
+  return [h('span', {}, h('i', { class: 'tested' }), t('layer.coverage.yes')), h('span', {}, h('i', { class: 'untested' }), t('layer.coverage.no')), h('span', { title: report.paths.join('\n') }, t('layer.coverage.time', { day }) + (report.stale.length ? ` · ${t('layer.coverage.stale', { n: report.stale.length })}` : ''))];
+}
 function paintLayer(): void {
-  map.setLayer(painter(layer, graph, (n) => map.color(n), tested, churnNow ?? {}));
+  map.setLayer(painter(layer, graph, (n) => map.color(n), tested, churnNow ?? {}, report?.files ?? {}));
   const swatch = (cls: string, key: Key, n = 0): HTMLElement => h('span', {}, h('i', { class: cls }), t(key, { n }));
   const most = Math.max(0, ...Object.values(churnNow ?? {}));
-  layerKey.replaceChildren(...(layer === 'none' ? [] : layer === 'churn' ? (churnNow && !most ? [h('span', {}, t('layer.churn.empty'))] : [swatch('churn low', 'layer.churn.low'), swatch('churn', 'layer.churn.high', most)]) : layer === 'complexity' ? [swatch('complexity low', 'layer.complexity.low'), swatch('complexity', 'layer.complexity.high')] : hasTests() ? [swatch('tested', 'layer.tests.yes'), swatch('tested low', 'layer.tests.maybe'), swatch('untested', 'layer.tests.no')] : [h('span', {}, t('health.untested.noTests'))]));
+  layerKey.replaceChildren(...(layer === 'none' ? [] : layer === 'coverage' ? reportKeys() : layer === 'churn' ? (churnNow && !most ? [h('span', {}, t('layer.churn.empty'))] : [swatch('churn low', 'layer.churn.low'), swatch('churn', 'layer.churn.high', most)]) : layer === 'complexity' ? [swatch('complexity low', 'layer.complexity.low'), swatch('complexity', 'layer.complexity.high')] : hasTests() ? [swatch('tested', 'layer.tests.yes'), swatch('tested low', 'layer.tests.maybe'), swatch('untested', 'layer.tests.no')] : [h('span', {}, t('health.untested.noTests'))]));
 }
 
 /** `dosya`, `dosya:satır` ya da `dosya#ad`. */
 function goPlace(place: string): void {
   const m = /^(.*):(\d+)$/.exec(place), file = m ? m[1]! : place, line = Number(m?.[2]);
-  const inside = m ? (graph.results.get(file)?.symbols ?? []).filter((s) => s.line <= line && s.endLine >= line).sort((a, b) => a.endLine - a.line - (b.endLine - b.line))[0]?.id : undefined;
+  const inside = m ? graph.at(file, line) : null;
   const id = graph.has(place) ? place : (inside ?? (graph.has(file) ? file : search(graph, place)[0]));
   if (id) goTo(id);
 }
@@ -640,12 +888,18 @@ let refreshTimer = 0;
 function onEvent(e: AppEvent): void {
   switch (e.type) {
     case 'opening':
+      keep();
+      opened = false;
       repo = { path: e.path, name: e.name };
       repoButton.firstElementChild!.textContent = e.name;
       stopPath();
       trail = [];
       at = -1;
-      testedCache = churnNow = riskNow = unusedNow = null;
+      testedCache = churnNow = riskNow = unusedNow = report = null;
+      reportAsked = traceOpen = false;
+      traceText = '';
+      dirtyNow = [];
+      focusDepth = 0;
       riskRun++;
       healthRun++;
       riskBusy = false;
@@ -666,13 +920,18 @@ function onEvent(e: AppEvent): void {
       graph = new Graph();
       sources.clear();
       for (const f of e.files) graph.set(f);
+      fixes = e.fixes;
+      graph.fix(fixes);
       impacts = e.impacts;
       shown = null;
       map.light([], false);
       select(null);
       map.rebuild(false);
       setLayer(layer);
+      resume(e.kept);
+      opened = true;
       openTab(tab);
+      void loadDirty();
       renderStatus();
       if (e.files.length) cover.replaceChildren();
       else cover.replaceChildren(h('div', { class: 'loading' }, h('strong', {}, e.name), h('p', {}, t('status.empty')), h('button', { class: 'btn', onclick: () => void bridge.invoke('pickFolder') }, t('repo.openOther'))));
@@ -689,6 +948,7 @@ function onEvent(e: AppEvent): void {
       testedCache = null;
       if (moved) map.rebuild(true);
       if (layer !== 'none') paintLayer();
+      if (layer === 'coverage') void loadReport(); // değişen dosyanın satırları artık tutmuyor
       if (e.impact) {
         impacts = [e.impact, ...impacts].slice(0, 200);
         showImpact(e.impact, true);
@@ -703,7 +963,7 @@ function onEvent(e: AppEvent): void {
       map.refresh();
       // Açık sekme kayıtlar durulunca kendini yeniler.
       clearTimeout(refreshTimer);
-      refreshTimer = window.setTimeout(() => (tab === 'risk' ? void loadRisk(false) : tab === 'health' && void loadHealth()), 700);
+      refreshTimer = window.setTimeout(() => (void loadDirty(), tab === 'risk' ? void loadRisk(false) : tab === 'health' && void loadHealth()), 700);
       break;
     }
     case 'failed':
@@ -730,6 +990,9 @@ function onEvent(e: AppEvent): void {
       }
       break;
     }
+    case 'mini':
+      miniButton.setAttribute('aria-pressed', String(e.open));
+      break;
     case 'goto':
       goPlace(e.place);
       break;
@@ -760,7 +1023,7 @@ map.onStep = (b) => {
   say(t('say.links', { kind: kindOf(b.id), name: title(b.id), by: by.length, uses: uses.length }));
 };
 map.onPick = (b) => {
-  if (pathFrom) return b && b.kind !== 'folder' ? findPath(pathFrom, b.id) : undefined;
+  if (pathFrom) return b && b.kind !== 'folder' ? picked(pathFrom, b.id) : undefined;
   select(b?.id ?? null);
 };
 
@@ -773,6 +1036,9 @@ document.addEventListener('keydown', (e) => {
   } else if (e.ctrlKey && e.key === 'o') {
     e.preventDefault();
     void bridge.invoke('pickFolder');
+  } else if (e.ctrlKey && e.key === 'm') {
+    e.preventDefault();
+    void bridge.invoke('mini');
   } else if (e.key === 'F1' || (e.ctrlKey && e.key === ',')) {
     e.preventDefault();
     openSettings(e.key === 'F1' ? t('settings.group.keys') : '');
@@ -818,4 +1084,4 @@ ready = true;
 for (const e of early.splice(0)) onEvent(e);
 if (sessionStorage.getItem('settings')) (sessionStorage.removeItem('settings'), openSettings());
 // Uçtan uca test ve hız ölçümü için salt okunur erişim.
-(window as unknown as { __fnatlas: unknown }).__fnatlas = { map, graph: () => graph, shown: () => shown, selected: () => selected, select, goTo, findPath, whatIf };
+(window as unknown as { __fnatlas: unknown }).__fnatlas = { map, openTrace, setFocus, startLink, fixes: () => fixes, graph: () => graph, shown: () => shown, selected: () => selected, select, goTo, findPath, whatIf };
