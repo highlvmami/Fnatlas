@@ -30,7 +30,9 @@ async function step(name, fn) {
     console.log(`✗ ${name}\n  ${e.message}`);
   }
 }
+const only = process.argv[2];
 try {
+  if (only !== '--diller') {
   ui = await launch();
   await step('karşılama ekranı', async () => until('başlık', async () => (await text('.welcome')).includes('Klasör aç')));
   await ui.close();
@@ -251,6 +253,30 @@ try {
     writeFileSync(f, readFileSync(f, 'utf8').replace("'/users/:id/role'", "'/users/:id/rol'"));
     await until('uyarı', async () => { await ui.run(`__fnatlas.openTab('impact')`); return /PATCH \/api\/admin\/users\/…\/role isteğinin sunucudaki karşılığı kalmadı/.test(await text('#side')); });
   });
+  }
+  if (only !== '--temel') for (const [dil, dosya, ad, kullanan, eski, yeni] of [
+    ['python', 'app/servis/depo.py', 'Depo', 'test_depo.py', 'SINIR = 50', 'SINIR = 60'],
+    ['go', 'internal/depo/depo.go', 'Depo', 'main.go', /$/, '\nfunc Ek() int { return 1 }\n'],
+    ['csharp', 'Ui/Yardim.cs', 'Yardim.Yazdir', 'Pencere.cs', 'Console.WriteLine(s)', 'Console.WriteLine(s + "!")'],
+    ['vue', null],
+    ['svelte', null],
+  ])
+    await step(`${dil}: harita, bağlantı ve kaydetme`, async () => {
+      await ui?.close();
+      const web = path.join(work, dil);
+      cpSync(path.resolve(import.meta.dirname, '../../../fixtures', dil), web, { recursive: true });
+      ui = await launch({ args: [web] });
+      await ui.ready();
+      assert.ok((await ui.run('__fnatlas.graph().symbols.size')) > 5);
+      if (!dosya) return;
+      await ui.run(`__fnatlas.goTo(${JSON.stringify(`${dosya}#${ad}`)})`);
+      await until('kullananlar', async () => (await text('#panel')).includes(kullanan));
+      const kod = path.join(web, dosya), once = readFileSync(kod, 'utf8');
+      assert.notEqual(once.replace(eski, yeni), once);
+      writeFileSync(kod, once.replace(eski, yeni));
+      await until('etki', async () => { await ui.run(`__fnatlas.openTab('impact')`); return (await text('#side')).includes(path.basename(dosya)); });
+      assert.deepEqual(ui.errors, []);
+    });
   await step('arayüzde hata yok', () => assert.deepEqual(ui.errors, []));
 } finally {
   if (ui && failedCount) console.log(ui.log().slice(-3000));

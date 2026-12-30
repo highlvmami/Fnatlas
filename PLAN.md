@@ -2,7 +2,7 @@
 
 > See what your change touches.
 
-**Durum:** onaylandı. 0.1.0, 0.2.0, 0.2.1 ve 0.3.0 hazır, yayın onayı bekliyor; sırada 4. aşama (0.4.0) var (30.12.2026).
+**Durum:** onaylandı. 0.1.0, 0.2.0, 0.2.1, 0.3.0 ve 0.4.0 hazır, yayın onayı bekliyor; sırada 5. aşama (0.5.0) var (30.12.2026).
 
 Fnatlas bir kod reposunu gezilebilir, canlı bir 2B haritaya çeviren ücretsiz bir Windows programıdır. Bir dosya kaydedildiğinde değişikliğin dokunduğu yerler haritada yanar; bir düğmeden veritabanı tablosuna kadar giden yol izlenebilir.
 
@@ -57,10 +57,10 @@ Her aşama çalışan, test edilmiş ve kurulabilir bir sürümle biter. GitHub'
 | E2 | Birlikte değişen dosyalar | 5 | Git geçmişinde ortak commit sayısı ve oranı | planlanan |
 | E3 | Fonksiyonun geçmişi | 5 | `git log -L`, ad değişimi için imza benzerliği | planlanan |
 | F1 | TypeScript/JavaScript | 1 | TypeScript derleyicisi | hazır (0.1.0) |
-| F2 | Go | 4 | tree-sitter; Go kuruluysa gopls | planlanan |
-| F3 | Python | 4 | Programla gelen Pyright | planlanan |
-| F4 | C# | 4 | Roslyn; proje dosyası çalıştırılmadan | planlanan |
-| F5 | Svelte ve Vue | 4 | Dillerin kendi derleyicileriyle TypeScript'e eşleme | planlanan |
+| F2 | Go | 4 | tree-sitter ve programın kendi bağlantı çözücüsü | hazır |
+| F3 | Python | 4 | tree-sitter ve programın kendi bağlantı çözücüsü | hazır |
+| F4 | C# | 4 | tree-sitter ve programın kendi bağlantı çözücüsü; proje dosyası çalıştırılmadan | hazır |
+| F5 | Svelte ve Vue | 4 | Bileşeni satırları kaymadan TypeScript'e eşleme | hazır |
 | G1 | VS Code eklentisi | 2 | Fonksiyon üstünde etki sayısı; "haritada göster" | hazır (0.2.0) |
 | G2 | `fnatlas` terminal komutu | 2 | Aynı çekirdek; programla birlikte kurulur | hazır (0.2.0) |
 | G3 | PR'a etki özeti | 6 | GitHub Action; yalnızca elle eklenen repoda | planlanan |
@@ -116,7 +116,7 @@ Toplam 38 madde ve 20 ek özellik.
 | Kabuk | Electron 45, `sandbox` ve `contextIsolation` açık, `nodeIntegration` kapalı | WebGL, VS Code eklentisiyle ortak dil ve hazır güncelleme altyapısı |
 | Dil | TypeScript, strict | Çekirdek, arayüz, terminal ve eklenti aynı dilde |
 | TS/JS analizi | **TypeScript 7.1 API**, arkasında değiştirilebilir bir katman ve yedek olarak 6.0 | Aşağıdaki ölçüm |
-| Diğer diller | tree-sitter (WASM), üstüne dilin kendi aracı | Araç kurulu değilse de harita çıkar, bağlantılar "olası" kalır |
+| Diğer diller | tree-sitter (WASM), üstüne programın kendi bağlantı çözücüsü | Go, Python ya da .NET kurulu olmasa da aynı sonuç çıkar; türü bilinmeyen çağrı "olası" kalır |
 | Veri | SQLite, Node'un yerleşik `node:sqlite` modülü | Electron'la geliyor, ayrı derlenen parça gerekmiyor. Önbelleği ve etki geçmişini tutar |
 | Harita | Kendi WebGL2 çizicimiz, üstünde 2B yazı katmanı (planda PixiJS vardı) | Yalnızca kutu ve çizgi çiziliyor; ek kütüphane gerekmedi |
 | Yerleşim | Kendi iç içe kutu yerleşimimiz | Aynı repo her açılışta aynı görünür. Bir kutu büyüyünce komşuları kayabilir |
@@ -235,7 +235,23 @@ fixtures/          elle doğrulanmış doğruluk projeleri
 
 LumoraSocial örneğinde rastgele 55 kesin bağlantının hepsi, 45 olası bağlantının 41'i doğru. Yanlış dördü aynı yerden: `getProvider` bir nesneyi seçip döndürüyor, program o nesnenin yöntemlerini de çağrılıyor sayıyor. Olası kuralları daha önce bu repoya bakılarak düzeltildiği için sonuç iyimser olabilir.
 
-Go, Python, C#, Svelte ve Vue hedefleri 4. aşamanın başında, test setleri kurulunca yazılır.
+**Diğer dillerin hedefi (4. aşama):** Yukarıdaki tablo aynen geçerli. Ek olarak, dilin kendi aracıyla karşılaştırma yapılabilen gerçek projelerde bağlantıların en az %90'ı bulunmalı ve "kesin" denenlerin en çok %1'i yanlış olmalı. Tutmayan dil README'de "deneysel" yazılır.
+
+**0.4.0 sonucu:** 18 projede 612/613 (kesin 584/584, olası 28/28). Dil dil: Python 64/64, Go 59/59, C# 74/74, Vue 29/29, Svelte 25/25. Python ve C# örneklerinde ilk ölçümde çıkan 3 kaçak ve 3 yanlış, program düzeltilerek kapatıldı.
+
+Gerçek projelerde:
+
+| Dil | Neyle karşılaştırıldı | Sonuç |
+|---|---|---|
+| C# | Roslyn, üç projede 25.900 bağlantı | %98,9'u bulundu (25.624); "kesin" denenlerin 75'i derleyicinin listesinde yok (yaklaşık %0,3). Tidebar'daki 51'inin çoğu `#if DEBUG` kodu ve bölünmüş sınıflar, yani gerçekte doğru |
+| Python | Jedi, bir projede 1.334 bağlantı | %99,3'ü bulundu; Jedi'nin vermediği "kesin" bağlantılardan rastgele 16'sına bakıldı, hepsi doğru |
+| Go | Go kurulu olmadığı için elle, bir projede rastgele 44 bağlantı | 44'ü de doğru; kaçırılan oranı ölçülmedi |
+| Svelte | Elle, bir projede | Şablondaki bağlantılar tutuyor; sayı çıkarılmadı |
+| Vue | Gerçek proje bulunmadığı için denenmedi | Yalnızca örnek proje |
+
+Kurallar düzeltilirken aynı projelere bakıldığı için bu sayılar başka projelere göre iyimser olabilir. Bütün diller hedefi tuttu, hiçbiri "deneysel" değil.
+
+**Plandan sapma:** gopls, Pyright ve Roslyn yerine üç dil için ortak bir çözücü yazıldı. Dilin kendi aracı bilgisayarda kurulu olmayı ya da kurulum dosyasını yüzlerce MB büyütmeyi gerektiriyordu. Karşılığında çözücünün tanımadığı ender söz dizimlerinde bağlantı kaçabilir.
 
 ## 7. Hız hedefleri
 
@@ -296,9 +312,11 @@ LumoraSocial'da son 0.2.1 paketi: ilk açılış 2,8 sn, yeniden açma 1,2 sn, o
 - C4 yalnızca Node.js ve tarayıcı JavaScript'inde çalışır, kaydedilen programı yavaşlatır. Değişken değeri, adres parametresi ve istek içeriği kaydedilmez.
 
 **Diller**
-- F2: Go kurulu değilse yöntem ve arayüz çağrıları çoğunlukla "olası" kalır.
-- F4: Roslyn için .NET çalışma ortamı gerekir; yoksa tree-sitter kullanılır. MSBuild repodaki kodu çalıştırabildiği için proje dosyaları yalnızca okunur; kaynak üreteçlerinin ürettiği kod görünmez.
-- F3: Python'da tipsiz kod ve dinamik özellikler nedeniyle doğruluk TypeScript'ten düşük olacak.
+- F2: Derleme etiketleri (`//go:build`) değerlendirilmez; aynı adın birden çok platform dosyası varsa hepsi haritada durur. Dışarıdaki bir arayüzü (ör. `io.Reader`) karşılayan yöntemler çağrılıyor görünmez.
+- F4: MSBuild repodaki kodu çalıştırabildiği için proje dosyaları yalnızca okunur; kaynak üreteçlerinin ürettiği kod, `#if` koşulları ve projeler arası başvuru sınırları görülmez. XAML'deki olay bağlantıları haritada çizgi olmaz, ama o sınıflar kullanılmıyor da sayılmaz.
+- F3: Türü yazılmamış parametre üzerinden yapılan çağrı en fazla "olası" olur; çalışırken kurulan ad ve modüller görülmez.
+- F5: Vue'nun Options API'sinde şablondan çağrılan yöntemler "olası"dır.
+- Yol takibi (C1, C3), etkilenen testleri çalıştırma (B4) ve hata çıktısından haritaya geçiş yeni dillere genişletilmedi; testler listelenir ama program onları çalıştıramaz.
 
 **Test**
 - B4 ilk sürümde `node --test`, Vitest ve Jest ile çalışır. Etkilenen test seçimi bağlantı grafiğine dayanır; dinamik bağlantı varsa test kaçabilir. Bu yüzden "hepsini çalıştır" da durur.

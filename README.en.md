@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version: 0.3.0 candidate" src="https://img.shields.io/badge/version-0.3.0%20candidate-F08700" />
+  <img alt="Version: 0.4.0 candidate" src="https://img.shields.io/badge/version-0.4.0%20candidate-F08700" />
   <img alt="Platform: Windows" src="https://img.shields.io/badge/platform-Windows%20x64-1C2129" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178C6" />
   <img alt="Code stays on your machine" src="https://img.shields.io/badge/code-stays%20on%20your%20machine-2E7D5B" />
@@ -18,7 +18,7 @@
 Fnatlas turns a code repository into a live map you can explore. Save a file, and the function you changed lights up along with everything that uses it.
 
 > [!NOTE]
-> The first three stages are finished, but no version has been released yet. Until then you can [build it from source](#installation). Anything not built yet is marked **planned** below. The interface is available in English and Turkish; the screenshots show Turkish.
+> The first four stages are finished, but no version has been released yet. Until then you can [build it from source](#installation). Anything not built yet is marked **planned** below. The interface is available in English and Turkish; the screenshots show Turkish.
 
 ![The impact of a change lighting up on the map](docs/ekran-etki.png)
 
@@ -45,7 +45,7 @@ Fnatlas turns a code repository into a live map you can explore. Save a file, an
 - **Search and code preview:** Find with `Ctrl K`, fly there on the map, open the line in your editor.
 - **Terminal and VS Code:** The same information in the `fnatlas` command and above your functions.
 - **Keyboard, theme, language:** Explore the map without a mouse. Light and dark themes, English and Turkish.
-- **Languages:** TypeScript and JavaScript.
+- **Languages:** TypeScript, JavaScript, Vue, Svelte, Python, Go and C#. The language itself does not have to be installed.
 
 ![A selected function, its users and the "Why connected?" explanation](docs/ekran-secim.png)
 
@@ -84,16 +84,26 @@ No code analysis finds every connection. Fnatlas separates what it is sure of fr
 | **Possible** | dashed line | There are several candidates, or the name is built at run time |
 | **Unresolved** | a count per file | No target was found, and that is not hidden |
 
-### Measured accuracy (0.3.0)
+### Measured accuracy (0.4.0)
 
-362 connections, written down by hand from reading the code of 13 small sample projects:
+613 connections, written down by hand from reading the code of 18 small sample projects:
 
 | | Result |
 |---|---|
-| Found | 361 / 362 |
+| Found | 612 / 613 |
 | Missed | 1 (a call made through `eval`) |
-| Marked "certain" and correct | 349 / 349 |
-| Marked "possible" and correct | 12 / 12 |
+| Marked "certain" and correct | 584 / 584 |
+| Marked "possible" and correct | 28 / 28 |
+
+On real projects, compared with each language's own tools:
+
+| Language | Samples | Real projects |
+|---|---|---|
+| TypeScript, JavaScript | 361 / 362 | checked by hand, see below |
+| C# | 74 / 74 | Found 98.9% of the 25,900 connections the C# compiler sees in three projects; about 0.3% of the "certain" ones are not in the compiler's list |
+| Python | 64 / 64 | Found 99.3% of the 1,334 connections the Jedi analyser sees in one project |
+| Go | 59 / 59 | All 44 randomly picked connections were correct; the share of missed ones was not measured |
+| Vue, Svelte | 54 / 54 | Svelte was checked by hand in one project; Vue has not been tried on a real project |
 
 Path tracing was also measured on an Express sample: all 54 hand-written lines (routes, requests, buttons, tables, alerts) were found, with nothing wrong.
 
@@ -114,7 +124,7 @@ The samples are small on purpose, and results on real code can be lower. A real 
 | 2. Daily use | 0.2 | Pre-commit risk summary, affected tests, broken call warnings, unused code, VS Code extension, terminal command, English interface | ready, awaiting release |
 | Stage 2, continued | 0.2.1 | Stack trace to map, mini window, focus view, checklist, link corrections, resume | ready, awaiting release |
 | 3. Path tracing | 0.3 | Button-to-table paths, API list, column impact, unprotected endpoints, queries in loops | ready, awaiting release |
-| 4. Languages | 0.4 | Go, Svelte and Vue, Python, C# | planned |
+| 4. Languages | 0.4 | Go, Svelte and Vue, Python, C# | done, awaiting release |
 | 5. History and health | 0.5 | Timeline, files that change together, duplicate code, architecture rules, health score | planned |
 | 6. Advanced | 0.6 → 1.0 | Notes, guided tours, "what if I delete this?", branch comparison, runtime recording, PR summary, HTML sharing, multiple repos | planned |
 | Later | 1.1 | Path tracing for React and Next.js | planned |
@@ -205,10 +215,11 @@ Choose Settings > VS Code extension > Install. A line such as "affects 3 places"
 
 - Dynamic connections, such as names built at run time or `eval`, can be missed.
 - "Reached by a test" means there is a chain of connections from a test. It is not measured coverage.
-- Tests can be run with Vitest, Jest and `node --test`.
+- Tests can be run with Vitest, Jest and `node --test`. Python, Go and C# tests are listed, but the app cannot run them.
 - Path tracing understands only Express with plain HTML/JS for now, and reads only SQL written in the code. There is no ORM support.
 - An "unprotected route" is always "possible": the sign-in check may happen somewhere else. A route "nobody calls" may be used by a mobile app or another service.
-- Accuracy will be lower for untyped JavaScript and Python than for TypeScript.
+- In JavaScript and Python without type annotations, more connections stay "possible" or are missed.
+- Generated code and `#if` conditions in C#, and build tags in Go, are not taken into account.
 - Windows x64 only.
 
 ## License

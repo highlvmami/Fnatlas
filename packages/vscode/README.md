@@ -6,7 +6,7 @@ Shows how many places in the repository each function affects, right above it. C
 - Connections that aren't certain are counted separately as "possible".
 - Your code stays on your computer. The extension talks only to the installed [Fnatlas](https://github.com/highlvmami/Fnatlas) program.
 
-Requires Fnatlas for Windows 0.2.0 or later. JavaScript and TypeScript are supported.
+Requires Fnatlas for Windows 0.2.0 or later. Supports TypeScript, JavaScript, Vue, Svelte, Python, Go and C# (the last five need Fnatlas 0.4.0).
 
 ---
 

@@ -8,7 +8,7 @@ rmSync(`${root}/dist`, { recursive: true, force: true });
 mkdirSync(`${root}/dist/ui`, { recursive: true });
 const built = await Promise.all([
   build({ ...common, entryPoints: { main: 'src/main/main.ts', app: 'src/main/app.ts', preload: 'src/main/preload.ts' }, outdir: 'dist', outExtension: { '.js': '.cjs' }, platform: 'node', target: 'node24', format: 'cjs', external: ['electron', './app.cjs', './cli.mjs'] }),
-  build({ ...common, entryPoints: { worker: 'src/main/worker.ts', cli: 'src/main/cli.ts' }, outdir: 'dist', outExtension: { '.js': '.mjs' }, platform: 'node', target: 'node24', format: 'esm', external: ['electron'], banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" } }),
+  build({ ...common, entryPoints: { worker: 'src/main/worker.ts', cli: 'src/main/cli.ts' }, outdir: 'dist', outExtension: { '.js': '.mjs' }, platform: 'node', target: 'node24', format: 'esm', external: ['electron'], banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url); const __filename = import.meta.filename;" } }),
   build({ ...common, entryPoints: { app: 'src/ui/app.ts', mini: 'src/ui/mini.ts', style: 'src/ui/style.css' }, outdir: 'dist/ui', platform: 'browser', target: 'chrome148', format: 'esm', loader: { '.json': 'json' } }),
 ]);
 for (const f of ['index.html', 'mini.html']) cpSync(`${root}/src/ui/${f}`, `${root}/dist/ui/${f}`);

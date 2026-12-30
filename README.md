@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img alt="Sürüm: 0.3.0 adayı" src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-0.3.0%20aday%C4%B1-F08700" />
+  <img alt="Sürüm: 0.4.0 adayı" src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-0.4.0%20aday%C4%B1-F08700" />
   <img alt="Platform: Windows" src="https://img.shields.io/badge/platform-Windows%20x64-1C2129" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178C6" />
   <img alt="Kod bilgisayarda kalır" src="https://img.shields.io/badge/kod-bilgisayar%C4%B1nda%20kal%C4%B1r-2E7D5B" />
@@ -18,7 +18,7 @@
 Fnatlas, bir kod reposunu gezilebilir, canlı bir haritaya çevirir. Bir dosyayı kaydedersin; değişen fonksiyon ve onu kullanan her yer haritada yanar.
 
 > [!NOTE]
-> İlk üç aşama tamamlandı, ama henüz sürüm yayımlanmadı. O zamana kadar [kaynaktan derleyebilirsin](#kurulum). Yapılmamış özellikler aşağıda **planlanan** diye işaretli.
+> İlk dört aşama tamamlandı, ama henüz sürüm yayımlanmadı. O zamana kadar [kaynaktan derleyebilirsin](#kurulum). Yapılmamış özellikler aşağıda **planlanan** diye işaretli.
 
 ![Bir değişikliğin etkisi haritada yanıyor](docs/ekran-etki.png)
 
@@ -45,7 +45,7 @@ Fnatlas, bir kod reposunu gezilebilir, canlı bir haritaya çevirir. Bir dosyay�
 - **Arama ve kod önizleme:** `Ctrl K` ile bul, haritada oraya uç, satırı düzenleyicinde aç.
 - **Terminal ve VS Code:** Aynı bilgiler `fnatlas` komutunda ve fonksiyonların üstünde.
 - **Klavye, tema, dil:** Harita fare olmadan gezilir. Açık ve koyu tema, Türkçe ve İngilizce arayüz var.
-- **Diller:** TypeScript ve JavaScript.
+- **Diller:** TypeScript, JavaScript, Vue, Svelte, Python, Go ve C#. Dilin kendisinin kurulu olması gerekmez.
 
 ![Seçili fonksiyon, onu kullananlar ve "Neden bağlı?" açıklaması](docs/ekran-secim.png)
 
@@ -84,16 +84,26 @@ Hiçbir kod analizi her bağlantıyı bulamaz. Fnatlas emin olduğu ile tahmin e
 | **Olası** | kesikli çizgi | Birden çok aday var ya da ad çalışma anında kuruluyor |
 | **Çözülemeyen** | dosya başına sayı | Hedef bulunamadı; gizlenmez |
 
-### Ölçülen doğruluk (0.3.0)
+### Ölçülen doğruluk (0.4.0)
 
-13 küçük örnek projede, kod okunarak elle yazılmış 362 bağlantı:
+18 küçük örnek projede, kod okunarak elle yazılmış 613 bağlantı:
 
 | | Sonuç |
 |---|---|
-| Bulunan | 361 / 362 |
+| Bulunan | 612 / 613 |
 | Kaçırılan | 1 (`eval` ile yapılan çağrı) |
-| "Kesin" denip doğru çıkan | 349 / 349 |
-| "Olası" denip doğru çıkan | 12 / 12 |
+| "Kesin" denip doğru çıkan | 584 / 584 |
+| "Olası" denip doğru çıkan | 28 / 28 |
+
+Gerçek projelerde, dilin kendi aracıyla karşılaştırınca:
+
+| Dil | Örnek proje | Gerçek proje |
+|---|---|---|
+| TypeScript, JavaScript | 361 / 362 | aşağıda, elle bakıldı |
+| C# | 74 / 74 | Üç projede C# derleyicisinin bulduğu 25.900 bağlantının %98,9'u bulundu; "kesin" denenlerin yaklaşık %0,3'ü derleyicinin listesinde yok |
+| Python | 64 / 64 | Jedi çözümleyicisinin bulduğu 1.334 bağlantının %99,3'ü bulundu |
+| Go | 59 / 59 | Rastgele 44 bağlantının 44'ü doğru; kaçırılan oranı ölçülmedi |
+| Vue, Svelte | 54 / 54 | Svelte bir projede elle denendi, Vue gerçek projede denenmedi |
 
 Yol takibi ayrıca bir Express örneğinde ölçüldü: elle yazılmış 54 satırın (adres, istek, düğme, tablo, uyarı) hepsi bulundu, yanlış çıkmadı.
 
@@ -114,7 +124,7 @@ Yol takibi ayrıca bir Express örneğinde ölçüldü: elle yazılmış 54 sat�
 | 2. Günlük kullanım | 0.2 | Commit öncesi risk özeti, etkilenen testler, kırılan çağrı uyarısı, kullanılmayan kod, VS Code eklentisi, terminal komutu, İngilizce arayüz | hazır, yayın bekliyor |
 | 2. aşamanın devamı | 0.2.1 | Hatadan haritaya, mini pencere, odak görünümü, kontrol listesi, bağlantı düzeltme, kaldığın yerden devam | hazır, yayın bekliyor |
 | 3. Yol takibi | 0.3 | Düğmeden tabloya yol, API listesi, sütun etkisi, korumasız adresler, döngüde sorgu | hazır, yayın bekliyor |
-| 4. Diller | 0.4 | Go, Svelte ve Vue, Python, C# | planlanan |
+| 4. Diller | 0.4 | Go, Svelte ve Vue, Python, C# | hazır, yayın bekliyor |
 | 5. Geçmiş ve sağlık | 0.5 | Zaman çubuğu, birlikte değişen dosyalar, kopya kod, mimari kurallar, sağlık puanı | planlanan |
 | 6. İleri | 0.6 → 1.0 | Notlar, rehberli tur, "silsem ne olur?", branch karşılaştırma, çalışma anı kaydı, PR özeti, HTML paylaşımı, çoklu repo | planlanan |
 | Sonrası | 1.1 | React ve Next.js için yol takibi | planlanan |
@@ -205,10 +215,11 @@ Ayarlar > VS Code eklentisi > Kur. Fonksiyonların üstünde "3 yeri etkiler" gi
 
 - Çalışma anında kurulan adlar, `eval` ve benzeri dinamik bağlantılar kaçabilir.
 - "Testten ulaşılıyor", bir testten oraya bağlantı var demektir; gerçek kapsama ölçümü değildir.
-- Testler Vitest, Jest ve `node --test` ile çalıştırılabilir.
+- Testler Vitest, Jest ve `node --test` ile çalıştırılabilir. Python, Go ve C# testleri listelenir ama program çalıştıramaz.
 - Yol takibi şimdilik yalnızca Express ile düz HTML/JS'i tanır ve yalnızca kodda yazılı SQL'i okur; ORM desteği yok.
 - "Korumasız adres" her zaman "olası"dır: giriş kontrolü başka bir yerde yapılıyor olabilir. "Çağrılmıyor" denen adresi mobil uygulama ya da başka bir servis kullanıyor olabilir.
-- Tipsiz JavaScript ve Python'da doğruluk TypeScript'ten düşük olacak.
+- Türü yazılmamış JavaScript ve Python'da daha çok bağlantı "olası" kalır ya da kaçar.
+- C#'ta üretilen kod ve `#if` koşulları, Go'da derleme etiketleri görülmez.
 - Yalnızca Windows x64.
 
 Tam liste: [PLAN.md, bölüm 8](PLAN.md#8-yapılamayacak-ya-da-sınırlı-kalacaklar).

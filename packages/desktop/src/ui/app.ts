@@ -278,7 +278,7 @@ function why(e: Edge): HTMLElement {
   const file = e.at ?? fileOf(e.from);
   const key = (e.reason === 'resolved' || e.reason === 'script-tag' ? `why.${e.reason}.${e.kind}` : `why.${e.reason}`) as Key;
   const pre = h('pre', {}, h('code', {}, '…'));
-  void source(file).then((s) => pre.replaceChildren(...(s === null ? [h('code', {}, t('panel.noSource'))] : codeLines(s, e.line - 1, e.line, false).map((l) => (l.firstChild?.nodeType === Node.TEXT_NODE && (l.firstChild.textContent = l.firstChild.textContent!.trimStart()), l)))));
+  void source(file).then((s) => pre.replaceChildren(...(s === null ? [h('code', {}, t('panel.noSource'))] : codeLines(s, e.line - 1, e.line, false, file).map((l) => (l.firstChild?.nodeType === Node.TEXT_NODE && (l.firstChild.textContent = l.firstChild.textContent!.trimStart()), l)))));
   return h('div', { class: 'proof' }, h('p', {}, t(key)), pre, h('button', { class: 'text', onclick: () => void openEditor(file, e.line) }, t('why.at', { file, line: e.line })), e.count > 1 && h('p', { class: 'muted' }, t('why.count', { n: e.count })), h('p', {}, h('button', { class: 'text', onclick: () => hideLink(e) }, t('fix.hide'))));
 }
 function linkItem(e: Edge, id: string): HTMLElement {
@@ -356,7 +356,7 @@ async function renderPanel(id: string, by: Edge[], uses: Edge[]): Promise<void> 
   code.append(h('h3', { class: 'sect' }, t('panel.code')));
   if (text === null) return void code.append(h('p', { class: 'note' }, t('panel.noSource')));
   const from = s ? Math.max(0, s.line - 4) : 0, to = s ? s.endLine + 3 : 4000;
-  const lines = codeLines(text, from, Math.min(to, from + 4000), !/\.(?:[cm]?[jt]sx?|json|css|scss|html?)$/i.test(file));
+  const lines = codeLines(text, from, Math.min(to, from + 4000), !/\.(?:[cm]?[jt]sx?|vue|svelte|py|go|cs|json|css|scss|html?)$/i.test(file), file);
   code.append(h('div', { class: 'code' }, lines.map((l, i) => h('div', { 'data-n': from + i + 1, class: s && from + i + 1 >= s.line && from + i + 1 <= s.endLine ? 'in' : '' }, l))));
 }
 
