@@ -1,5 +1,5 @@
 {
-  "name": "@fnatlas/desktop",
+  "name": "fnatlas",
   "productName": "Fnatlas",
   "version": "0.1.0",
   "private": true,
@@ -28,11 +28,13 @@
       "buildResources": "build"
     },
     "files": [
-      "dist/**",
+      "dist/**", "!dist/THIRD_PARTY_LICENSES.txt",
       "package.json",
       "!**/node_modules/**"
     ],
     "extraResources": [
+      { "from": "dist/THIRD_PARTY_LICENSES.txt", "to": "THIRD_PARTY_LICENSES.txt" },
+      { "from": "../../LICENSE", "to": "LICENSE" },
       {
         "from": "../../node_modules/@typescript/typescript-win32-x64/lib",
         "to": "tsc"
@@ -82,7 +84,7 @@
     ]
   },
   "devDependencies": {
-    "electron": "^45.8.3",
+    "electron": "45.8.3",
     "electron-builder": "^26.18.0",
     "electron-updater": "^6.8.11",
     "esbuild": "^0.28.2"

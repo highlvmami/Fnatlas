@@ -10,10 +10,10 @@
     "test": "vitest run",
     "accuracy": "node packages/core/scripts/accuracy.ts",
     "bench": "node packages/core/scripts/bench.ts",
-    "build": "npm run build -w @fnatlas/desktop",
-    "start": "npm run start -w @fnatlas/desktop",
-    "test:e2e": "npm run test:e2e -w @fnatlas/desktop",
-    "dist": "npm run dist -w @fnatlas/desktop"
+    "build": "npm run build -w fnatlas",
+    "start": "npm run start -w fnatlas",
+    "test:e2e": "npm run test:e2e -w fnatlas",
+    "dist": "npm run dist -w fnatlas"
   },
   "engines": {
     "node": ">=24"

@@ -22,6 +22,7 @@ export async function until(what, fn, ms = 20000) {
 }
 
 export async function launch({ args = [], data = mkdtempSync(path.join(os.tmpdir(), 'fnatlas-e2e-')), port = 9351, exe } = {}) {
+  exe ??= process.env.FNATLAS_EXE;
   const bin = exe ?? createRequire(import.meta.url)('electron');
   const app = spawn(bin, [...(exe ? [] : [path.resolve(import.meta.dirname, '..')]), ...args, `--remote-debugging-port=${port}`, `--user-data-dir=${data}`], { stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, FNATLAS_HIDDEN: '1' } });
   let log = '';

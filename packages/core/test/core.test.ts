@@ -83,6 +83,20 @@ describe('canlı güncelleme', () => {
     expect((await e.apply(['c.js'])).impact).toBeNull();
     expect(e.graph.symbols.get('c.js#c')!.line).toBe(2);
   });
+  test('eksik fonksiyon eklenince onu bekleyen çağrı hemen bağlanır', async () => {
+    const d = repo({ 'a.js': "import { yeni } from './b.js';\nexport function a() { return yeni(); }\n", 'b.js': 'export const x = 1;\n' }), e = await engine(d);
+    write(d, 'b.js', 'export const x = 1;\nexport function yeni() { return 2; }\n');
+    expect((await e.apply(['b.js'])).impact!.items.map((i) => [i.id, i.depth])).toEqual([['b.js#yeni', 0], ['a.js#a', 1]]);
+  });
+  test('dosyaya yeni kod eklemek, onu içe aktaran herkesi yakmaz', async () => {
+    const d = repo(base), e = await engine(d);
+    const c = readFileSync(path.join(d, 'c.js'), 'utf8');
+    write(d, 'c.js', c + 'export function ek() {}\nexport const SABIT = 5;\nexport const ok = () => 1\n');
+    expect((await e.apply(['c.js'])).impact!.items.map((i) => i.id).sort()).toEqual(['c.js#SABIT', 'c.js#ek', 'c.js#ok']);
+    write(d, 'c.js', readFileSync(path.join(d, 'c.js'), 'utf8') + "console.log('açılış');\n");
+    const items = (await e.apply(['c.js'])).impact!.items;
+    expect(items.map((i) => [i.id, i.certain])).toEqual([['c.js', true], ['b.js', false]]);
+  });
   test('klasör taşınınca diskle fark bulunur', async () => {
     const d = repo(base), e = await engine(d);
     renameSync(path.join(d, 'c.js'), path.join(d, 'c2.js'));

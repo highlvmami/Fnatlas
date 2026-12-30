@@ -432,7 +432,12 @@ export function outline(file: string, { root, text }: Ast, K: Kinds): Outline {
   for (const s of symbols) holesOf.set(s.parent, [...(holesOf.get(s.parent) ?? []), ...s.ranges]);
   const digest = (ranges: Range[], holes: Range[]): string => createHash('sha1').update(ranges.map((r) => normalize(text, r, holes, literals)).join('\u0002')).digest('base64url').slice(0, 16);
   for (const s of symbols) s.hash = digest(s.ranges, holesOf.get(s.id) ?? []);
-  const bodyHash = digest([{ start: 0, end: text.length }], holesOf.get(null) ?? []);
+  // Dosyaya fonksiyon ya da sabit eklemek üst düzey kodu değiştirmiş sayılmaz; geriye kalan "export const ;" kırıntıları atılır.
+  const rest = normalize(text, { start: 0, end: text.length }, holesOf.get(null) ?? [], literals)
+    .replace(/(?:\bexport )?(?:\bdeclare )?\b(?:const|let|var)[ ,]*(?:;|(?=\b(?:export|const|let|var|import)\b|$))/g, '')
+    .replace(/;{2,}/g, ';')
+    .replace(/^;|;$/g, '');
+  const bodyHash = createHash('sha1').update(rest).digest('base64url').slice(0, 16);
   return { file, lines: starts.length, symbols, bodyHash, byRange, candidates, props: [...reach.values()], imports, globs, lineAt };
 }
 
@@ -454,7 +459,6 @@ function normalize(text: string, { start, end }: Range, holes: Range[], literals
   for (let i = start; i < end; ) {
     while (h < inside.length && inside[h]!.start < i) h++;
     if (h < inside.length && inside[h]!.start === i) {
-      add('\u0001');
       i = inside[h++]!.end;
       continue;
     }

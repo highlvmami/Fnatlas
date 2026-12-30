@@ -43,8 +43,8 @@ try {
   console.log(`${path.basename(arg)}: ${await ui.run(`document.querySelector('#status').innerText.split('\\n')[0]`)}`);
   console.log(`açılıştan haritaya (ilk tarama dahil) ${Date.now() - t0} ms`);
   await sleep(1500);
-  const files = (await listFiles(repo)).filter(isCode), lat = [], calc = [];
-  await ui.run(`document.addEventListener('x', () => {}); __fnatlas.map.onDrawn = () => { const s = __fnatlas.shown(); if (s?.impact && window.__last !== s.impact.id) { window.__last = s.impact.id; window.__at = performance.timeOrigin + performance.now(); window.__ms = s.impact.ms; } }`);
+  const files = (await listFiles(repo)).filter(isCode), lat = [], calc = [], wait = [], paint = [];
+  await ui.run(`document.addEventListener('x', () => {}); __fnatlas.map.onDrawn = () => { const s = __fnatlas.shown(); if (s?.impact && window.__last !== s.impact.id) { window.__last = s.impact.id; window.__at = performance.timeOrigin + performance.now(); window.__ms = s.impact.ms; window.__end = s.impact.time; } }`);
   const rounds = 20;
   for (let i = 0; i < rounds; i++) {
     const f = files[Math.floor((i * files.length) / rounds)], p = path.join(repo, f);
@@ -55,19 +55,27 @@ try {
     await until('yanma', async () => (await ui.run('window.__last ?? null')) !== before);
     lat.push((await ui.run('window.__at')) - t);
     calc.push(await ui.run('window.__ms'));
-    await sleep(350);
+    const end = await ui.run('window.__end');
+    wait.push(end - calc.at(-1) - t);
+    paint.push((await ui.run('window.__at')) - end);
+    await sleep(300 + (i * 397) % 1100); // kimi kayıt arka plan işinin ortasına denk gelsin
   }
-  console.log(`kayıttan yanmaya: ortanca ${pick(lat, 0.5)} ms, %95 ${pick(lat, 0.95)} ms (hesap ortanca ${pick(calc, 0.5)} ms, %95 ${pick(calc, 0.95)} ms)`);
+  console.log(`kayıttan yanmaya: ortanca ${pick(lat, 0.5)} ms, %95 ${pick(lat, 0.95)} ms (fark edilip başlamasına ${pick(wait, 0.5)}, hesap ${pick(calc, 0.5)}, ekrana çizilmesi ${pick(paint, 0.5)})`);
   if (process.argv.includes('--ayrinti')) console.log(lat.map((l, k) => `${Math.round(l)}/${calc[k]}`).join(' '));
   const fps = await ui.run(`(async () => { const m = __fnatlas.map; __fnatlas.select(null); m.fit(false); const wait = () => new Promise(r => requestAnimationFrame(r)); const f = [], cost = []; const t = performance.now(); let i = 0; while (performance.now() - t < 5000) { const a = performance.now(); i++; if (i % 200 < 100) m.zoom(1.025); else m.zoom(1 / 1.025); m.pan(Math.sin(i / 20) * 14, Math.cos(i / 25) * 10); m.draw(performance.now()); cost.push(performance.now() - a); f.push(await wait()); } const gaps = f.slice(1).map((x, k) => x - f[k]).sort((a, b) => a - b); cost.sort((a, b) => a - b); return { gap: gaps[gaps.length >> 1], gap95: gaps[Math.floor(gaps.length * .95)], cost: cost[cost.length >> 1], cost95: cost[Math.floor(cost.length * .95)] }; })()`);
   console.log(`gezinme: ortanca ${(1000 / fps.gap).toFixed(0)} kare/sn, %95 kare aralığı ${fps.gap95.toFixed(1)} ms; çizim işi ortanca ${fps.cost.toFixed(1)} ms, %95 ${fps.cost95.toFixed(1)} ms`);
   console.log(`bellek, bütün süreçler: ${memory()}`);
-  const data = ui.data;
-  await ui.close(true);
-  const t1 = Date.now();
-  ui = await launch({ args: [repo], port, exe, data });
-  await ui.ready();
-  console.log(`değişmemiş repoyla yeniden açılış (pencere dahil) ${Date.now() - t1} ms`);
+  // Tek ölçüm bilgisayarın o anki yüküne göre çok oynadığı için beş kez açılır.
+  const data = ui.data, reopen = [], win = [];
+  for (let i = 0; i < 5; i++) {
+    await ui.close(true);
+    const t1 = Date.now();
+    ui = await launch({ args: [repo], port, exe, data });
+    win.push(Date.now() - t1);
+    await ui.ready();
+    reopen.push(Date.now() - t1);
+  }
+  console.log(`değişmemiş repoyla yeniden açılış (pencere dahil): ortanca ${pick(reopen, 0.5)} ms, hepsi ${reopen.join(' ')} (pencere ${win.join(' ')})`);
   if (ui.errors.length) console.log('hatalar', ui.errors);
 } finally {
   await ui?.close();

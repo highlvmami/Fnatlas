@@ -24,3 +24,8 @@ Hazırlık (30.12.2026)
 - Her bağlantının yanında "Neden bağlı?" düğmesi var; kanıt satırını ve kesin/olası gerekçesini gösterir.
 - "Buradan yol bul" iki yer arasındaki en kısa bağlantı yolunu çizer. "Değişse ne etkilenir?" kaydetmeden önce etkiyi gösterir.
 - Açık ve koyu tema, hareketi kapatma, atlanacak yollar ve açılışta güncelleme kontrolü ayarları eklendi.
+- Kurulum dosyası hazır (116 MB). Kurma, eski sürümden yenisine kendini güncelleme ve kaldırma denendi.
+- Kaydettikten sonra haritanın yanması hızlandı: 278 dosyalık repoda ortanca 336 ms'den 186 ms'ye indi.
+- Dosyaya yeni fonksiyon eklemek artık o dosyayı kullanan herkesi yakmıyor. Eksik bir fonksiyon eklenince onu bekleyen çağrı hemen bağlanıyor.
+- Programla gelen açık kaynak parçaların lisansları kurulum klasörüne eklendi.
+- README ekran görüntüleri, ölçülen doğruluk ve hızla yenilendi.

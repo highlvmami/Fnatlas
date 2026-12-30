@@ -26,6 +26,7 @@ let rescan = false;
 let timer: NodeJS.Timeout | undefined;
 /** Düzenleyiciler bir kayıtta birkaç kez yazar; kısa bir süre beklenip birleştirilir. */
 function touched(): void {
+  clearTimeout(settling); // önce kayıt, arka plan işi sonra
   first ||= Date.now();
   clearTimeout(timer);
   timer = setTimeout(() => {
@@ -39,7 +40,7 @@ function touched(): void {
       publish(await engine.apply([...batch]), time);
       settleSoon();
     });
-  }, 45);
+  }, 30);
 }
 function publish(r: { impact: Awaited<ReturnType<Engine['apply']>>['impact']; files: string[] }, time: number): void {
   if (!engine || (!r.files.length && !r.impact)) return;
@@ -48,17 +49,17 @@ function publish(r: { impact: Awaited<ReturnType<Engine['apply']>>['impact']; fi
 }
 /** Dolaylı dosyalar küçük parçalar hâlinde yenilenir; araya giren kayıt beklemez. */
 let settling: NodeJS.Timeout | undefined;
-function settleSoon(): void {
+function settleSoon(wait = 500): void {
   clearTimeout(settling);
   settling = setTimeout(
     () =>
       run(async () => {
         if (!engine) return;
-        const { files, left } = engine.settle(80);
+        const { files, left } = engine.settle(25);
         publish({ impact: null, files }, Date.now());
-        if (left) settleSoon();
+        if (left) settleSoon(8);
       }),
-    25,
+    wait,
   );
 }
 

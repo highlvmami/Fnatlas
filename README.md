@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img alt="Durum: planlama" src="https://img.shields.io/badge/durum-planlama-F08700" />
+  <img alt="Sürüm: 0.1.0 adayı" src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-0.1.0%20aday%C4%B1-F08700" />
   <img alt="Platform: Windows" src="https://img.shields.io/badge/platform-Windows%20x64-1C2129" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178C6" />
   <img alt="Kod bilgisayarda kalır" src="https://img.shields.io/badge/kod-bilgisayar%C4%B1nda%20kal%C4%B1r-2E7D5B" />
@@ -18,21 +18,37 @@
 Fnatlas, bir kod reposunu gezilebilir, canlı bir haritaya çevirir. Bir dosyayı kaydedersin; değişen fonksiyon ve onu kullanan her yer haritada yanar.
 
 > [!NOTE]
-> Proje planlama aşamasında, henüz indirilebilir bir sürüm yok. Aşağıdaki özelliklerin hepsi **planlanan** özelliklerdir. Yukarıdaki banner bir çizimdir, ekran görüntüsü değildir.
+> 1\. aşama tamamlandı, 0.1.0 henüz yayımlanmadı. O zamana kadar [kaynaktan derleyebilirsin](#kurulum). Yapılmamış özellikler aşağıda **planlanan** diye işaretli.
 
-## Ne işe yarayacak?
+![Bir değişikliğin etkisi haritada yanıyor](docs/ekran-etki.png)
 
-| Soru | Fnatlas'ın cevabı |
-|---|---|
-| Bunu değiştirirsem nereler etkilenir? | Kaydettiğin anda etkilenen fonksiyonlar yanar: doğrudan olanlar parlak, dolaylı olanlar soluk. |
-| Bu düğme aslında ne yapıyor? | Tıklamadan API'ye, servise ve veritabanı tablosuna kadar yolu çizer. |
-| Bu sütunu değiştirsem ne bozulur? | Aynı yolu tersten izler: tablodan koda, API'ye ve düğmeye. |
-| Bu hata nereden geldi? | Hata çıktısını yapıştırırsın, geçtiği fonksiyonlar sırayla yanar. |
+*Fnatlas'ın kendi kodunda `parseJsonc` değiştirilip kaydedildi: değişen yer en parlak, doğrudan kullananlar parlak, dolaylı olanlar soluk.*
+
+## Neler yapıyor?
+
+- **Harita:** Klasör, dosya ve fonksiyonlar iç içe kutulardır; ayrıntı yakınlaştıkça açılır.
+- **Canlı etki:** Dosyayı kaydettiğinde etkilenen yerler yanar. Yalnızca yorum ya da boşluk değiştiyse hiçbir şey yanmaz.
+- **Etki geçmişi:** Her kaydın etkisi saklanır, sonradan yeniden gösterilir.
+- **Değişse ne etkilenir?** Koda dokunmadan önce etkiyi gösterir.
+- **Neden bağlı?** Her bağlantının kanıt satırını ve gerekçesini gösterir.
+- **İki yer arasındaki yol:** Bir fonksiyondan diğerine en kısa bağlantı zincirini çizer.
+- **Arama ve kod önizleme:** `Ctrl K` ile bul, haritada oraya uç, satırı VS Code'da aç.
+- **Diller:** TypeScript ve JavaScript.
+
+![Seçili fonksiyon, onu kullananlar ve "Neden bağlı?" açıklaması](docs/ekran-secim.png)
+
+### Sırada ne var?
+
+| Soru | Fnatlas'ın cevabı | Durum |
+|---|---|---|
+| Bu düğme aslında ne yapıyor? | Tıklamadan API'ye, servise ve veritabanı tablosuna kadar yolu çizer. | planlanan |
+| Bu sütunu değiştirsem ne bozulur? | Aynı yolu tersten izler: tablodan koda, API'ye ve düğmeye. | planlanan |
+| Bu hata nereden geldi? | Hata çıktısını yapıştırırsın, geçtiği fonksiyonlar sırayla yanar. | planlanan |
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/path-dark.svg" />
-    <img src="docs/path-light.svg" alt="Düğme, API, servis ve tablo arasındaki yol" width="100%" />
+    <img src="docs/path-light.svg" alt="Planlanan: düğme, API, servis ve tablo arasındaki yol" width="100%" />
   </picture>
 </p>
 
@@ -46,7 +62,18 @@ Hiçbir kod analizi her bağlantıyı bulamaz. Fnatlas emin olduğu ile tahmin e
 | **Olası** | kesikli çizgi | Birden çok aday var ya da ad çalışma anında kuruluyor |
 | **Çözülemeyen** | dosya başına sayı | Hedef bulunamadı; gizlenmez |
 
-Doğruluk, bağlantıları elle yazılmış örnek projelerle ölçülecek ve her sürümde burada yayımlanacak.
+### Ölçülen doğruluk (0.1.0)
+
+12 küçük örnek projede, kod okunarak elle yazılmış 284 bağlantı:
+
+| | Sonuç |
+|---|---|
+| Bulunan | 283 / 284 |
+| Kaçırılan | 1 (`eval` ile yapılan çağrı) |
+| "Kesin" denip doğru çıkan | 271 / 271 |
+| "Olası" denip doğru çıkan | 12 / 12 |
+
+Örnek projeler bilerek küçük; gerçek kodda sonuç daha düşük olabilir. Gerçek bir Express projesinde (LumoraSocial) ayrıca elle bakıldı: rastgele seçilen 55 "kesin" bağlantının hepsi, 45 "olası" bağlantının 41'i doğruydu. "Olası" kuralları daha önce aynı projeye bakılarak düzeltildiği için bu ikinci sayı iyimser olabilir. Aynı projede 1.203 çağrının hedefi repoda bulunamadı; program bu sayıyı gizlemez.
 
 ## İlkeler
 
@@ -59,7 +86,7 @@ Doğruluk, bağlantıları elle yazılmış örnek projelerle ölçülecek ve he
 
 | Aşama | Sürüm | Neler gelecek | Durum |
 |---|---|---|---|
-| 1. Temel | 0.1 | Harita, arama, kod önizleme, canlı etki, etki geçmişi, iki yer arasındaki yol, "neden bağlı?", TypeScript/JavaScript | planlanan |
+| 1. Temel | 0.1 | Harita, arama, kod önizleme, canlı etki, etki geçmişi, iki yer arasındaki yol, "neden bağlı?", TypeScript/JavaScript | hazır, yayın bekliyor |
 | 2. Günlük kullanım | 0.2 | Commit öncesi risk özeti, etkilenen testler, kırılan çağrı uyarısı, kullanılmayan kod, hatadan haritaya, mini pencere, VS Code eklentisi, terminal komutu | planlanan |
 | 3. Yol takibi | 0.3 | Düğmeden tabloya yol, API listesi, sütun etkisi, korumasız adresler, döngüde sorgu | planlanan |
 | 4. Diller | 0.4 | Go, Svelte ve Vue, Python, C# | planlanan |
@@ -71,7 +98,7 @@ Bütün maddeler ve nasıl yapılacakları [PLAN.md](PLAN.md) dosyasında.
 
 ## Mimari
 
-Masaüstü programı, terminal komutu ve VS Code eklentisi aynı çekirdeği kullanacak.
+Masaüstü programı, terminal komutu ve VS Code eklentisi aynı çekirdeği kullanır. Şu an masaüstü hazır; diğer ikisi planlanan.
 
 ```mermaid
 flowchart TB
@@ -85,26 +112,49 @@ flowchart TB
   core --> V[VS Code eklentisi]
 ```
 
-## Hız
+## Ölçülen hız (0.1.0)
 
-Program henüz yazılmadı. Teknoloji seçimi için yalnızca derleyici katmanı ölçüldü (TypeScript 7.1, i5-1235U, 8 GB RAM):
+Paketlenmiş programla, i5-1235U ve 8 GB RAM'li bir dizüstünde:
 
-| Repo | Dosya | Çağrı | İlk tarama | Tek dosya değişince |
-|---|---|---|---|---|
-| LumoraSocial | 58 | 4.817 | 0,4 sn | 6 ms |
-| Zelvo | 211 | 15.460 | 2,2 sn | 19 ms |
-| PackWhisper | 133 | 35.815 | 1,6 sn | 9 ms |
+| | LumoraSocial<br>71 dosya | Zelvo<br>278 dosya | Üretilmiş repo<br>2.000 dosya |
+|---|---|---|---|
+| Açılıştan haritaya, ilk tarama dahil | 1,9 sn | 3,3 sn | 7,6 sn |
+| Değişmemiş repoyu yeniden açma | 0,9 sn | 1,4 sn | 2,3 sn |
+| Kayıttan haritanın yanmasına, ortanca | 111 ms | 186 ms | 163 ms |
+| Kayıttan haritanın yanmasına, %95 | 202 ms | 407 ms | 493 ms |
+| Bellek, bütün süreçler | 267 MB | 376 MB | 779 MB |
 
-Bu sayılara veritabanı ve çizim dahil değildir. Kayıttan haritanın yanmasına kadar hedef, orta boy bir repoda ortanca 300 ms.
+Kayıt süreleri 20 kaydın sonucudur. Sonuçlar bilgisayarın o anki yüküne bağlı: 2.000 dosyalık repo, bellek neredeyse doluyken yapılan iki ölçümde 16 ve 23 saniyede tarandı, 5-6 saniyede yeniden açıldı.
 
-## Kurulum ve terminal komutları
+Kare hızı ekranın 60 Hz sınırında kaldı. Kurulum dosyası 116 MB. Hedefler [PLAN.md, bölüm 7](PLAN.md#7-hız-hedefleri)'de.
 
-İlk sürüm (0.1) çıkınca burada olacak. Kurulum dosyası imzasız olacağı için Windows ilk açılışta uyarı gösterebilir.
+## Kurulum
+
+0.1.0 yayımlanınca kurulum dosyası [Releases](https://github.com/highlvmami/Fnatlas/releases) sayfasında olacak. Dosya imzasız olduğu için Windows ilk açılışta uyarı gösterebilir. Program yeni sürümü açılışta kendisi bulur ve indirir.
+
+Kaynaktan derlemek için Node.js 24 gerekir:
+
+```powershell
+git clone https://github.com/highlvmami/Fnatlas
+cd Fnatlas
+npm install
+npm run dist
+```
+
+Kurulum dosyası `release` klasöründe oluşur.
+
+| Komut | Ne yapar? |
+|---|---|
+| `npm test` | Çekirdek testleri |
+| `node packages/core/scripts/accuracy.ts` | Doğruluk raporu |
+| `node packages/desktop/test/measure.mjs <klasör>` | Bir repoda hız ve bellek ölçümü |
+
+`fnatlas` terminal komutu **planlanan** (0.2).
 
 ## Bilinen sınırlar
 
 - Çalışma anında kurulan adlar, `eval` ve benzeri dinamik bağlantılar kaçabilir.
-- Yol takibi önce yalnızca Express ile düz HTML/JS'i destekleyecek; ORM desteği ilk sürümde yok.
+- Yol takibi önce yalnızca Express ile düz HTML/JS'i destekleyecek (planlanan); ORM desteği ilk sürümde yok.
 - Tipsiz JavaScript ve Python'da doğruluk TypeScript'ten düşük olacak.
 - Yalnızca Windows x64.
 

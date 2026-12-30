@@ -30,7 +30,7 @@ out vec2 p; flat out vec2 half_; flat out vec4 vinfo; flat out vec4 vmark; flat 
 void main(){
   float z = view.z;
   float up = info.x * z;
-  alpha = info.x < 0. ? 1. : smoothstep(70., 130., up);
+  alpha = info.x < 0. ? 1. : smoothstep(98., 138., up);
   float near = smoothstep(.3, .42, z);          // dosya adı okunmadan içi açılmaz
   if (info.y >= 2.) alpha *= near;
   vec2 px = rect.zw * z;

@@ -32,14 +32,14 @@ Her aşama çalışan, test edilmiş ve kurulabilir bir sürümle biter. GitHub'
 
 | ID | Özellik | Aşama | Nasıl yapılacak | Durum |
 |---|---|---|---|---|
-| A1 | Klasör → dosya → fonksiyon haritası | 1 | İç içe kutular; ayrıntı yakınlaştıkça açılır | planlanan |
-| A2 | Kod önizleme, VS Code'da satırı açma | 1 | Yan panel, salt okunur; `vscode://file/...:satır` | planlanan |
-| A3 | Arama ve haritada oraya uçma | 1 | SQLite FTS5 dizini, bulanık eşleşme | planlanan |
+| A1 | Klasör → dosya → fonksiyon haritası | 1 | İç içe kutular; ayrıntı yakınlaştıkça açılır | hazır (0.1.0) |
+| A2 | Kod önizleme, VS Code'da satırı açma | 1 | Yan panel, salt okunur; `vscode://file/...:satır` | hazır (0.1.0) |
+| A3 | Arama ve haritada oraya uçma | 1 | Adlar arayüz belleğinde taranır, bulanık eşleşme | hazır (0.1.0) |
 | A4 | Renk katmanları | 2 | Değişim sıklığı git'ten, karmaşıklık koddan, test durumu bağlantılardan | planlanan |
 | A5 | Elle yerleştirme | 6 | Kutunun üst kutuya göre konumu saklanır | planlanan |
 | A6 | Not ve etiket | 6 | Yerel veritabanında; istenirse dosyaya aktarma | planlanan |
-| B1 | Kim kullanıyor, kimi kullanıyor | 1 | Bağlantı grafiğinde iki yönlü sorgu | planlanan |
-| B2 | Kaydedince canlı yanma | 1 | Bkz. bölüm 4 | planlanan |
+| B1 | Kim kullanıyor, kimi kullanıyor | 1 | Bağlantı grafiğinde iki yönlü sorgu | hazır (0.1.0) |
+| B2 | Kaydedince canlı yanma | 1 | Bkz. bölüm 4 | hazır (0.1.0) |
 | B3 | Commit öncesi risk özeti | 2 | `git diff` ile değişen fonksiyonlar, etkilenenler, testi olmayanlar | planlanan |
 | B4 | Yalnızca etkilenen testler | 2 | Düğmeyle başlar; önce `node --test`, Vitest, Jest | planlanan |
 | B5 | "Silsem ne olur?" | 6 | Grafiğin bellekteki kopyasında deneme; dosyaya dokunmaz | planlanan |
@@ -56,7 +56,7 @@ Her aşama çalışan, test edilmiş ve kurulabilir bir sürümle biter. GitHub'
 | E1 | Zaman çubuğu | 5 | Seçilmiş commit'lerden dosya düzeyinde anlık görüntüler | planlanan |
 | E2 | Birlikte değişen dosyalar | 5 | Git geçmişinde ortak commit sayısı ve oranı | planlanan |
 | E3 | Fonksiyonun geçmişi | 5 | `git log -L`, ad değişimi için imza benzerliği | planlanan |
-| F1 | TypeScript/JavaScript | 1 | TypeScript derleyicisi | planlanan |
+| F1 | TypeScript/JavaScript | 1 | TypeScript derleyicisi | hazır (0.1.0) |
 | F2 | Go | 4 | tree-sitter; Go kuruluysa gopls | planlanan |
 | F3 | Python | 4 | Programla gelen Pyright | planlanan |
 | F4 | C# | 4 | Roslyn; proje dosyası çalıştırılmadan | planlanan |
@@ -66,8 +66,8 @@ Her aşama çalışan, test edilmiş ve kurulabilir bir sürümle biter. GitHub'
 | G3 | PR'a etki özeti | 6 | GitHub Action; yalnızca elle eklenen repoda | planlanan |
 | G4 | Görsel ya da tek HTML paylaşımı | 6 | PNG/SVG/HTML; kaynak kod sorusu varsayılan "hayır" | planlanan |
 | G5 | Çoklu repo | 6 | Repo en üst kutu olur; paket adları ve API adresleriyle bağlanır | planlanan |
-| H1 | Sürüm kontrolü ve güncelleme | 1 | electron-updater ve GitHub Releases; erişilemiyorsa uyarı | planlanan |
-| H2 | Tema ve ayrıntılı ayarlar | 2 | Ayarlarda arama; iskelet ve açık/koyu tema 1. aşamada | planlanan |
+| H1 | Sürüm kontrolü ve güncelleme | 1 | electron-updater ve GitHub Releases; erişilemiyorsa uyarı | hazır (0.1.0) |
+| H2 | Tema ve ayrıntılı ayarlar | 2 | Ayarlarda arama; iskelet ve açık/koyu tema 1. aşamada | iskelet hazır |
 | H3 | Türkçe ve İngilizce arayüz | 2 | Metinler 1. aşamadan itibaren çeviri dosyasında tutulur | planlanan |
 | H4 | Klavyeyle gezinme | 2 | Kutular arası oklar, içeri/dışarı, komut paleti | planlanan |
 
@@ -77,7 +77,7 @@ Toplam 38 madde: 7 + 10 + 3 + 4 + 6 + 8.
 
 | ID | Özellik | Aşama | Nasıl yapılacak | Durum |
 |---|---|---|---|---|
-| EK1 | Etki geçmişi | 1 | Her kaydın etki sonucu yerelde saklanır; seçilince haritada yeniden yanar | planlanan |
+| EK1 | Etki geçmişi | 1 | Her kaydın etki sonucu yerelde saklanır; seçilince haritada yeniden yanar | hazır (0.1.0) |
 | EK2 | Kırılan sözleşme uyarısı | 2 ve 3 | Eski ve yeni imza (3. aşamada API adresi ve yöntemi) karşılaştırılır; eski hâliyle çağıranlar ayrı renk ve simgeyle gösterilir | planlanan |
 | EK3 | Korumasız adres kontrolü | 3 | Giriş kontrolü ara katmanından geçmeden tabloya yazan rotalar; sonuç her zaman "olası" | planlanan |
 | EK4 | Rehberli tur | 6 | Haritada sıralı duraklar ve notlar; G4'ün HTML çıktısına da girer | planlanan |
@@ -87,11 +87,11 @@ Toplam 38 madde: 7 + 10 + 3 + 4 + 6 + 8.
 | EK8 | Kaldığın yerden devam | 2 | Son bakılan yerler, kamera konumu ve commit'lenmemiş değişiklikler | planlanan |
 | EK9 | React ve Next.js için yol takibi | 1.1.0 | JSX olayları, `app/api` rotaları ve sunucu eylemleri C1'e eklenir | planlanan |
 | EK10 | Hatadan haritaya | 2 | Yapıştırılan hata çıktısındaki dosya ve satırlar fonksiyonlara eşlenir, sırayla yanar | planlanan |
-| EK11 | İki yer arasındaki yol | 1 | Grafikte en kısa yol; kesin yol varsa önce o, yol yoksa açıkça söylenir | planlanan |
+| EK11 | İki yer arasındaki yol | 1 | Grafikte en kısa yol; kesin yol varsa önce o, yol yoksa açıkça söylenir | hazır (0.1.0) |
 | EK12 | Mini pencere | 2 | Üstte kalan küçük pencere; yalnızca son kaydın etkisi | planlanan |
 | EK13 | Kontrol listesi | 2 | Etkilenen yerler işaretlenebilir liste olur | planlanan |
 | EK14 | Odak görünümü | 2 | Seçilenin 1-3 adım çevresi kalır, gerisi silikleşir | planlanan |
-| EK15 | "Neden bağlı?" | 1 | Bağlantının kanıt satırı ve kesin/olası gerekçesi | planlanan |
+| EK15 | "Neden bağlı?" | 1 | Bağlantının kanıt satırı ve kesin/olası gerekçesi | hazır (0.1.0) |
 | EK16 | Bağlantı düzeltme | 2 | Elle gizlenen ve eklenen bağlantılar yerelde saklanır, "elle" diye işaretlenir | planlanan |
 | EK17 | Sütun etkisi | 3 | C1'in tersi: tablo ya da sütundan koda, API'ye ve düğmeye; `SELECT *` "olası" | planlanan |
 | EK18 | Döngüde sorgu | 3 | Döngü içinden doğrudan ya da dolaylı veritabanı çağrısı; dolaylı olanlar "olası" | planlanan |
@@ -117,12 +117,12 @@ Toplam 38 madde ve 20 ek özellik.
 | Dil | TypeScript, strict | Çekirdek, arayüz, terminal ve eklenti aynı dilde |
 | TS/JS analizi | **TypeScript 7.1 API**, arkasında değiştirilebilir bir katman ve yedek olarak 6.0 | Aşağıdaki ölçüm |
 | Diğer diller | tree-sitter (WASM), üstüne dilin kendi aracı | Araç kurulu değilse de harita çıkar, bağlantılar "olası" kalır |
-| Veri | SQLite, Node'un yerleşik `node:sqlite` modülü | Electron'la geliyor, ayrı derlenen parça gerekmiyor; FTS5'in çalıştığı denendi |
-| Harita | PixiJS 8 (WebGL) | Çok sayıda kutu ve yazıyı tek çizim yüzeyinde toplar |
-| Yerleşim | Kendi iç içe kutu yerleşimimiz | Yeni dosya eklenince eski kutular yerinde kalmalı; hazır treemap'ler her değişiklikte kaydırır |
-| Dosya izleme | `@parcel/watcher` | Windows'ta klasör ağacını yerel olaylarla izler |
+| Veri | SQLite, Node'un yerleşik `node:sqlite` modülü | Electron'la geliyor, ayrı derlenen parça gerekmiyor. Önbelleği ve etki geçmişini tutar |
+| Harita | Kendi WebGL2 çizicimiz, üstünde 2B yazı katmanı (planda PixiJS vardı) | Yalnızca kutu ve çizgi çiziliyor; ek kütüphane gerekmedi |
+| Yerleşim | Kendi iç içe kutu yerleşimimiz | Aynı repo her açılışta aynı görünür. Bir kutu büyüyünce komşuları kayabilir |
+| Dosya izleme | Node'un `fs.watch` özelliği, alt klasörlerle (planda `@parcel/watcher` vardı) | Windows'ta yerel olaylarla çalışıyor; ayrı derlenen parça gerekmiyor |
 | Paketleme | electron-builder (NSIS) ve electron-updater | Kurulum ve GitHub Releases güncellemesi |
-| Test | Vitest, Playwright | Çekirdek ve arayüz testleri |
+| Test | Vitest ve gerçek programı süren kendi betiklerimiz | Çekirdek, uçtan uca, güncelleme ve hız denemeleri |
 | Lisans | MIT | Kullanılan bütün parçalar izin verici lisanslı |
 
 ### TypeScript 7.1 neden?
@@ -225,22 +225,28 @@ fixtures/          elle doğrulanmış doğruluk projeleri
 | "Olası" denenlerin doğru olma oranı | en az %70 |
 | Var olan bağlantılardan bulunanlar (kesin + olası) | en az %90 |
 
+**0.1.0 sonucu:** 12 projedeki 284 bağlantının 283'ü bulundu (%99,6). Kesin 271/271, olası 12/12 doğru. Kaçan tek bağlantı `eval` çağrısı. Bir bağlantı (`users.ts#describe -> shared/index.ts#Names`) ilk ölçümden sonra listeye eklendi; ilk yazımda unutulmuştu.
+
+LumoraSocial örneğinde rastgele 55 kesin bağlantının hepsi, 45 olası bağlantının 41'i doğru. Yanlış dördü aynı yerden: `getProvider` bir nesneyi seçip döndürüyor, program o nesnenin yöntemlerini de çağrılıyor sayıyor. Olası kuralları daha önce bu repoya bakılarak düzeltildiği için sonuç iyimser olabilir.
+
 Go, Python, C#, Svelte ve Vue hedefleri 4. aşamanın başında, test setleri kurulunca yazılır.
 
 ## 7. Hız hedefleri
 
 Ölçüm bilgisayarı: i5-1235U, 8 GB RAM, Intel UHD, 1920×1080, 60 Hz. Gerçek ölçümler her sürümde bu tabloya eklenir.
 
-| Ölçü | Küçük (~60 dosya) | Orta (~200 dosya) | Büyük (2.000 dosya, üretilmiş) | Gerçek |
+| Ölçü | Küçük (~60 dosya) | Orta (~200 dosya) | Büyük (2.000 dosya, üretilmiş) | Gerçek, 0.1.0 (küçük / orta / büyük) |
 |---|---|---|---|---|
-| İlk tarama | ≤ 3 sn | ≤ 7 sn | ≤ 60 sn | ölçülmedi |
-| Değişmemiş repoyu yeniden açma | ≤ 1 sn | ≤ 1,5 sn | ≤ 4 sn | ölçülmedi |
-| Kayıttan haritanın yanmasına, ortanca | ≤ 250 ms | ≤ 300 ms | ≤ 700 ms | ölçülmedi |
-| Kayıttan haritanın yanmasına, %95 | ≤ 500 ms | ≤ 700 ms | ≤ 1,5 sn | ölçülmedi |
-| Bellek, bütün süreçler | ≤ 450 MB | ≤ 600 MB | ≤ 1,2 GB | ölçülmedi |
-| Gezinirken kare hızı, ortanca | 60 | 60 | ≥ 45 | ölçülmedi |
+| İlk tarama | ≤ 3 sn | ≤ 7 sn | ≤ 60 sn | 1,9 / 3,3 / 7,6 sn (pencere dahil) |
+| Değişmemiş repoyu yeniden açma | ≤ 1 sn | ≤ 1,5 sn | ≤ 4 sn | 0,9 / 1,4 / 2,3 sn |
+| Kayıttan haritanın yanmasına, ortanca | ≤ 250 ms | ≤ 300 ms | ≤ 700 ms | 111 / 186 / 163 ms |
+| Kayıttan haritanın yanmasına, %95 | ≤ 500 ms | ≤ 700 ms | ≤ 1,5 sn | 202 / 407 / 493 ms |
+| Bellek, bütün süreçler | ≤ 450 MB | ≤ 600 MB | ≤ 1,2 GB | 267 / 376 / 779 MB |
+| Gezinirken kare hızı, ortanca | 60 | 60 | ≥ 45 | 60 / 60 / 60 |
 
-Ayrıca açılıştan pencereye en çok 2,5 sn, kurulum dosyası en çok 150 MB.
+Ayrıca açılıştan pencereye en çok 2,5 sn, kurulum dosyası en çok 150 MB. Gerçek: pencere 0,4-0,7 sn (yoğun bilgisayarda 1,3 sn), kurulum dosyası 116 MB.
+
+Ölçümler 30.12.2026'da paketlenmiş programla yapıldı: LumoraSocial (71 dosya), Zelvo (278 dosya) ve üretilmiş 2.000 dosya. Bütün hedefler tuttu. Aynı gün bilgisayarın belleği neredeyse doluyken yapılan iki büyük repo ölçümünde yeniden açma 5,0 ve 5,9 saniye, bir ölçümde %95 kayıt süresi 1.542 ms çıktı; yani yoğun bilgisayarda büyük repo hedefi aşılabiliyor.
 
 ## 8. Yapılamayacak ya da sınırlı kalacaklar
 

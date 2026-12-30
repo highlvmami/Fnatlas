@@ -6,7 +6,8 @@ import { link, outline, type LinkContext, type Outline } from './extract.ts';
 import { ignoredByGit, isCode, isShown, listFiles, type ScanOptions } from './files.ts';
 import { Graph } from './graph.ts';
 import { linkHtml } from './html.ts';
-import { fileOf, type FileResult, type Impact } from './model.ts';
+import { fileOf, nameOf, type FileResult, type Impact } from './model.ts';
+import { shortName } from './names.ts';
 import type { Stamp, Store } from './store.ts';
 
 export interface Progress {
@@ -255,8 +256,15 @@ export class Engine {
     const configs = [...changed, ...created, ...deleted].some(isConfig);
     this.pending = new Set([...this.pending, ...importers, ...(shape || configs ? this.codeFiles() : [])]);
     for (const f of [...changed, ...created, ...deleted]) this.pending.delete(f);
-    // Yeni ya da silinen adlar doğrudan kullananları hemen etkiler.
-    const near = shape ? [...this.graph.importers([...changed, ...created], false), ...[...orphans].map(fileOf)].filter((f, i, all) => isCode(f) && this.known.has(f) && !changed.includes(f) && !created.includes(f) && all.indexOf(f) === i).slice(0, 40) : [];
+    // Adı eklenen ya da silinen bir şeyi içinde geçiren kullanıcılar hemen, gerisi arka planda yenilenir.
+    const names = [...new Set(diff.flatMap((d) => (d.change === 'changed' || !d.id.includes('#') ? [] : [shortName(nameOf(d.id).replace(/~\d+$/, ''))])))];
+    const fresh = new Set([...changed, ...created]);
+    const near = names.length
+      ? [...new Set([...[...orphans].map(fileOf), ...this.graph.importers(fresh, false)])]
+          .filter((f) => isCode(f) && this.known.has(f) && !fresh.has(f))
+          .filter((f) => { const text = this.source(f) ?? ''; return names.some((n) => text.includes(n)); })
+          .slice(0, 40)
+      : [];
     if (near.length) this.analyze(near);
 
     const seeds = diff.filter((d) => d.change !== 'removed').map((d) => d.id);

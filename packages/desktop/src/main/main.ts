@@ -143,7 +143,7 @@ const api: Record<string, (...a: unknown[]) => unknown> = {
   },
   checkUpdate: () => checkUpdate(),
   installUpdate() {
-    if (update.state === 'ready') autoUpdater.quitAndInstall(false, true);
+    if (update.state === 'ready') autoUpdater.quitAndInstall(true, true);
   },
   openReleases: () => shell.openExternal(`https://github.com/${REPO}/releases`),
 };
