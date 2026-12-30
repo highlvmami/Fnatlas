@@ -2,7 +2,7 @@
 
 > See what your change touches.
 
-**Durum:** taslak, onay bekliyor (30.12.2026). Onaydan önce uygulama kodu yazılmaz.
+**Durum:** onaylandı, 1. aşama sürüyor (30.12.2026).
 
 Fnatlas bir kod reposunu gezilebilir, canlı bir 2B haritaya çeviren ücretsiz bir Windows programıdır. Bir dosya kaydedildiğinde değişikliğin dokunduğu yerler haritada yanar; bir düğmeden veritabanı tablosuna kadar giden yol izlenebilir.
 

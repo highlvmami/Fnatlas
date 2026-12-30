@@ -1,0 +1,16 @@
+packages/core/src/index.ts -> packages/core/src/clock.ts
+packages/core/src/index.ts -> packages/core/src/logger.ts
+packages/core/src/clock.ts#since -> packages/core/src/clock.ts#now
+packages/core/src/logger.ts -> packages/core/src/clock.ts
+packages/core/src/logger.ts#Logger.info -> packages/core/src/logger.ts#Logger.write
+packages/core/src/logger.ts#Logger.write -> packages/core/src/clock.ts#now
+packages/web/src/page.ts -> packages/core/src/index.ts
+packages/web/src/page.ts -> packages/core/src/clock.ts
+packages/web/src/page.ts#log -> packages/core/src/logger.ts#Logger
+packages/web/src/page.ts#opened -> packages/core/src/clock.ts#now
+packages/web/src/page.ts#close -> packages/web/src/page.ts#log
+packages/web/src/page.ts#close -> packages/core/src/logger.ts#Logger.info
+packages/web/src/page.ts#close -> packages/core/src/clock.ts#since
+packages/web/src/page.ts#close -> packages/web/src/page.ts#opened
+packages/web/src/page.test.ts -> packages/web/src/page.ts
+packages/web/src/page.test.ts#test('kapanınca yazar') -> packages/web/src/page.ts#close

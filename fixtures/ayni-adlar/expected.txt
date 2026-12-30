@@ -1,0 +1,17 @@
+a.js#parse -> a.js#clean
+b.js#parse -> b.js#clean
+c.js -> a.js
+c.js -> b.js
+c.js#first -> a.js#parse
+c.js#second -> b.js#parse
+c.js#shadow -> c.js#shadow.parse
+c.js#own -> c.js#own.clean
+c.js#own -> c.js#first
+d.js -> c.js
+d.js#Reader.first -> c.js#second
+d.js#Reader.second -> d.js#Reader.first
+d.js#Writer.first -> c.js#first
+d.js#go -> d.js#Reader
+d.js#go -> d.js#Writer
+d.js#go -> d.js#Reader.second
+d.js#go -> d.js#Writer.first

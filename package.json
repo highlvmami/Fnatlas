@@ -1,0 +1,25 @@
+{
+  "name": "fnatlas-monorepo",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "accuracy": "node packages/core/scripts/accuracy.ts",
+    "bench": "node packages/core/scripts/bench.ts",
+    "build": "npm run build -w @fnatlas/desktop",
+    "start": "npm run start -w @fnatlas/desktop",
+    "test:e2e": "npm run test:e2e -w @fnatlas/desktop",
+    "dist": "npm run dist -w @fnatlas/desktop"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "vitest": "^5.1.2"
+  }
+}

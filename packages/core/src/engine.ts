@@ -1,0 +1,298 @@
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
+import type { Compiler, CompilerFactory } from './compiler.ts';
+import { groupFiles, staticRoots } from './config.ts';
+import { link, outline, type LinkContext, type Outline } from './extract.ts';
+import { ignoredByGit, isCode, isShown, listFiles, type ScanOptions } from './files.ts';
+import { Graph } from './graph.ts';
+import { linkHtml } from './html.ts';
+import { fileOf, type FileResult, type Impact } from './model.ts';
+import type { Stamp, Store } from './store.ts';
+
+export interface Progress {
+  stage: 'list' | 'outline' | 'link' | 'save';
+  done: number;
+  total: number;
+}
+export interface EngineOptions extends ScanOptions {
+  createCompiler: CompilerFactory;
+  store?: Store;
+  onProgress?: (p: Progress) => void;
+}
+
+const isHtml = (f: string): boolean => /\.html?$/i.test(f);
+const isConfig = (f: string): boolean => /(?:^|\/)(?:[tj]sconfig[^/]*|package)\.json$/.test(f);
+/** Bundan büyük dosyalar çözümlenmez; çoğu üretilmiş koddur. */
+const MAX_BYTES = 2 * 1024 * 1024;
+
+export class Engine {
+  readonly graph = new Graph();
+  private files: string[] = [];
+  private known = new Set<string>();
+  private readonly stamps = new Map<string, Stamp>();
+  private readonly outlines = new Map<string, Outline>();
+  private compiler: Compiler | null = null;
+  private roots: string[] = [];
+  /** Tanımı değişen dosyaların, sonradan yeniden bakılacak dolaylı kullanıcıları. */
+  private pending = new Set<string>();
+
+  readonly root: string;
+  private readonly opt: EngineOptions;
+
+  private constructor(root: string, opt: EngineOptions) {
+    this.root = root;
+    this.opt = opt;
+  }
+
+  static async open(root: string, opt: EngineOptions): Promise<Engine> {
+    const e = new Engine(root, opt);
+    await e.scan();
+    return e;
+  }
+
+  private stamp(f: string): Stamp | null {
+    try {
+      const s = statSync(path.join(this.root, f));
+      return s.isFile() ? { mtime: s.mtimeMs, size: s.size } : null;
+    } catch {
+      return null;
+    }
+  }
+  private setFiles(files: string[]): void {
+    this.files = files;
+    this.known = new Set(files);
+    this.roots = staticRoots(files);
+  }
+  private codeFiles(): string[] {
+    return this.files.filter((f) => isCode(f) && (this.stamps.get(f)?.size ?? 0) <= MAX_BYTES);
+  }
+  private groups = () => groupFiles(this.root, this.files.filter((f) => !isCode(f) || (this.stamps.get(f)?.size ?? 0) <= MAX_BYTES));
+
+  private async scan(): Promise<void> {
+    const report = this.opt.onProgress ?? (() => {});
+    report({ stage: 'list', done: 0, total: 0 });
+    this.setFiles(await listFiles(this.root, this.opt));
+    for (const f of this.files) this.stamps.set(f, this.stamp(f) ?? { mtime: 0, size: 0 });
+
+    const cached = this.opt.store?.load() ?? new Map<string, { result: FileResult; stamp: Stamp }>();
+    const stale = this.files.filter((f) => {
+      const c = cached.get(f)?.stamp, s = this.stamps.get(f)!;
+      return !c || c.mtime !== s.mtime || c.size !== s.size;
+    });
+    const gone = [...cached.keys()].filter((f) => !this.known.has(f));
+    const complete = this.opt.store?.meta('complete') === '1';
+    // Dosya listesi ya da ayarlar değiştiyse adres çözümü de değişebilir; en güvenlisi baştan taramaktır.
+    const listChanged = gone.some((f) => isCode(f) || isConfig(f)) || stale.some((f) => !cached.has(f) || isConfig(f));
+    if (complete && !listChanged) {
+      for (const f of this.files) this.graph.set(cached.get(f)!.result);
+      if (stale.length) this.relink(stale, true);
+      return;
+    }
+    this.opt.store?.setMeta('complete', '0');
+    this.start();
+    const code = this.codeFiles();
+    code.forEach((f, i) => {
+      this.outlineOf(f);
+      if (i % 25 === 0) report({ stage: 'outline', done: i, total: code.length });
+    });
+    code.forEach((f, i) => {
+      const o = this.outlines.get(f);
+      if (o) this.graph.set(link(o, this.context()));
+      else this.graph.set(this.plain(f));
+      this.release(o);
+      if (i % 25 === 0) report({ stage: 'link', done: i, total: code.length });
+    });
+    for (const f of this.files) if (!this.graph.results.has(f)) this.graph.set(this.plain(f));
+    report({ stage: 'save', done: 0, total: 0 });
+    this.opt.store?.save(this.files.map((f) => ({ result: this.graph.results.get(f)!, stamp: this.stamps.get(f)! })), [], true);
+    this.opt.store?.setMeta('complete', '1');
+  }
+
+  /** Derleyiciyi hazırlar; önbellekten açıldıysa ilk kayıtta beklememek için arka planda çağrılır. */
+  start(): void {
+    this.compiler ??= this.opt.createCompiler(this.root, this.groups());
+  }
+
+  private release(o: Outline | null | undefined): void {
+    if (o) {
+      o.candidates = [];
+      o.imports = [];
+      o.globs = [];
+    }
+  }
+  private plain(f: string): FileResult {
+    const size = this.stamps.get(f)?.size ?? 0;
+    let text = '';
+    try {
+      if (size <= MAX_BYTES) text = readFileSync(path.join(this.root, f), 'utf8');
+    } catch {
+      /* dosya o sırada silinmiş olabilir */
+    }
+    if (isHtml(f)) return linkHtml(f, text, this.roots, (x) => this.known.has(x));
+    let lines = 1;
+    for (let i = text.indexOf('\n'); i >= 0; i = text.indexOf('\n', i + 1)) lines++;
+    return { file: { path: f, lines, analyzed: false, unresolved: 0 }, symbols: [], edges: [], bodyHash: '', props: [] };
+  }
+  private outlineOf = (f: string): Outline | null => {
+    const have = this.outlines.get(f);
+    if (have) return have;
+    const ast = this.known.has(f) && isCode(f) ? this.compiler!.ast(f) : null;
+    if (!ast) return null;
+    const o = outline(f, ast, this.compiler!.K);
+    this.outlines.set(f, o);
+    if (!this.graph.results.get(f)?.bodyHash) this.graph.declare({ path: f, lines: o.lines, analyzed: true, unresolved: 0 }, o.symbols, o.props);
+    return o;
+  };
+  private context = (): LinkContext => ({
+    compiler: this.compiler!,
+    outlineOf: this.outlineOf,
+    hasFile: (f) => this.known.has(f),
+    files: () => this.known,
+    named: this.graph.named,
+    reachable: this.graph.reachable,
+    symbol: (id) => this.graph.symbols.get(id),
+    childrenOf: this.graph.childrenOf,
+  });
+
+  private analyze(files: string[]): void {
+    const fresh = files.filter((f) => isCode(f) && this.known.has(f));
+    for (const f of fresh) this.outlines.delete(f);
+    const outlines = fresh.map((f) => {
+      const ast = this.compiler!.ast(f);
+      const o = ast && outline(f, ast, this.compiler!.K);
+      if (o) {
+        this.outlines.set(f, o);
+        this.graph.declare({ path: f, lines: o.lines, analyzed: true, unresolved: 0 }, o.symbols, o.props);
+      }
+      return o;
+    });
+    const ctx = this.context();
+    fresh.forEach((f, i) => {
+      const o = outlines[i];
+      this.graph.set(o ? link(o, ctx) : this.plain(f));
+      this.release(o);
+    });
+    for (const f of files) if (!isCode(f) && this.known.has(f)) this.graph.set(this.plain(f));
+  }
+
+  private relink(files: string[], started = false): void {
+    if (!this.compiler) this.start();
+    else if (!started) this.compiler.update({ changed: files, created: [], deleted: [] }, this.groups());
+    this.analyze(files);
+    this.opt.store?.save(files.filter((f) => this.known.has(f)).map((f) => ({ result: this.graph.results.get(f)!, stamp: this.stamps.get(f)! })), []);
+  }
+
+  /**
+   * Diskte değişen dosyaları işler ve etkisini döndürür. Anlamlı bir değişiklik yoksa null.
+   * Önce değişen dosyalar, sonra settle() ile dolaylı kullanıcıları yenilenir.
+   */
+  async apply(paths: string[]): Promise<{ impact: Impact | null; files: string[] }> {
+    const t = performance.now();
+    this.start();
+    const rel = [...new Set(paths.map((p) => p.replace(/\\/g, '/')))].filter(isShown);
+    const maybeNew = rel.filter((f) => !this.known.has(f) && existsSync(path.join(this.root, f)));
+    const ignored = await ignoredByGit(this.root, maybeNew);
+    const allowed = new Set(maybeNew.length ? await listFiles(this.root, this.opt) : []);
+    const created = maybeNew.filter((f) => !ignored.has(f) && allowed.has(f));
+    const deleted: string[] = [], changed: string[] = [];
+    for (const f of rel) {
+      if (!this.known.has(f)) continue;
+      const s = this.stamp(f);
+      if (!s) deleted.push(f);
+      else {
+        const old = this.stamps.get(f);
+        if (!old || old.mtime !== s.mtime || old.size !== s.size) changed.push(f);
+        this.stamps.set(f, s);
+      }
+    }
+    if (!created.length && !deleted.length && !changed.length) return { impact: null, files: [] };
+
+    const before = new Map<string, FileResult>();
+    for (const f of [...changed, ...deleted]) before.set(f, this.graph.results.get(f)!);
+    // Silinen sembollerin eski kullanıcıları, bağlantılar kopmadan önce alınır.
+    const oldUsers = new Map<string, string[]>();
+    for (const r of before.values()) for (const s of [r.file.path, ...r.symbols.map((x) => x.id)]) oldUsers.set(s, this.graph.usedBy(s).filter((e) => e.kind !== 'import').map((e) => e.from));
+
+    for (const f of created) this.stamps.set(f, this.stamp(f) ?? { mtime: 0, size: 0 });
+    if (created.length || deleted.length) this.setFiles([...this.files.filter((f) => !deleted.includes(f)), ...created].sort());
+    this.compiler!.update({ changed, created, deleted }, this.groups());
+    const importers = this.graph.importers([...changed, ...deleted], true);
+    for (const f of deleted) {
+      this.graph.delete(f);
+      this.outlines.delete(f);
+      this.stamps.delete(f);
+    }
+    this.analyze([...changed, ...created]);
+
+    const diff: Impact['changed'] = [];
+    const orphans = new Set<string>();
+    for (const f of [...changed, ...created, ...deleted]) {
+      const a = before.get(f), b = this.graph.results.get(f);
+      const old = new Map(a?.symbols.map((s) => [s.id, s.hash]));
+      for (const s of b?.symbols ?? []) {
+        const h = old.get(s.id);
+        if (h === undefined) diff.push({ id: s.id, change: 'added' });
+        else if (h !== s.hash) diff.push({ id: s.id, change: 'changed' });
+        old.delete(s.id);
+      }
+      for (const id of old.keys()) {
+        diff.push({ id, change: 'removed' });
+        for (const u of oldUsers.get(id) ?? []) if (this.graph.has(u)) orphans.add(u);
+      }
+      if (!a) diff.push({ id: f, change: 'added' });
+      else if (!b) diff.push({ id: f, change: 'removed' });
+      else if (a.bodyHash !== b.bodyHash) diff.push({ id: f, change: 'changed' });
+    }
+    const shape = diff.some((d) => d.change !== 'changed') || changed.some((f) => String(before.get(f)?.props) !== String(this.graph.results.get(f)?.props));
+    const configs = [...changed, ...created, ...deleted].some(isConfig);
+    this.pending = new Set([...this.pending, ...importers, ...(shape || configs ? this.codeFiles() : [])]);
+    for (const f of [...changed, ...created, ...deleted]) this.pending.delete(f);
+    // Yeni ya da silinen adlar doğrudan kullananları hemen etkiler.
+    const near = shape ? [...this.graph.importers([...changed, ...created], false), ...[...orphans].map(fileOf)].filter((f, i, all) => isCode(f) && this.known.has(f) && !changed.includes(f) && !created.includes(f) && all.indexOf(f) === i).slice(0, 40) : [];
+    if (near.length) this.analyze(near);
+
+    const seeds = diff.filter((d) => d.change !== 'removed').map((d) => d.id);
+    const items = this.graph.impact(seeds);
+    const have = new Set(items.map((i) => i.id));
+    const lost = this.graph.impact([...orphans]).filter((i) => !have.has(i.id));
+    const removed = diff.filter((d) => d.change === 'removed').map((d) => d.id);
+    for (const i of lost) items.push({ ...i, depth: i.depth + 1, via: i.via ?? removed.find((r) => oldUsers.get(r)?.includes(i.id)) ?? null });
+
+    const touched = [...new Set([...changed, ...created, ...near])];
+    this.opt.store?.save(touched.map((f) => ({ result: this.graph.results.get(f)!, stamp: this.stamps.get(f)! })), deleted);
+    if (!diff.length) return { impact: null, files: [...touched, ...deleted] };
+    const draft = { time: Date.now(), files: [...changed, ...created, ...deleted], changed: diff, items, ms: Math.round(performance.now() - t) };
+    return { impact: this.opt.store?.addImpact(draft) ?? { ...draft, id: 0 }, files: [...touched, ...deleted] };
+  }
+
+  /** Türü dolaylı yoldan değişmiş olabilecek dosyaları parça parça yeniler. Bağlantısı değişenleri döndürür. */
+  settle(budgetMs = 120): { files: string[]; left: number } {
+    const end = performance.now() + budgetMs;
+    const files: string[] = [];
+    while (this.pending.size && performance.now() < end) {
+      const f = this.pending.values().next().value!;
+      this.pending.delete(f);
+      if (!this.known.has(f) || !isCode(f)) continue;
+      const old = JSON.stringify(this.graph.results.get(f)?.edges);
+      this.analyze([f]);
+      if (JSON.stringify(this.graph.results.get(f)?.edges) !== old) files.push(f);
+    }
+    if (files.length) this.opt.store?.save(files.map((f) => ({ result: this.graph.results.get(f)!, stamp: this.stamps.get(f)! })), []);
+    return { files, left: this.pending.size };
+  }
+
+  /** Kod önizlemesi. Yalnızca haritadaki dosyalar okunabilir. */
+  source(file: string): string | null {
+    if (!this.known.has(file) || (this.stamps.get(file)?.size ?? 0) > MAX_BYTES) return null;
+    try {
+      return readFileSync(path.join(this.root, file), 'utf8');
+    } catch {
+      return null;
+    }
+  }
+  close(): void {
+    this.compiler?.close();
+    this.compiler = null;
+    this.opt.store?.close();
+  }
+}

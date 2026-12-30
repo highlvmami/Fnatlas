@@ -11,3 +11,10 @@ Hazırlık (30.12.2026)
 - Beş logo taslağı arasından "Kutu F" seçildi; uygulama simgeleri ondan üretildi.
 - README Türkçe ve İngilizce yazıldı; açık ve koyu temaya uyan hareketli banner eklendi.
 - MIT lisansı eklendi.
+
+0.1.0 (hazırlanıyor)
+- Analiz çekirdeği yazıldı: dosyaları tarar, fonksiyonları, sınıfları ve türleri bulur, aralarındaki bağlantıları çıkarır.
+- Her bağlantı "kesin" ya da "olası" olarak işaretlenir; nedeni ve kanıt satırı saklanır.
+- .env, anahtar dosyaları ve .gitignore kapsamındakiler hiç okunmaz.
+- Dosya kaydedilince yalnızca değişen kısım yeniden hesaplanır ve etkilenen yerler derece derece bulunur.
+- Doğruluk test seti eklendi: 12 örnek proje, elle yazılmış 284 bağlantı. 283'ü bulundu, yanlış bağlantı çıkmadı. Bulunamayan tek bağlantı eval ile yapılan çağrıdır.

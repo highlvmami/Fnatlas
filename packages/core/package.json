@@ -1,0 +1,16 @@
+{
+  "name": "@fnatlas/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts",
+    "./model": "./src/model.ts"
+  },
+  "dependencies": {
+    "ignore": "^7.0.18",
+    "typescript": "^7.1.2",
+    "typescript6": "npm:typescript@^6.0.3"
+  }
+}
