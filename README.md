@@ -153,6 +153,8 @@ Paketlenmiş programla, i5-1235U ve 8 GB RAM'li bir dizüstünde:
 
 Kayıt süreleri 20 kaydın sonucudur. Sonuçlar bilgisayarın o anki yüküne bağlı: 0.1.0'da 2.000 dosyalık repo, bellek neredeyse doluyken yapılan iki ölçümde 16 ve 23 saniyede tarandı, 5-6 saniyede yeniden açıldı.
 
+0.3.0, belleği neredeyse dolu bir bilgisayarda 0.2.1 ile art arda ölçüldü. Kayıttan yanma ortancası üç repoda da biraz yükseldi (LumoraSocial'da 223'ten 270 ms'ye), açılış süreleri yakın çıktı. Yukarıdaki tablo boş bilgisayarda yapılan son ölçümdür; 0.3.0 için henüz yenilenmedi.
+
 Kare hızı ekranın 60 Hz sınırında kaldı. Kurulum dosyası 116 MB. Hedefler [PLAN.md, bölüm 7](PLAN.md#7-hız-hedefleri)'de.
 
 ## Kurulum

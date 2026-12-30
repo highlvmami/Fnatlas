@@ -153,6 +153,8 @@ With the packaged app, on a laptop with an i5-1235U and 8 GB of RAM:
 
 Save times come from 20 saves. Results depend on how busy the computer is: in two 0.1.0 runs with memory nearly full, the 2,000-file repo took 16 and 23 seconds to scan and 5-6 seconds to reopen.
 
+0.3.0 was measured back to back with 0.2.1 on a computer whose memory was nearly full. The median time from save to map rose slightly in all three repositories (223 to 270 ms in LumoraSocial), and start-up times were close. The table above is the latest run on an idle computer and has not been repeated for 0.3.0 yet.
+
 The frame rate stayed at the display's 60 Hz limit. The installer is 116 MB. Targets are in [PLAN.md, section 7](PLAN.md#7-hız-hedefleri) (Turkish).
 
 ## Installation

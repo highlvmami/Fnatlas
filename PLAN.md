@@ -267,6 +267,17 @@ Ayrıca açılıştan pencereye en çok 2,5 sn, kurulum dosyası en çok 150 MB.
 
 LumoraSocial'da son 0.2.1 paketi: ilk açılış 2,8 sn, yeniden açma 1,2 sn, ortanca 174 ms, %95 308 ms, 252 MB, 60 kare/sn. Yeniden açma hedefi (1 sn) bu ölçümde aşıldı.
 
+0.3.0, 0.2.1 ile art arda ölçüldü. Boş bellek 50-700 MB arasındaydı; iki sürüm de hedeflerin çoğunu aştı, bu yüzden sayılar yalnızca birbiriyle karşılaştırılabilir. Boş bir bilgisayarda yeniden ölçülmesi gerekiyor. Bellek kullanımı bu koşulda güvenilir ölçülemedi.
+
+| Belleği dolu bilgisayarda (0.2.1 → 0.3.0) | Küçük (LumoraSocial) | Orta (Zelvo)* | Büyük (2.000 dosya) |
+|---|---|---|---|
+| İlk açılış | 8,7 → 7,2 sn | 9,6-10,4 → 9,3 sn | 18,4 → 18,7 sn |
+| Yeniden açma | 2,4 → 2,5 sn | 2,2-2,3 → 2,3 sn | 4,8 → 5,6 sn |
+| Kayıttan yanmaya, ortanca | 223 → 270 ms | 264-340 → 409 ms | 503 → 521 ms |
+| Kayıttan yanmaya, %95 | 932 → 801 ms | 1.227-1.568 → 1.499 ms | 2.108 → 994 ms |
+
+\* 0.2.1 iki kez ölçüldü. Express projesinde kayıttaki hesap 66 ms'den 108 ms'ye çıktı; bunun bir bölümü yolların yeniden birleştirilmesi olabilir. Kare hızı 60'ta kaldı.
+
 ## 8. Yapılamayacak ya da sınırlı kalacaklar
 
 **Analiz**
