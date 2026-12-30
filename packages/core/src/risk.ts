@@ -1,7 +1,7 @@
 import { brokenCalls, brokenNames } from './contract.ts';
 import type { Engine } from './engine.ts';
 import { git, isCode, isShown } from './files.ts';
-import { callable, isTest, testedBy } from './health.ts';
+import { callable, isTest, testedBy } from './reach.ts';
 import { fileOf, type Broken, type FileResult, type Impact, type ImpactItem, type SymbolNode } from './model.ts';
 
 export interface Risk {

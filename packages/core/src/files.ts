@@ -2,13 +2,13 @@ import { execFile } from 'node:child_process';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import ignore from 'ignore';
+import { CODE, GENERATED, isCode } from './names.ts';
 
-/** Bağlantıları çözülen uzantılar. */
-const CODE = /\.(?:[cm]?[jt]s|[jt]sx)$/i;
+export { isCode };
+
 /** Haritada görünen ama (henüz) çözümlenmeyen metin dosyaları. */
 const SHOWN = /\.(?:html?|css|scss|less|json|jsonc|md|sql|svelte|vue|go|py|cs|ya?ml|toml|sh|ps1|xml|graphql|prisma)$/i;
 const LOCKS = /(?:^|\/)(?:package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|go\.sum)$/i;
-const GENERATED = /\.min\.(?:js|css|mjs)$|\.d\.[cm]?ts$|\.map$/i;
 /** Git olmasa da girilmeyen klasörler. */
 const SKIP_DIRS = new Set(['.git', '.hg', '.svn', 'node_modules', 'bower_components', '.next', '.nuxt', '.svelte-kit', '.turbo', '.cache', 'coverage', '__pycache__', '.venv', 'venv']);
 
@@ -26,7 +26,6 @@ export function isSecret(file: string): boolean {
   const base = file.split('/').pop() ?? file;
   return !SAFE_ENV.test(base) && SECRET.some((r) => r.test(base));
 }
-export const isCode = (f: string): boolean => CODE.test(f) && !GENERATED.test(f);
 export const isShown = (f: string): boolean =>
   !isSecret(f) && !LOCKS.test(f) && !GENERATED.test(f) && (CODE.test(f) || SHOWN.test(f)) && !f.split('/').some((p) => SKIP_DIRS.has(p));
 

@@ -7,7 +7,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./model": "./src/model.ts",
-    "./graph": "./src/graph.ts"
+    "./graph": "./src/graph.ts",
+    "./reach": "./src/reach.ts"
   },
   "dependencies": {
     "ignore": "^7.0.5",
