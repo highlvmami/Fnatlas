@@ -108,6 +108,14 @@ export function groupFiles(root: string, files: string[]): Group[] {
     if (m && (m[2] === 'tsconfig' || !configs.has(m[1] ?? ''))) configs.set(m[1] ?? '', f);
   }
   const shared: Paths = workspacePaths(root, files);
+  // Ayar dosyası üretilmiş klasörde kaldığı için okunamayan yaygın kısaltmalar.
+  const short = (key: string, target: string): void => { const list = (shared[key] ??= []); if (!list.includes(target)) list.push(target); };
+  for (const f of files) {
+    const kit = /^((?:.*\/)?)(?:svelte\.config\.[cm]?[jt]s|src\/routes\/(?:.*\/)?\+(?:page|layout)\.svelte)$/.exec(f);
+    if (kit) for (const x of ['', '/*']) short('$lib' + x, posix(path.join(root, kit[1]!, 'src/lib' + x)));
+    const vue = /^((?:.*\/)?)(vue|vite|nuxt)\.config\.[cm]?[jt]s$/.exec(f);
+    if (vue && files.some((x) => x.startsWith(vue[1]!) && x.endsWith('.vue'))) for (const k of vue[2] === 'nuxt' ? ['@/*', '~/*'] : ['@/*']) for (const to of ['src/*', '*']) short(k, posix(path.join(root, vue[1]!, to)));
+  }
   const roots = staticRoots(files);
   if (roots.length) shared['/*'] = roots.map((r) => posix(path.join(root, r, '*')));
   const byConfig = new Map<string, string[]>();

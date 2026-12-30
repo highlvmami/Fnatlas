@@ -8,7 +8,7 @@ import type { Graph } from './graph.ts';
 import { fileOf, type SymbolNode } from './model.ts';
 import { isCode, isTest, shortName } from './names.ts';
 
-const isSetup = (f: string): boolean => /(?:^|\/)\.[^/]+$|\.config\.[^/]+$|(?:^|\/)(?:gulpfile|gruntfile|service-?worker|sw)\.[^/]+$/i.test(f);
+const isSetup = (f: string): boolean => /(?:^|\/)\.[^/]+$|\.config\.[^/]+$|(?:^|\/)(?:gulpfile|gruntfile|service-?worker|sw)\.[^/]+$|(?:^|\/)(?:\+(?:page|layout|server|error)[^/]*|hooks(?:\.\w+)+|app\.vue|error\.vue)$|(?:^|\/)(?:pages|layouts|middleware|plugins)\/.*\.vue$/i.test(f);
 export interface Unused {
   id: string;
   /** file: hiçbir yerden içe aktarılmıyor, never: adı hiç geçmiyor, dead: yalnızca kullanılmayan koddan geçiyor. */

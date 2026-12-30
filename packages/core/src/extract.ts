@@ -48,7 +48,7 @@ const COMMON = new Set([
     'transaction first last connect disconnect commit rollback save restore fill stroke rect arc parse stringify pipe').split(' '),
 ]);
 
-export function outline(file: string, { root, text }: Ast, K: Kinds): Outline {
+export function outline(file: string, { root, text, markup }: Ast, K: Kinds): Outline {
   const starts = [0];
   for (let i = text.indexOf('\n'); i >= 0; i = text.indexOf('\n', i + 1)) starts.push(i + 1);
   const lineAt = (pos: number): number => {
@@ -506,7 +506,7 @@ export function outline(file: string, { root, text }: Ast, K: Kinds): Outline {
     .replace(/(?:\bexport )?(?:\bdeclare )?\b(?:const|let|var)[ ,]*(?:;|(?=\b(?:export|const|let|var|import)\b|$))/g, '')
     .replace(/;{2,}/g, ';')
     .replace(/^;|;$/g, '');
-  const bodyHash = createHash('sha1').update(rest).digest('base64url').slice(0, 16);
+  const bodyHash = createHash('sha1').update(rest + (markup ? '\u0002' + markup : '')).digest('base64url').slice(0, 16);
   return { file, lines: starts.length, symbols, bodyHash, byRange, candidates, props: [...reach.values()], imports, globs, lineAt };
 }
 
@@ -630,6 +630,11 @@ export function link(o: Outline, ctx: LinkContext): FileResult {
     const r = answers[i];
     const line = o.lineAt(c.node.getStart());
     if (!r) {
+      // Vue şablonunda geçen ad, bileşenin kendi `methods` ya da `computed` üyesi olabilir.
+      if (c.from === file && /\.vue$/i.test(file) && c.node.parent.kind !== K.PropertyAccessExpression && (c.use === 'call' || c.use === 'ref')) {
+        const own = ctx.named(String(c.node.text)).filter((s) => ctx.symbol(s)!.file === file && /^default\.(?:methods|computed|setup)\./.test(ctx.symbol(s)!.name));
+        if (own.length === 1) return void (add(file, own[0]!, c.use, false, 'name', line), note(c.node, own[0]!, false));
+      }
       if (c.use !== 'call') return;
       unresolved++;
       const name = String(c.node.text);
@@ -757,7 +762,7 @@ export function relative(file: string, spec: string, has: (f: string) => boolean
   if (!spec.startsWith('.')) return null;
   const base = path.posix.join(path.posix.dirname(file), spec);
   const stem = base.replace(/\.[cm]?js$/, '');
-  for (const s of ['', '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '/index.ts', '/index.tsx', '/index.js']) {
+  for (const s of ['', '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.vue', '/index.ts', '/index.tsx', '/index.js']) {
     if (has(base + s) && base + s !== file) return base + s;
     if (s.startsWith('.t') && has(stem + s)) return stem + s;
   }

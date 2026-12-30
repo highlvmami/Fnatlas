@@ -67,3 +67,9 @@ Hazırlık (30.12.2026)
 - Doğruluk: 13 örnek projede 362 bağlantının 361'i, yol takibi örneğinde 54 satırın 54'ü bulundu. Yanlış çıkmadı.
 - Kurulum dosyası hazır (116 MB). 0.2.1'den kendini güncelleme, yeniden açılma ve kaldırma denendi.
 - Hız: açılış 0.2.1'e yakın, kayıttan sonra haritanın yanması biraz yavaşladı (LumoraSocial'da ortanca 223 ms'den 270 ms'ye). Ölçüm sırasında bilgisayarın belleği doluydu; boş bilgisayarda yeniden ölçülecek.
+
+0.4.0 (hazırlanıyor)
+- Svelte ve Vue dosyaları artık haritada çözümleniyor. Betikteki kodun yanında şablondaki kullanımlar da (düğmeye bağlanan fonksiyon, döngü, koşul, kullanılan bileşen) bağlantı olarak görünüyor.
+- SvelteKit'in "$lib" ve Vue projelerinin "@" kısaltması ayar dosyası olmadan da tanınıyor.
+- Vue'nun eski yazım biçiminde şablondan çağrılan yöntemler ad eşleşmesiyle bulunuyor ve "olası" gösteriliyor.
+- Test setine iki örnek proje eklendi: elle yazılmış 54 bağlantının 54'ü bulundu, yanlış bağlantı çıkmadı.

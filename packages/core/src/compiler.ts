@@ -30,6 +30,8 @@ export interface Resolved {
 export interface Ast {
   root: AstNode;
   text: string;
+  /** Svelte ve Vue: kodun dışında kalan şablon ve stil. */
+  markup?: string;
 }
 export interface Compiler {
   readonly version: string;

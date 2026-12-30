@@ -1,11 +1,20 @@
 import ts from 'typescript6';
 import { aliasTarget, type AstNode, type Compiler, type Decl, type Kinds, type Resolved } from './compiler.ts';
 import type { Group } from './config.ts';
+import { convert, isSfc, SFC_GLOBALS } from './sfc.ts';
 
 /** Yedek: TypeScript 6. Aynı doğruluk testleri bununla da çalışır. */
 export function createCompiler6(root: string, groups: Group[]): Compiler {
   const base = root.replace(/\\/g, '/').replace(/\/$/, '');
-  const abs = (f: string): string => `${base}/${f}`;
+  const abs = (f: string): string => `${base}/${f}${isSfc(f) ? '.ts' : ''}`;
+  const extra = `${base}/__fnatlas_sfc.d.ts`;
+  const sfcOf = (f: string): string | undefined => { const r = /\.(?:svelte|vue)\.ts$/i.test(f) ? real.get(f.toLowerCase()) : undefined; return r && isSfc(r) ? r : undefined; };
+  const exists = (f: string): boolean => f === extra || !!sfcOf(f) || ts.sys.fileExists(f);
+  const read = (f: string): string | undefined => {
+    if (f === extra) return SFC_GLOBALS;
+    const r = sfcOf(f), text = ts.sys.readFile(r ? `${base}/${r}` : f);
+    return r && text !== undefined ? convert(r, text).code : text;
+  };
   const versions = new Map<string, number>();
   const registry = ts.createDocumentRegistry();
   let current = groups;
@@ -14,16 +23,16 @@ export function createCompiler6(root: string, groups: Group[]): Compiler {
   const service = (i: number): ts.LanguageService =>
     ts.createLanguageService(
       {
-        getScriptFileNames: () => current[i]!.files.map(abs),
+        getScriptFileNames: () => [...current[i]!.files.map(abs), ...(current[i]!.files.some(isSfc) ? [extra] : [])],
         getScriptVersion: (f) => String(versions.get(f.toLowerCase()) ?? 0),
         getScriptSnapshot: (f) => {
-          const t = ts.sys.readFile(f);
+          const t = read(f);
           return t === undefined ? undefined : ts.ScriptSnapshot.fromString(t);
         },
         getCurrentDirectory: () => base,
         getCompilationSettings: () => current[i]!.options as ts.CompilerOptions,
         getDefaultLibFileName: (o) => ts.getDefaultLibFilePath(o),
-        fileExists: ts.sys.fileExists, readFile: ts.sys.readFile, readDirectory: ts.sys.readDirectory,
+        fileExists: exists, readFile: read, readDirectory: ts.sys.readDirectory,
         directoryExists: ts.sys.directoryExists, getDirectories: ts.sys.getDirectories,
       },
       registry,
@@ -79,7 +88,7 @@ export function createCompiler6(root: string, groups: Group[]): Compiler {
     ast(file) {
       const i = owner.get(file);
       const sf = i === undefined ? undefined : program(i).getSourceFile(abs(file));
-      return sf ? { root: sf as unknown as AstNode, text: sf.text } : null;
+      return sf ? { root: sf as unknown as AstNode, text: sf.text, ...(isSfc(file) ? { markup: convert(file, ts.sys.readFile(`${base}/${file}`) ?? '').markup } : {}) } : null;
     },
     resolve(file, nodes) {
       const i = owner.get(file);
