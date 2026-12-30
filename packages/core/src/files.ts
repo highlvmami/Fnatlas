@@ -7,10 +7,10 @@ import { CODE, GENERATED, isCode } from './names.ts';
 export { isCode };
 
 /** Haritada görünen ama (henüz) çözümlenmeyen metin dosyaları. */
-const SHOWN = /\.(?:html?|css|scss|less|json|jsonc|md|sql|go|py|cs|ya?ml|toml|sh|ps1|xml|graphql|prisma)$/i;
+const SHOWN = /\.(?:html?|css|scss|less|json|jsonc|md|sql|mod|csproj|xaml|razor|ya?ml|toml|sh|ps1|xml|graphql|prisma)$/i;
 const LOCKS = /(?:^|\/)(?:package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|go\.sum)$/i;
 /** Git olmasa da girilmeyen klasörler. */
-const SKIP_DIRS = new Set(['.git', '.hg', '.svn', 'node_modules', 'bower_components', '.next', '.nuxt', '.svelte-kit', '.turbo', '.cache', 'coverage', '__pycache__', '.venv', 'venv']);
+const SKIP_DIRS = new Set(['.git', '.hg', '.svn', 'node_modules', 'bower_components', '.next', '.nuxt', '.svelte-kit', '.turbo', '.cache', 'coverage', '__pycache__', '.venv', 'venv', 'site-packages', '.tox', '.mypy_cache', '.pytest_cache', '.vs']);
 
 const SECRET = [
   /^\.env(?:\..*)?$/i, /\.env$/i, /^\.envrc$/i, /^\.dev\.vars/i,

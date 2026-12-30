@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { langOf } from './tree/ir.ts';
 import { isCode } from './files.ts';
 
 /** Birlikte derlenecek dosyalar ve ayarları. */
@@ -120,7 +121,7 @@ export function groupFiles(root: string, files: string[]): Group[] {
   if (roots.length) shared['/*'] = roots.map((r) => posix(path.join(root, r, '*')));
   const byConfig = new Map<string, string[]>();
   for (const f of files) {
-    if (!isCode(f)) continue;
+    if (!isCode(f) || langOf(f)) continue;
     let dir = path.posix.dirname(f);
     for (;;) {
       const key = configs.get(dir === '.' ? '' : dir);

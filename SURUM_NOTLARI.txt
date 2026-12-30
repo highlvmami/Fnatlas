@@ -73,3 +73,6 @@ Hazırlık (30.12.2026)
 - SvelteKit'in "$lib" ve Vue projelerinin "@" kısaltması ayar dosyası olmadan da tanınıyor.
 - Vue'nun eski yazım biçiminde şablondan çağrılan yöntemler ad eşleşmesiyle bulunuyor ve "olası" gösteriliyor.
 - Test setine iki örnek proje eklendi: elle yazılmış 54 bağlantının 54'ü bulundu, yanlış bağlantı çıkmadı.
+- Python, Go ve C# dosyaları da çözümleniyor: fonksiyonlar, sınıflar, türler ve aralarındaki bağlantılar haritada görünüyor. Bilgisayarda Python, Go ya da .NET kurulu olması gerekmiyor.
+- Go'da bir türün hangi arayüzü karşıladığı, C#'ta birkaç dosyaya bölünmüş sınıflar ve aynı adlı yöntemler, Python'da yeniden dışa verilen adlar tanınıyor.
+- Üç dil için elle yazılmış örnek projeler eklendi: Python 64, Go 59, C# 74 bağlantı. Hepsi bulundu, yanlış bağlantı çıkmadı.

@@ -11,6 +11,7 @@ import { linkHtml } from './html.ts';
 import { fileOf, nameOf, type FileResult, type Impact } from './model.ts';
 import { shortName } from './names.ts';
 import type { Stamp, Store } from './store.ts';
+import { langOf, Trees, unitOf } from './tree/index.ts';
 
 export interface Progress {
   stage: 'list' | 'outline' | 'link' | 'save';
@@ -26,7 +27,7 @@ export interface EngineOptions extends ScanOptions {
 }
 
 const isHtml = (f: string): boolean => /\.html?$/i.test(f);
-const isConfig = (f: string): boolean => /(?:^|\/)(?:[tj]sconfig[^/]*|package)\.json$/.test(f);
+const isConfig = (f: string): boolean => /(?:^|\/)(?:[tj]sconfig[^/]*|package)\.json$|(?:^|\/)go\.mod$/.test(f);
 /** Bundan büyük dosyalar çözümlenmez; çoğu üretilmiş koddur. */
 const MAX_BYTES = 2 * 1024 * 1024;
 
@@ -38,6 +39,7 @@ export class Engine {
   private readonly outlines = new Map<string, Outline>();
   private compiler: Compiler | null = null;
   private keep: Store | null;
+  private readonly trees = new Trees((f) => this.source(f));
   private roots: string[] = [];
   /** Tanımı değişen dosyaların, sonradan yeniden bakılacak dolaylı kullanıcıları. */
   private pending = new Set<string>();
@@ -71,6 +73,7 @@ export class Engine {
     this.files = files;
     this.known = new Set(files);
     this.roots = staticRoots(files);
+    this.trees.setFiles(files, this.codeFiles());
   }
   private codeFiles(): string[] {
     return this.files.filter((f) => isCode(f) && (this.stamps.get(f)?.size ?? 0) <= MAX_BYTES);
@@ -80,8 +83,10 @@ export class Engine {
   private async scan(): Promise<void> {
     const report = this.opt.onProgress ?? (() => {});
     report({ stage: 'list', done: 0, total: 0 });
-    this.setFiles(await listFiles(this.root, this.opt));
-    for (const f of this.files) this.stamps.set(f, this.stamp(f) ?? { mtime: 0, size: 0 });
+    const files = await listFiles(this.root, this.opt);
+    for (const f of files) this.stamps.set(f, this.stamp(f) ?? { mtime: 0, size: 0 });
+    await this.trees.open(files);
+    this.setFiles(files);
 
     const cached = this.opt.store?.load() ?? new Map<string, { result: FileResult; stamp: Stamp }>();
     const stale = this.files.filter((f) => {
@@ -101,13 +106,13 @@ export class Engine {
     this.start();
     const code = this.codeFiles();
     code.forEach((f, i) => {
-      this.outlineOf(f);
+      if (langOf(f)) this.introduce(f);
+      else this.outlineOf(f);
       if (i % 25 === 0) report({ stage: 'outline', done: i, total: code.length });
     });
     code.forEach((f, i) => {
       const o = this.outlines.get(f);
-      if (o) this.graph.set(link(o, this.context()));
-      else this.graph.set(this.plain(f));
+      this.graph.set(o ? link(o, this.context()) : ((langOf(f) && this.trees.link(f)) || this.plain(f)));
       this.release(o);
       if (i % 25 === 0) report({ stage: 'link', done: i, total: code.length });
     });
@@ -119,14 +124,15 @@ export class Engine {
 
   /** Derleyiciyi hazırlar; önbellekten açıldıysa ilk kayıtta beklememek için arka planda çağrılır. */
   start(): void {
-    this.compiler ??= this.opt.createCompiler(this.root, this.groups());
+    if (!this.compiler && this.files.some((f) => isCode(f) && !langOf(f))) this.compiler = this.opt.createCompiler(this.root, this.groups());
   }
 
   /** İlk kayıttaki etkinin hızlı bulunması için derleyiciyi önden çalıştırır. */
   warm(): void {
+    this.trees.prepare();
     if (this.compiler) return;
     this.start();
-    const f = this.codeFiles()[0];
+    const f = this.codeFiles().find((x) => !langOf(x));
     if (f) this.compiler!.ast(f);
   }
 
@@ -150,10 +156,15 @@ export class Engine {
     for (let i = text.indexOf('\n'); i >= 0; i = text.indexOf('\n', i + 1)) lines++;
     return { file: { path: f, lines, analyzed: false, unresolved: 0 }, symbols: [], edges: [], bodyHash: '', props: [] };
   }
+  /** Python, Go ve C#: dosyayı okuyup sembollerini tanıtır. */
+  private introduce(f: string): void {
+    const u = this.trees.outline(f);
+    if (u) this.graph.declare({ path: f, lines: u.lines, analyzed: true, unresolved: 0 }, u.symbols, []);
+  }
   private outlineOf = (f: string): Outline | null => {
     const have = this.outlines.get(f);
     if (have) return have;
-    const ast = this.known.has(f) && isCode(f) ? this.compiler!.ast(f) : null;
+    const ast = this.known.has(f) && isCode(f) && !langOf(f) ? this.compiler!.ast(f) : null;
     if (!ast) return null;
     const o = outline(f, ast, this.compiler!.K);
     this.outlines.set(f, o);
@@ -172,7 +183,10 @@ export class Engine {
   });
 
   private analyze(files: string[]): void {
-    const fresh = files.filter((f) => isCode(f) && this.known.has(f));
+    const other = files.filter((f) => langOf(f) && isCode(f) && this.known.has(f));
+    for (const f of other) this.introduce(f);
+    for (const f of other) this.graph.set(this.trees.link(f) ?? this.plain(f));
+    const fresh = files.filter((f) => isCode(f) && !langOf(f) && this.known.has(f));
     for (const f of fresh) this.outlines.delete(f);
     const outlines = fresh.map((f) => {
       const ast = this.compiler!.ast(f);
@@ -183,7 +197,7 @@ export class Engine {
       }
       return o;
     });
-    const ctx = this.context();
+    const ctx = fresh.length ? this.context() : null!;
     fresh.forEach((f, i) => {
       const o = outlines[i];
       this.graph.set(o ? link(o, ctx) : this.plain(f));
@@ -193,8 +207,9 @@ export class Engine {
   }
 
   private relink(files: string[], started = false): void {
-    if (!this.compiler) this.start();
-    else if (!started) this.compiler.update({ changed: files, created: [], deleted: [] }, this.groups());
+    const had = !!this.compiler;
+    if (!had) this.start();
+    if (had && !started) this.compiler!.update({ changed: files, created: [], deleted: [] }, this.groups());
     this.analyze(files);
     this.opt.store?.save(files.filter((f) => this.known.has(f)).map((f) => ({ result: this.graph.results.get(f)!, stamp: this.stamps.get(f)! })), []);
   }
@@ -233,7 +248,8 @@ export class Engine {
 
     for (const f of created) this.stamps.set(f, this.stamp(f) ?? { mtime: 0, size: 0 });
     if (created.length || deleted.length) this.setFiles([...this.files.filter((f) => !deleted.includes(f)), ...created].sort());
-    this.compiler!.update({ changed, created, deleted }, this.groups());
+    if (this.compiler) this.compiler.update({ changed, created, deleted }, this.groups());
+    else this.start();
     const importers = this.graph.importers([...changed, ...deleted], true);
     for (const f of deleted) {
       this.graph.delete(f);
@@ -263,8 +279,10 @@ export class Engine {
     }
     const lostSymbols = [...before.values()].flatMap((x) => x.symbols).filter((x) => !this.graph.symbols.has(x.id));
     const shape = diff.some((d) => d.change !== 'changed') || changed.some((f) => String(before.get(f)?.props) !== String(this.graph.results.get(f)?.props));
+    // Bir dildeki değişiklik öbür dillerin adreslerini etkilemez.
+    const families = new Set([...changed, ...created, ...deleted].flatMap((f) => (isCode(f) ? [langOf(f)] : /go\.mod$/.test(f) ? ['go' as const] : isConfig(f) ? [null] : [])));
     const configs = [...changed, ...created, ...deleted].some(isConfig);
-    this.pending = new Set([...this.pending, ...importers, ...(shape || configs ? this.codeFiles() : [])]);
+    this.pending = new Set([...this.pending, ...importers, ...(shape || configs ? this.codeFiles().filter((f) => families.has(langOf(f))) : [])]);
     for (const f of [...changed, ...created, ...deleted]) this.pending.delete(f);
     // Adı eklenen ya da silinen bir şeyi içinde geçiren kullanıcılar hemen, gerisi arka planda yenilenir.
     const names = [...new Set(diff.flatMap((d) => (d.change === 'changed' || !d.id.includes('#') ? [] : [shortName(nameOf(d.id).replace(/~\d+$/, ''))])))];
@@ -330,11 +348,14 @@ export class Engine {
     let compiler: Compiler | null = null;
     try {
       for (const [f, t] of texts) {
+        if (langOf(f)) { const u = unitOf(f, t); if (u) out.set(f, { symbols: u.symbols, bodyHash: u.bodyHash }); continue; }
         mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
         writeFileSync(path.join(dir, f), t);
       }
-      compiler = this.opt.createCompiler(dir, groupFiles(dir, [...texts.keys()]));
-      for (const f of texts.keys()) {
+      const ts = [...texts.keys()].filter((f) => !langOf(f));
+      if (ts.length) compiler = this.opt.createCompiler(dir, groupFiles(dir, ts));
+      for (const f of ts) {
+        if (!compiler) break;
         const ast = compiler.ast(f);
         if (!ast) continue;
         const o = outline(f, ast, compiler.K);
