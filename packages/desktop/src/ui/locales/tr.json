@@ -248,5 +248,6 @@
   "key.alt": "Alt sol, Alt sağ",
   "key.tabs": "Ctrl 1, 2, 3",
   "key.zoom": "Artı, eksi",
-  "percent": "%{n}"
+  "percent": "%{n}",
+  "tests.all": "Bütün testleri çalıştır ({n})"
 }

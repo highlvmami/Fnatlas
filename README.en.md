@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version: 0.1.0 candidate" src="https://img.shields.io/badge/version-0.1.0%20candidate-F08700" />
+  <img alt="Version: 0.2.0 candidate" src="https://img.shields.io/badge/version-0.2.0%20candidate-F08700" />
   <img alt="Platform: Windows" src="https://img.shields.io/badge/platform-Windows%20x64-1C2129" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178C6" />
   <img alt="Code stays on your machine" src="https://img.shields.io/badge/code-stays%20on%20your%20machine-2E7D5B" />
@@ -18,7 +18,7 @@
 Fnatlas turns a code repository into a live map you can explore. Save a file, and the function you changed lights up along with everything that uses it.
 
 > [!NOTE]
-> Stage 1 is finished, but 0.1.0 has not been released yet. Until then you can [build it from source](#installation). Anything not built yet is marked **planned** below. The interface is in Turkish for now; English is planned for 0.2.
+> The first two stages are finished, but no version has been released yet. Until then you can [build it from source](#installation). Anything not built yet is marked **planned** below. The interface is available in English and Turkish; the screenshots show Turkish.
 
 ![The impact of a change lighting up on the map](docs/ekran-etki.png)
 
@@ -32,10 +32,18 @@ Fnatlas turns a code repository into a live map you can explore. Save a file, an
 - **What would this affect?** See the impact before you touch the code.
 - **Why connected?** Every connection shows its evidence line and the reason behind it.
 - **Path between two places:** Draws the shortest chain of connections from one function to another.
-- **Search and code preview:** Find with `Ctrl K`, fly there on the map, open the line in VS Code.
+- **Commit risk:** Before you commit, one list shows what changed, what it affects, what has no test and which calls broke.
+- **Affected tests:** Finds only the tests your change touches and runs them when you press the button.
+- **Health:** Code that looks unused, import cycles, the most complex functions, and places no test reaches. These are suggestions; nothing is deleted.
+- **Colour layers:** Paint the map by change frequency, complexity or test status.
+- **Search and code preview:** Find with `Ctrl K`, fly there on the map, open the line in your editor.
+- **Terminal and VS Code:** The same information in the `fnatlas` command and above your functions.
+- **Keyboard, theme, language:** Explore the map without a mouse. Light and dark themes, English and Turkish.
 - **Languages:** TypeScript and JavaScript.
 
 ![A selected function, its users and the "Why connected?" explanation](docs/ekran-secim.png)
+
+![Commit risk: broken calls, places without tests and affected tests](docs/ekran-risk.png)
 
 ### What's next
 
@@ -62,7 +70,7 @@ No code analysis finds every connection. Fnatlas separates what it is sure of fr
 | **Possible** | dashed line | There are several candidates, or the name is built at run time |
 | **Unresolved** | a count per file | No target was found, and that is not hidden |
 
-### Measured accuracy (0.1.0)
+### Measured accuracy (0.2.0)
 
 284 connections, written down by hand from reading the code of 12 small sample projects:
 
@@ -87,7 +95,8 @@ The samples are small on purpose, and results on real code can be lower. A real 
 | Stage | Version | What's coming | Status |
 |---|---|---|---|
 | 1. Foundation | 0.1 | Map, search, code preview, live impact, impact history, path between two places, "why connected?", TypeScript/JavaScript | done, awaiting release |
-| 2. Daily use | 0.2 | Pre-commit risk summary, affected tests, broken call warnings, unused code, stack trace to map, mini window, VS Code extension, terminal command | planned |
+| 2. Daily use | 0.2 | Pre-commit risk summary, affected tests, broken call warnings, unused code, VS Code extension, terminal command, English interface | ready, awaiting release |
+| Stage 2, continued | 0.2.1 | Stack trace to map, mini window, focus view, checklist, link corrections | planned |
 | 3. Path tracing | 0.3 | Button-to-table paths, API list, column impact, unprotected endpoints, queries in loops | planned |
 | 4. Languages | 0.4 | Go, Svelte and Vue, Python, C# | planned |
 | 5. History and health | 0.5 | Timeline, files that change together, duplicate code, architecture rules, health score | planned |
@@ -98,7 +107,7 @@ Every item and how it will be built is in [PLAN.md](PLAN.md) (Turkish).
 
 ## Architecture
 
-The desktop app, the terminal command and the VS Code extension share one core. The desktop app is ready; the other two are planned.
+The desktop app, the terminal command and the VS Code extension share one core. The VS Code extension runs the installed app's analyzer in the background.
 
 ```mermaid
 flowchart TB
@@ -130,7 +139,7 @@ The frame rate stayed at the display's 60 Hz limit. The installer is 116 MB. Tar
 
 ## Installation
 
-Once 0.1.0 is released, the installer will be on the [Releases](https://github.com/highlvmami/Fnatlas/releases) page. It is unsigned, so Windows may show a warning the first time you open it. The app finds and downloads new versions when it starts.
+Once a version is released, the installer will be on the [Releases](https://github.com/highlvmami/Fnatlas/releases) page. It is unsigned, so Windows may show a warning the first time you open it. The app finds and downloads new versions when it starts.
 
 Building from source needs Node.js 24:
 
@@ -149,11 +158,31 @@ The installer is written to the `release` folder.
 | `node packages/core/scripts/accuracy.ts` | Accuracy report |
 | `node packages/desktop/test/measure.mjs <folder>` | Speed and memory on a repository |
 
-The `fnatlas` terminal command is **planned** (0.2).
+### Terminal command
+
+Choose Settings > Terminal command > Install, then open a new terminal:
+
+| Command | What it does |
+|---|---|
+| `fnatlas risk` | Risk summary of everything since the last commit |
+| `fnatlas risk --base main --fail-on high` | Compares the branch with `main`; exits with code 1 when the risk is high |
+| `fnatlas impact <place>` | What would a change here affect? |
+| `fnatlas path <place> <place>` | Shortest path between two places |
+| `fnatlas tests --run` | Runs only the affected tests |
+| `fnatlas unused`, `fnatlas cycles` | Code that looks unused, import cycles |
+| `fnatlas open` | Opens this folder's map |
+
+`<place>` can be a name, a file, `file#name` or `file:line`. `--json` prints output for scripts.
+
+### VS Code extension
+
+Choose Settings > VS Code extension > Install. A line such as "affects 3 places" appears above each function. Click it for the list, or pick **Show on map** to open the app at that function.
 
 ## Known limits
 
 - Dynamic connections, such as names built at run time or `eval`, can be missed.
+- "Reached by a test" means there is a chain of connections from a test. It is not measured coverage.
+- Tests can be run with Vitest, Jest and `node --test`.
 - Path tracing (planned) will start with Express and plain HTML/JS only, with no ORM support in the first version.
 - Accuracy will be lower for untyped JavaScript and Python than for TypeScript.
 - Windows x64 only.

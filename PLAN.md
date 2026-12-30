@@ -2,7 +2,7 @@
 
 > See what your change touches.
 
-**Durum:** onaylandı, 1. aşama sürüyor (30.12.2026).
+**Durum:** onaylandı. 0.1.0 ve 0.2.0 hazır, yayın onayı bekliyor; sırada 0.2.1 var (30.12.2026).
 
 Fnatlas bir kod reposunu gezilebilir, canlı bir 2B haritaya çeviren ücretsiz bir Windows programıdır. Bir dosya kaydedildiğinde değişikliğin dokunduğu yerler haritada yanar; bir düğmeden veritabanı tablosuna kadar giden yol izlenebilir.
 
@@ -35,21 +35,21 @@ Her aşama çalışan, test edilmiş ve kurulabilir bir sürümle biter. GitHub'
 | A1 | Klasör → dosya → fonksiyon haritası | 1 | İç içe kutular; ayrıntı yakınlaştıkça açılır | hazır (0.1.0) |
 | A2 | Kod önizleme, VS Code'da satırı açma | 1 | Yan panel, salt okunur; `vscode://file/...:satır` | hazır (0.1.0) |
 | A3 | Arama ve haritada oraya uçma | 1 | Adlar arayüz belleğinde taranır, bulanık eşleşme | hazır (0.1.0) |
-| A4 | Renk katmanları | 2 | Değişim sıklığı git'ten, karmaşıklık koddan, test durumu bağlantılardan | planlanan |
+| A4 | Renk katmanları | 2 | Değişim sıklığı git'ten, karmaşıklık koddan, test durumu bağlantılardan | hazır (0.2.0) |
 | A5 | Elle yerleştirme | 6 | Kutunun üst kutuya göre konumu saklanır | planlanan |
 | A6 | Not ve etiket | 6 | Yerel veritabanında; istenirse dosyaya aktarma | planlanan |
 | B1 | Kim kullanıyor, kimi kullanıyor | 1 | Bağlantı grafiğinde iki yönlü sorgu | hazır (0.1.0) |
 | B2 | Kaydedince canlı yanma | 1 | Bkz. bölüm 4 | hazır (0.1.0) |
-| B3 | Commit öncesi risk özeti | 2 | `git diff` ile değişen fonksiyonlar, etkilenenler, testi olmayanlar | planlanan |
-| B4 | Yalnızca etkilenen testler | 2 | Düğmeyle başlar; önce `node --test`, Vitest, Jest | planlanan |
+| B3 | Commit öncesi risk özeti | 2 | `git diff` ile değişen fonksiyonlar, etkilenenler, testi olmayanlar | hazır (0.2.0) |
+| B4 | Yalnızca etkilenen testler | 2 | Düğmeyle başlar; önce `node --test`, Vitest, Jest | hazır (0.2.0) |
 | B5 | "Silsem ne olur?" | 6 | Grafiğin bellekteki kopyasında deneme; dosyaya dokunmaz | planlanan |
 | B6 | İki branch'i karşılaştırma | 6 | Dosyalar git nesnelerinden okunur, branch değiştirilmez | planlanan |
 | C1 | Düğme → API → servis → tablo | 3 | Bkz. bölüm 5 | planlanan |
 | C2 | API adresleri ve kullanıldıkları yerler | 3 | Express rotaları ile `fetch` ve sarmalayıcı çağrıları eşlenir | planlanan |
 | C3 | Tabloyu okuyan ve yazan kod | 3 | Koddaki SQL metni ayrıştırılır; veritabanına bağlanılmaz | planlanan |
 | C4 | Çalışma anı kaydı | 6 | Kullanıcı başlatır; yalnızca fonksiyon kimliği, sıra ve süre | planlanan |
-| D1 | Kullanılmayan kod ve dosyalar | 2 | Giriş noktalarından ulaşılamayanlar; yalnızca öneri | planlanan |
-| D2 | Döngüsel bağımlılıklar | 2 | Güçlü bağlı bileşenler (Tarjan) | planlanan |
+| D1 | Kullanılmayan kod ve dosyalar | 2 | Giriş noktalarından ulaşılamayanlar; yalnızca öneri | hazır (0.2.0) |
+| D2 | Döngüsel bağımlılıklar | 2 | Güçlü bağlı bileşenler (Tarjan) | hazır (0.2.0) |
 | D3 | Kopyalanmış kod | 5 | Sözcük dizisi parmak izleri (winnowing) | planlanan |
 | D4 | Mimari kurallar | 5 | Kural dosyası; ihlal haritada ve terminalde | planlanan |
 | D5 | Sağlık puanı | 5 | Açık formül; her puanın yanında kırılımı | planlanan |
@@ -61,15 +61,15 @@ Her aşama çalışan, test edilmiş ve kurulabilir bir sürümle biter. GitHub'
 | F3 | Python | 4 | Programla gelen Pyright | planlanan |
 | F4 | C# | 4 | Roslyn; proje dosyası çalıştırılmadan | planlanan |
 | F5 | Svelte ve Vue | 4 | Dillerin kendi derleyicileriyle TypeScript'e eşleme | planlanan |
-| G1 | VS Code eklentisi | 2 | Fonksiyon üstünde etki sayısı; "haritada göster" | planlanan |
-| G2 | `fnatlas` terminal komutu | 2 | Aynı çekirdek; programla birlikte kurulur | planlanan |
+| G1 | VS Code eklentisi | 2 | Fonksiyon üstünde etki sayısı; "haritada göster" | hazır (0.2.0) |
+| G2 | `fnatlas` terminal komutu | 2 | Aynı çekirdek; programla birlikte kurulur | hazır (0.2.0) |
 | G3 | PR'a etki özeti | 6 | GitHub Action; yalnızca elle eklenen repoda | planlanan |
 | G4 | Görsel ya da tek HTML paylaşımı | 6 | PNG/SVG/HTML; kaynak kod sorusu varsayılan "hayır" | planlanan |
 | G5 | Çoklu repo | 6 | Repo en üst kutu olur; paket adları ve API adresleriyle bağlanır | planlanan |
 | H1 | Sürüm kontrolü ve güncelleme | 1 | electron-updater ve GitHub Releases; erişilemiyorsa uyarı | hazır (0.1.0) |
-| H2 | Tema ve ayrıntılı ayarlar | 2 | Ayarlarda arama; iskelet ve açık/koyu tema 1. aşamada | iskelet hazır |
-| H3 | Türkçe ve İngilizce arayüz | 2 | Metinler 1. aşamadan itibaren çeviri dosyasında tutulur | planlanan |
-| H4 | Klavyeyle gezinme | 2 | Kutular arası oklar, içeri/dışarı, komut paleti | planlanan |
+| H2 | Tema ve ayrıntılı ayarlar | 2 | Ayarlarda arama; iskelet ve açık/koyu tema 1. aşamada | hazır (0.2.0) |
+| H3 | Türkçe ve İngilizce arayüz | 2 | Metinler 1. aşamadan itibaren çeviri dosyasında tutulur | hazır (0.2.0) |
+| H4 | Klavyeyle gezinme | 2 | Kutular arası oklar, içeri/dışarı, komut paleti | hazır (0.2.0) |
 
 Toplam 38 madde: 7 + 10 + 3 + 4 + 6 + 8.
 
@@ -78,7 +78,7 @@ Toplam 38 madde: 7 + 10 + 3 + 4 + 6 + 8.
 | ID | Özellik | Aşama | Nasıl yapılacak | Durum |
 |---|---|---|---|---|
 | EK1 | Etki geçmişi | 1 | Her kaydın etki sonucu yerelde saklanır; seçilince haritada yeniden yanar | hazır (0.1.0) |
-| EK2 | Kırılan sözleşme uyarısı | 2 ve 3 | Eski ve yeni imza (3. aşamada API adresi ve yöntemi) karşılaştırılır; eski hâliyle çağıranlar ayrı renk ve simgeyle gösterilir | planlanan |
+| EK2 | Kırılan sözleşme uyarısı | 2 ve 3 | Eski ve yeni imza (3. aşamada API adresi ve yöntemi) karşılaştırılır; eski hâliyle çağıranlar ayrı renk ve simgeyle gösterilir | fonksiyonlar hazır (0.2.0), API'ler planlanan |
 | EK3 | Korumasız adres kontrolü | 3 | Giriş kontrolü ara katmanından geçmeden tabloya yazan rotalar; sonuç her zaman "olası" | planlanan |
 | EK4 | Rehberli tur | 6 | Haritada sıralı duraklar ve notlar; G4'ün HTML çıktısına da girer | planlanan |
 | EK5 | Ortam değişkeni haritası | 3 | `process.env.X` gibi kullanımlar koddan okunur; yalnızca adlar, `.env` açılmaz | planlanan |
@@ -227,6 +227,8 @@ fixtures/          elle doğrulanmış doğruluk projeleri
 
 **0.1.0 sonucu:** 12 projedeki 284 bağlantının 283'ü bulundu (%99,6). Kesin 271/271, olası 12/12 doğru. Kaçan tek bağlantı `eval` çağrısı. Bir bağlantı (`users.ts#describe -> shared/index.ts#Names`) ilk ölçümden sonra listeye eklendi; ilk yazımda unutulmuştu.
 
+**0.2.0 sonucu:** Aynı test seti, aynı sonuç: 283/284. Kırılan çağrı uyarısı LumoraSocial, Zelvo ve PackWhisper'ın son 1, 5, 15 ve 40 commit'inde denendi, yanlış alarm çıkmadı. Kullanılmayan kod önerisi LumoraSocial'da 2, Zelvo'da 5 yer verdi; adı geçen fonksiyonlar gerçekten kullanılmıyor, dosyalar elle çalıştırılan betikler.
+
 LumoraSocial örneğinde rastgele 55 kesin bağlantının hepsi, 45 olası bağlantının 41'i doğru. Yanlış dördü aynı yerden: `getProvider` bir nesneyi seçip döndürüyor, program o nesnenin yöntemlerini de çağrılıyor sayıyor. Olası kuralları daha önce bu repoya bakılarak düzeltildiği için sonuç iyimser olabilir.
 
 Go, Python, C#, Svelte ve Vue hedefleri 4. aşamanın başında, test setleri kurulunca yazılır.
@@ -271,10 +273,11 @@ Ayrıca açılıştan pencereye en çok 2,5 sn, kurulum dosyası en çok 150 MB.
 
 **Test**
 - B4 ilk sürümde `node --test`, Vitest ve Jest ile çalışır. Etkilenen test seçimi bağlantı grafiğine dayanır; dinamik bağlantı varsa test kaçabilir. Bu yüzden "hepsini çalıştır" da durur.
-- "Testi yok", bir testten ulaşılamıyor demektir; gerçek kapsama ölçümü değildir. Varsa `lcov` raporu okunur.
+- "Testi yok", bir testten ulaşılamıyor demektir; gerçek kapsama ölçümü değildir. Hazır `lcov` raporunu okuma 0.2.1'e kaldı.
 
 **Dağıtım**
 - Kurulum dosyası imzasız olacak, çünkü kod imzalama sertifikası ücretli. Windows SmartScreen ilk açılışta uyarı gösterebilir. Güncelleme dosyaları özetiyle doğrulanır, ama bu yayıncı imzasının yerini tutmaz. Açık kaynak projelere ücretsiz imza veren SignPath Foundation'a 1.0.0'a doğru başvurulabilir; kabulü garanti değil.
+- G1, kurulu programın çözümleyicisini ayrı bir süreçte çalıştırır; program kurulu değilse çalışmaz, ikisi birlikte açıkken bellek kullanımı artar.
 - G1 önce `.vsix` dosyası olarak verilir. VS Code Marketplace yayını için repo sahibinin yayıncı hesabı açması gerekir.
 - **G3 "kotasız" kuralıyla kısmen çelişir:** GitHub Actions herkese açık repolarda ücretsizdir, özel repolarda aylık bir kullanım sınırı vardır. Bu özellik için kod zaten GitHub'dadır ve özet yine GitHub'da kalır.
 - GitHub Actions ile otomatik derleme için `gh` oturumuna `workflow` izni gerekir; o zamana kadar sürümler yerelde derlenir.

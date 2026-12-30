@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img alt="Sürüm: 0.1.0 adayı" src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-0.1.0%20aday%C4%B1-F08700" />
+  <img alt="Sürüm: 0.2.0 adayı" src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-0.2.0%20aday%C4%B1-F08700" />
   <img alt="Platform: Windows" src="https://img.shields.io/badge/platform-Windows%20x64-1C2129" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178C6" />
   <img alt="Kod bilgisayarda kalır" src="https://img.shields.io/badge/kod-bilgisayar%C4%B1nda%20kal%C4%B1r-2E7D5B" />
@@ -18,7 +18,7 @@
 Fnatlas, bir kod reposunu gezilebilir, canlı bir haritaya çevirir. Bir dosyayı kaydedersin; değişen fonksiyon ve onu kullanan her yer haritada yanar.
 
 > [!NOTE]
-> 1\. aşama tamamlandı, 0.1.0 henüz yayımlanmadı. O zamana kadar [kaynaktan derleyebilirsin](#kurulum). Yapılmamış özellikler aşağıda **planlanan** diye işaretli.
+> İlk iki aşama tamamlandı, ama henüz sürüm yayımlanmadı. O zamana kadar [kaynaktan derleyebilirsin](#kurulum). Yapılmamış özellikler aşağıda **planlanan** diye işaretli.
 
 ![Bir değişikliğin etkisi haritada yanıyor](docs/ekran-etki.png)
 
@@ -32,10 +32,18 @@ Fnatlas, bir kod reposunu gezilebilir, canlı bir haritaya çevirir. Bir dosyay�
 - **Değişse ne etkilenir?** Koda dokunmadan önce etkiyi gösterir.
 - **Neden bağlı?** Her bağlantının kanıt satırını ve gerekçesini gösterir.
 - **İki yer arasındaki yol:** Bir fonksiyondan diğerine en kısa bağlantı zincirini çizer.
-- **Arama ve kod önizleme:** `Ctrl K` ile bul, haritada oraya uç, satırı VS Code'da aç.
+- **Commit riski:** Commit'ten önce ne değişti, nereler etkilenir, neyin testi yok ve hangi çağrılar kırıldı, tek listede.
+- **Etkilenen testler:** Yalnızca değişikliğe dokunan testleri bulur; düğmeye basınca çalıştırır.
+- **Sağlık:** Kullanılmıyor görünen kod, döngüsel içe aktarmalar, en karmaşık fonksiyonlar ve testten ulaşılamayan yerler. Yalnızca öneridir, hiçbir şey silinmez.
+- **Renk katmanları:** Harita değişim sıklığına, karmaşıklığa ya da test durumuna göre boyanır.
+- **Arama ve kod önizleme:** `Ctrl K` ile bul, haritada oraya uç, satırı düzenleyicinde aç.
+- **Terminal ve VS Code:** Aynı bilgiler `fnatlas` komutunda ve fonksiyonların üstünde.
+- **Klavye, tema, dil:** Harita fare olmadan gezilir. Açık ve koyu tema, Türkçe ve İngilizce arayüz var.
 - **Diller:** TypeScript ve JavaScript.
 
 ![Seçili fonksiyon, onu kullananlar ve "Neden bağlı?" açıklaması](docs/ekran-secim.png)
+
+![Commit riski: kırılan çağrılar, testi olmayan yerler ve etkilenen testler](docs/ekran-risk.png)
 
 ### Sırada ne var?
 
@@ -62,7 +70,7 @@ Hiçbir kod analizi her bağlantıyı bulamaz. Fnatlas emin olduğu ile tahmin e
 | **Olası** | kesikli çizgi | Birden çok aday var ya da ad çalışma anında kuruluyor |
 | **Çözülemeyen** | dosya başına sayı | Hedef bulunamadı; gizlenmez |
 
-### Ölçülen doğruluk (0.1.0)
+### Ölçülen doğruluk (0.2.0)
 
 12 küçük örnek projede, kod okunarak elle yazılmış 284 bağlantı:
 
@@ -87,7 +95,8 @@ Hiçbir kod analizi her bağlantıyı bulamaz. Fnatlas emin olduğu ile tahmin e
 | Aşama | Sürüm | Neler gelecek | Durum |
 |---|---|---|---|
 | 1. Temel | 0.1 | Harita, arama, kod önizleme, canlı etki, etki geçmişi, iki yer arasındaki yol, "neden bağlı?", TypeScript/JavaScript | hazır, yayın bekliyor |
-| 2. Günlük kullanım | 0.2 | Commit öncesi risk özeti, etkilenen testler, kırılan çağrı uyarısı, kullanılmayan kod, hatadan haritaya, mini pencere, VS Code eklentisi, terminal komutu | planlanan |
+| 2. Günlük kullanım | 0.2 | Commit öncesi risk özeti, etkilenen testler, kırılan çağrı uyarısı, kullanılmayan kod, VS Code eklentisi, terminal komutu, İngilizce arayüz | hazır, yayın bekliyor |
+| 2. aşamanın devamı | 0.2.1 | Hatadan haritaya, mini pencere, odak görünümü, kontrol listesi, bağlantı düzeltme | planlanan |
 | 3. Yol takibi | 0.3 | Düğmeden tabloya yol, API listesi, sütun etkisi, korumasız adresler, döngüde sorgu | planlanan |
 | 4. Diller | 0.4 | Go, Svelte ve Vue, Python, C# | planlanan |
 | 5. Geçmiş ve sağlık | 0.5 | Zaman çubuğu, birlikte değişen dosyalar, kopya kod, mimari kurallar, sağlık puanı | planlanan |
@@ -98,7 +107,7 @@ Bütün maddeler ve nasıl yapılacakları [PLAN.md](PLAN.md) dosyasında.
 
 ## Mimari
 
-Masaüstü programı, terminal komutu ve VS Code eklentisi aynı çekirdeği kullanır. Şu an masaüstü hazır; diğer ikisi planlanan.
+Masaüstü programı, terminal komutu ve VS Code eklentisi aynı çekirdeği kullanır. VS Code eklentisi, kurulu programın çözümleyicisini arka planda çalıştırır.
 
 ```mermaid
 flowchart TB
@@ -130,7 +139,7 @@ Kare hızı ekranın 60 Hz sınırında kaldı. Kurulum dosyası 116 MB. Hedefle
 
 ## Kurulum
 
-0.1.0 yayımlanınca kurulum dosyası [Releases](https://github.com/highlvmami/Fnatlas/releases) sayfasında olacak. Dosya imzasız olduğu için Windows ilk açılışta uyarı gösterebilir. Program yeni sürümü açılışta kendisi bulur ve indirir.
+Sürüm yayımlanınca kurulum dosyası [Releases](https://github.com/highlvmami/Fnatlas/releases) sayfasında olacak. Dosya imzasız olduğu için Windows ilk açılışta uyarı gösterebilir. Program yeni sürümü açılışta kendisi bulur ve indirir.
 
 Kaynaktan derlemek için Node.js 24 gerekir:
 
@@ -149,11 +158,31 @@ Kurulum dosyası `release` klasöründe oluşur.
 | `node packages/core/scripts/accuracy.ts` | Doğruluk raporu |
 | `node packages/desktop/test/measure.mjs <klasör>` | Bir repoda hız ve bellek ölçümü |
 
-`fnatlas` terminal komutu **planlanan** (0.2).
+### Terminal komutu
+
+Ayarlar > Terminal komutu > Kur dedikten sonra yeni açtığın terminalde:
+
+| Komut | Ne yapar? |
+|---|---|
+| `fnatlas risk` | Son commit'ten beri değişenlerin risk özeti |
+| `fnatlas risk --base main --fail-on high` | Branch'i `main` ile karşılaştırır, risk yüksekse çıkış kodu 1 olur |
+| `fnatlas impact <yer>` | Bu yer değişse nereler etkilenir? |
+| `fnatlas path <yer> <yer>` | İki yer arasındaki en kısa yol |
+| `fnatlas tests --run` | Yalnızca etkilenen testleri çalıştırır |
+| `fnatlas unused`, `fnatlas cycles` | Kullanılmıyor görünen kod, döngüsel içe aktarmalar |
+| `fnatlas open` | Bu klasörün haritasını açar |
+
+`<yer>` bir ad, dosya, `dosya#ad` ya da `dosya:satır` olabilir. `--json` çıktıyı betikler için verir.
+
+### VS Code eklentisi
+
+Ayarlar > VS Code eklentisi > Kur. Fonksiyonların üstünde "3 yeri etkiler" gibi bir satır çıkar; basınca liste açılır, **Haritada göster** programı o fonksiyonda açar.
 
 ## Bilinen sınırlar
 
 - Çalışma anında kurulan adlar, `eval` ve benzeri dinamik bağlantılar kaçabilir.
+- "Testten ulaşılıyor", bir testten oraya bağlantı var demektir; gerçek kapsama ölçümü değildir.
+- Testler Vitest, Jest ve `node --test` ile çalıştırılabilir.
 - Yol takibi önce yalnızca Express ile düz HTML/JS'i destekleyecek (planlanan); ORM desteği ilk sürümde yok.
 - Tipsiz JavaScript ve Python'da doğruluk TypeScript'ten düşük olacak.
 - Yalnızca Windows x64.

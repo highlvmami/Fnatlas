@@ -248,5 +248,6 @@
   "key.alt": "Alt left, Alt right",
   "key.tabs": "Ctrl 1, 2, 3",
   "key.zoom": "Plus, minus",
-  "percent": "{n}%"
+  "percent": "{n}%",
+  "tests.all": "Run all tests ({n})"
 }

@@ -360,9 +360,15 @@ function renderTests(): void {
   testOut.hidden = !testRun.text;
 }
 function testButton(tests: { file: string; certain: boolean }[]): HTMLElement[] {
-  if (!hasTests()) return [];
-  if (!tests.length) return [h('p', { class: 'note' }, t('tests.none'))];
-  return [h('div', { class: 'run' }, h('button', { class: 'btn', disabled: testRun?.state === 'running', onclick: () => void bridge.invoke('runTests', tests.map((x) => x.file)) }, icon('play'), t('tests.run', { n: tests.length })), h('small', {}, t('tests.help')))];
+  const all = [...graph.results.keys()].filter(isTest);
+  if (!all.length) return [];
+  const busy = testRun?.state === 'running', run = (files: string[]) => () => void bridge.invoke('runTests', files);
+  return [h('div', { class: 'run' },
+    tests.length ? h('button', { class: 'btn', disabled: busy, onclick: run(tests.map((x) => x.file)) }, icon('play'), t('tests.run', { n: tests.length })) : h('p', { class: 'muted' }, t('tests.none')),
+    // Dinamik bağlantı yüzünden bir test kaçmış olabilir; hepsini çalıştırma yolu hep açık.
+    tests.length < all.length && h('button', { class: 'text', disabled: busy, onclick: run(all) }, t('tests.all', { n: all.length })),
+    h('small', {}, t('tests.help')),
+  )];
 }
 
 // ---- sol panel: etki, commit riski, sağlık ----
