@@ -1,7 +1,8 @@
 // Elle yazılmış beklenen bağlantılarla karşılaştırır. Kullanım: npm run accuracy [-- --ts6] [-- --ayrinti]
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { createCompiler6, createCompiler7, Engine } from '../src/index.ts';
+import { createCompiler6 } from '../src/compiler6.ts';
+import { createCompiler7, Engine } from '../src/index.ts';
 
 const root = path.resolve(import.meta.dirname, '../../../fixtures');
 export interface Score { name: string; expected: number; found: number; missed: string[]; wrong: string[]; certainRight: number; certain: number; possibleRight: number; possible: number }

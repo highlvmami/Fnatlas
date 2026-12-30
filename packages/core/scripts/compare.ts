@@ -1,5 +1,6 @@
 // İki derleyici sürümünün aynı repoda bulduğu bağlantıları karşılaştırır. Kullanım: node compare.ts <klasör>
-import { createCompiler6, createCompiler7, Engine } from '../src/index.ts';
+import { createCompiler6 } from '../src/compiler6.ts';
+import { createCompiler7, Engine } from '../src/index.ts';
 
 const get = async (createCompiler: typeof createCompiler6): Promise<Set<string>> => {
   const e = await Engine.open(process.argv[2]!, { createCompiler });

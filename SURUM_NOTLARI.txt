@@ -18,3 +18,9 @@ Hazırlık (30.12.2026)
 - .env, anahtar dosyaları ve .gitignore kapsamındakiler hiç okunmaz.
 - Dosya kaydedilince yalnızca değişen kısım yeniden hesaplanır ve etkilenen yerler derece derece bulunur.
 - Doğruluk test seti eklendi: 12 örnek proje, elle yazılmış 284 bağlantı. 283'ü bulundu, yanlış bağlantı çıkmadı. Bulunamayan tek bağlantı eval ile yapılan çağrıdır.
+- Masaüstü uygulaması yazıldı: klasör, dosya ve fonksiyonlar iç içe kutular olarak görünür, ayrıntı yakınlaştıkça açılır.
+- Arama (Ctrl K) bulunan yere uçar. Yanda kod önizleme, kullananlar ve kullandıkları görünür; satır VS Code'da açılabilir.
+- Dosya kaydedilince etkilenen yerler haritada yanar. Her kayıt etki geçmişine yazılır ve sonradan yeniden gösterilebilir.
+- Her bağlantının yanında "Neden bağlı?" düğmesi var; kanıt satırını ve kesin/olası gerekçesini gösterir.
+- "Buradan yol bul" iki yer arasındaki en kısa bağlantı yolunu çizer. "Değişse ne etkilenir?" kaydetmeden önce etkiyi gösterir.
+- Açık ve koyu tema, hareketi kapatma, atlanacak yollar ve açılışta güncelleme kontrolü ayarları eklendi.

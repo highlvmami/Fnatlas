@@ -1,0 +1,76 @@
+// Uygulamayı ekranda göstermeden, boş bir veri klasörüyle açıp yöneten yardımcı.
+import { spawn } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import os from 'node:os';
+import path from 'node:path';
+
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+export async function until(what, fn, ms = 20000) {
+  const end = Date.now() + ms;
+  let last;
+  while (Date.now() < end) {
+    try {
+      last = await fn();
+      if (last) return last;
+    } catch (e) {
+      last = e.message;
+    }
+    await sleep(25);
+  }
+  throw new Error(`zaman aşımı: ${what} (son: ${JSON.stringify(last)})`);
+}
+
+export async function launch({ args = [], data = mkdtempSync(path.join(os.tmpdir(), 'fnatlas-e2e-')), port = 9351, exe } = {}) {
+  const bin = exe ?? createRequire(import.meta.url)('electron');
+  const app = spawn(bin, [...(exe ? [] : [path.resolve(import.meta.dirname, '..')]), ...args, `--remote-debugging-port=${port}`, `--user-data-dir=${data}`], { stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, FNATLAS_HIDDEN: '1' } });
+  let log = '';
+  app.stderr.on('data', (d) => (log += d));
+  const started = Date.now();
+  const target = await until('pencere', async () => (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((p) => p.url.startsWith('app://')), 60000);
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((ok, no) => ((ws.onopen = ok), (ws.onerror = no)));
+  let id = 0;
+  const waiting = new Map(), errors = [];
+  ws.onmessage = (m) => {
+    const d = JSON.parse(m.data);
+    if (d.id) (waiting.get(d.id)?.(d), waiting.delete(d.id));
+    else if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.exception?.description ?? d.params.exceptionDetails.text);
+    else if (d.method === 'Log.entryAdded' && d.params.entry.level === 'error') errors.push(d.params.entry.text);
+  };
+  const cdp = (method, params = {}) => new Promise((ok, no) => {
+    const n = ++id;
+    waiting.set(n, (d) => (d.error ? no(new Error(d.error.message)) : ok(d.result)));
+    ws.send(JSON.stringify({ id: n, method, params }));
+  });
+  await cdp('Runtime.enable');
+  await cdp('Log.enable');
+  const run = async (expression) => {
+    const r = await cdp('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
+    return r.result.value;
+  };
+  const key = async (k, code, modifiers = 0, text) => {
+    await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: k, windowsVirtualKeyCode: code, modifiers, ...(text ? { text } : {}) });
+    await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: k, windowsVirtualKeyCode: code, modifiers });
+  };
+  return {
+    app, data, errors, started, cdp, run, key,
+    log: () => log,
+    type: (text) => cdp('Input.insertText', { text }),
+    click: async (x, y) => {
+      for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await cdp('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1 });
+    },
+    shot: async (file) => writeFileSync(file, Buffer.from((await cdp('Page.captureScreenshot', { format: 'png' })).data, 'base64')),
+    ready: () => until('repo açılışı', () => run(`!!document.querySelector('#status span') && !document.querySelector('#cover').children.length`), 60000),
+    close: async (keep = false) => {
+      const gone = new Promise((r) => app.once('exit', r));
+      void cdp('Browser.close').catch(() => {});
+      await Promise.race([gone, sleep(4000)]);
+      if (app.exitCode === null) app.kill();
+      ws.close();
+      await sleep(300);
+      if (!keep) try { rmSync(data, { recursive: true, force: true, maxRetries: 5 }); } catch { /* Windows dosyayı geç bırakabilir */ }
+    },
+  };
+}

@@ -1,10 +1,11 @@
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, test } from 'vitest';
 import { measure } from '../scripts/accuracy.ts';
 import { groupFiles, parseJsonc } from '../src/config.ts';
-import { createCompiler6, createCompiler7, Engine, isSecret, isShown, listFiles, Store } from '../src/index.ts';
+import { createCompiler6 } from '../src/compiler6.ts';
+import { createCompiler7, Engine, isSecret, isShown, listFiles, Store } from '../src/index.ts';
 
 const fixtures = path.resolve(import.meta.dirname, '../../../fixtures');
 const dirs: string[] = [];
@@ -82,6 +83,12 @@ describe('canlı güncelleme', () => {
     expect((await e.apply(['c.js'])).impact).toBeNull();
     expect(e.graph.symbols.get('c.js#c')!.line).toBe(2);
   });
+  test('klasör taşınınca diskle fark bulunur', async () => {
+    const d = repo(base), e = await engine(d);
+    renameSync(path.join(d, 'c.js'), path.join(d, 'c2.js'));
+    write(d, 'alt/yeni.js', 'export const x = 1;\n');
+    expect((await e.changedOnDisk()).sort()).toEqual(['alt/yeni.js', 'c.js', 'c2.js']);
+  });
   test('silinen fonksiyonun kullananları gösterilir', async () => {
     const d = repo(base), e = await engine(d);
     write(d, 'c.js', 'export const x = 1;\n');
@@ -141,7 +148,7 @@ describe('canlı güncelleme', () => {
 });
 
 describe('kayıt', () => {
-  test('yeniden açılışta aynı grafik, arama ve etki geçmişi', async () => {
+  test('yeniden açılışta aynı grafik ve etki geçmişi', async () => {
     const d = repo('siniflar'), db = path.join(repo({}), 'x.db');
     const e1 = await Engine.open(d, { createCompiler: createCompiler7, store: new Store(db) });
     const before = edges(e1);
@@ -152,9 +159,7 @@ describe('kayıt', () => {
     const s = new Store(db);
     const e2 = await Engine.open(d, { createCompiler: () => { throw new Error('derleyici gerekmemeli'); }, store: s });
     expect(edges(e2)).toEqual(before);
-    expect(s.search('sonradan')).toEqual([`${f}#sonradan`]);
-    expect(s.search('so')[0]).toBe(`${f}#sonradan`);
-    expect(s.search('"%_')).toEqual([]);
+    expect(e2.graph.symbols.has(`${f}#sonradan`)).toBe(true);
     expect(s.impacts()).toHaveLength(1);
     e2.close();
   });

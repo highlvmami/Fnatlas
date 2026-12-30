@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Fnatlas</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header id="top"></header>
+    <main id="main">
+      <aside id="impact" class="side" aria-label="Etki"></aside>
+      <section id="stage">
+        <canvas id="map" aria-hidden="true"></canvas>
+        <canvas id="over" tabindex="0" role="application"></canvas>
+        <div id="hint" role="status" hidden></div>
+        <div id="tools"></div>
+      </section>
+      <aside id="panel" class="side" aria-label="Seçili yer" hidden></aside>
+    </main>
+    <footer id="status" role="status"></footer>
+    <div id="cover"></div>
+    <dialog id="settings"></dialog>
+    <div id="live" class="sr" aria-live="polite"></div>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

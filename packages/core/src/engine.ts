@@ -113,6 +113,14 @@ export class Engine {
     this.compiler ??= this.opt.createCompiler(this.root, this.groups());
   }
 
+  /** İlk kayıttaki etkinin hızlı bulunması için derleyiciyi önden çalıştırır. */
+  warm(): void {
+    if (this.compiler) return;
+    this.start();
+    const f = this.codeFiles()[0];
+    if (f) this.compiler!.ast(f);
+  }
+
   private release(o: Outline | null | undefined): void {
     if (o) {
       o.candidates = [];
@@ -279,6 +287,15 @@ export class Engine {
     }
     if (files.length) this.opt.store?.save(files.map((f) => ({ result: this.graph.results.get(f)!, stamp: this.stamps.get(f)! })), []);
     return { files, left: this.pending.size };
+  }
+
+  /** Diskle haritanın farkı. Klasör taşıma ve kaçırılan bildirimler için. */
+  async changedOnDisk(): Promise<string[]> {
+    const now = new Set(await listFiles(this.root, this.opt));
+    return [...new Set([...now, ...this.known])].filter((f) => {
+      const a = this.stamps.get(f), b = now.has(f) ? this.stamp(f) : null;
+      return !a || !b || a.mtime !== b.mtime || a.size !== b.size;
+    });
   }
 
   /** Kod önizlemesi. Yalnızca haritadaki dosyalar okunabilir. */
