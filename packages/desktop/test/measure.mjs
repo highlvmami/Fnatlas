@@ -16,6 +16,13 @@ else
     mkdirSync(path.dirname(path.join(repo, f)), { recursive: true });
     cpSync(path.join(arg, f), path.join(repo, f));
   }
+/** Dosyanın kendi dilinde yeni bir işlev. */
+function added(f, i) {
+  if (f.endsWith('.cs')) return `\ninternal static class Olcum${i} { public static int Al() => ${i}; }\n`;
+  if (f.endsWith('.py')) return `\n\ndef olcum${i}():\n    return ${i}\n`;
+  if (f.endsWith('.go')) return `\nfunc olcum${i}() int { return ${i} }\n`;
+  return `\nfunction olcum${i}() { return ${i}; }\nolcum${i}();\n`;
+}
 /** Katmanlı, birbirini çağıran modüller. */
 function generate(n) {
   for (let i = 0; i < n; i++) {
@@ -49,7 +56,7 @@ try {
   for (let i = 0; i < rounds; i++) {
     const f = files[Math.floor((i * files.length) / rounds)], p = path.join(repo, f);
     const before = await ui.run('window.__last ?? null');
-    const text = readFileSync(p, 'utf8') + `\nfunction olcum${i}() { return ${i}; }\nolcum${i}();\n`;
+    const text = readFileSync(p, 'utf8') + added(f, i);
     const t = performance.timeOrigin + performance.now();
     writeFileSync(p, text);
     await until('yanma', async () => (await ui.run('window.__last ?? null')) !== before);

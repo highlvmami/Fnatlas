@@ -268,6 +268,8 @@ Kurallar düzeltilirken aynı projelere bakıldığı için bu sayılar başka p
 
 \* Bellek azken ölçüldü; Windows programın bir bölümünü diske taşımıştı, gerçek kullanım daha yüksektir.
 
+**0.4.0, C# (Tidebar, 435 dosya):** Yoğun bilgisayarda, 0,8 GB boş bellekle ilk tarama dahil açılış 10,3 sn, yeniden açma 1,5 sn, kayıt ortancası 279 ms, %95 436 ms, bellek 550 MB, 60 kare/sn. İlk tarama "orta" hedefini (~200 dosya, 7 sn) aştı; dosya sayısı iki katı. Diğer repolar 0.4.0 ile yeniden ölçülmedi.
+
 Ayrıca açılıştan pencereye en çok 2,5 sn, kurulum dosyası en çok 150 MB. Gerçek: pencere 0,4-0,7 sn (yoğun bilgisayarda 1,3 sn), kurulum dosyası 116 MB.
 
 Ölçümler 30.12.2026'da paketlenmiş programla yapıldı: LumoraSocial (71 dosya), Zelvo (278 dosya) ve üretilmiş 2.000 dosya. Bütün hedefler tuttu. Aynı gün bilgisayarın belleği neredeyse doluyken yapılan iki büyük repo ölçümünde yeniden açma 5,0 ve 5,9 saniye, bir ölçümde %95 kayıt süresi 1.542 ms çıktı; yani yoğun bilgisayarda büyük repo hedefi aşılabiliyor.

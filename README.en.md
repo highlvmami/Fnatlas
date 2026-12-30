@@ -165,7 +165,9 @@ Save times come from 20 saves. Results depend on how busy the computer is: in tw
 
 0.3.0 was measured back to back with 0.2.1 on a computer whose memory was nearly full. The median time from save to map rose slightly in all three repositories (223 to 270 ms in LumoraSocial), and start-up times were close. The table above is the latest run on an idle computer and has not been repeated for 0.3.0 yet.
 
-The frame rate stayed at the display's 60 Hz limit. The installer is 116 MB. Targets are in [PLAN.md, section 7](PLAN.md#7-hız-hedefleri) (Turkish).
+With 0.4.0, a C# project (Tidebar, 435 files) was measured on a busy computer with 0.8 GB of free memory: 10.3 s to open including the first scan, 1.5 s to reopen, a median of 279 ms and a 95th percentile of 436 ms from save to map, 550 MB of memory.
+
+The frame rate stayed at the display's 60 Hz limit. The installer is 117 MB. Targets are in [PLAN.md, section 7](PLAN.md#7-hız-hedefleri) (Turkish).
 
 ## Installation
 

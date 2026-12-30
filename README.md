@@ -165,7 +165,9 @@ Kayıt süreleri 20 kaydın sonucudur. Sonuçlar bilgisayarın o anki yüküne b
 
 0.3.0, belleği neredeyse dolu bir bilgisayarda 0.2.1 ile art arda ölçüldü. Kayıttan yanma ortancası üç repoda da biraz yükseldi (LumoraSocial'da 223'ten 270 ms'ye), açılış süreleri yakın çıktı. Yukarıdaki tablo boş bilgisayarda yapılan son ölçümdür; 0.3.0 için henüz yenilenmedi.
 
-Kare hızı ekranın 60 Hz sınırında kaldı. Kurulum dosyası 116 MB. Hedefler [PLAN.md, bölüm 7](PLAN.md#7-hız-hedefleri)'de.
+0.4.0'da bir C# projesi (Tidebar, 435 dosya) yoğun bilgisayarda, 0,8 GB boş bellekle ölçüldü: ilk tarama dahil açılış 10,3 sn, yeniden açma 1,5 sn, kayıttan yanmaya ortanca 279 ms, %95 436 ms, bellek 550 MB.
+
+Kare hızı ekranın 60 Hz sınırında kaldı. Kurulum dosyası 117 MB. Hedefler [PLAN.md, bölüm 7](PLAN.md#7-hız-hedefleri)'de.
 
 ## Kurulum
 
