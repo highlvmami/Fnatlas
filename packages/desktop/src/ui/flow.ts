@@ -113,7 +113,6 @@ export function flowTab(d: Deps): FlowTab {
     const steps = g.flow().path(key, button, table);
     const ids = [...new Set(steps.flatMap((s) => (s.id && g.has(s.id) ? [s.id] : [])))];
     const edges = ids.flatMap((id) => g.uses(id).filter((e) => e.kind !== 'import' && ids.includes(e.to)));
-    d.light(ids, edges);
     const buttons = route.buttons.map((i) => ({ i, b: r.buttons[i]! })), alone = route.callers.filter((c) => !r.requests.some((q) => q.id === c.id && q.line === c.line && q.buttons.length));
     const tables = route.tables.filter((x) => d.allowed(x.certain));
     const warned = r.warnings.filter((w) => w.what === key && d.allowed(w.certain));
@@ -127,6 +126,8 @@ export function flowTab(d: Deps): FlowTab {
         tables.length ? d.long(tables.map((x) => line(x.name, `${d.title(x.id)} · ${at(x)}`, () => showRoute(key, button, x.name), h('span', { class: 'tags' }, mode(x.mode), d.tag(x.certain)))), 20) : empty('flow.route.noTables'),
       ),
     );
+    // Panel açıldıktan sonra: harita kalan alana ortalansın.
+    d.light(ids, edges);
   }
 
   function showTable(name: string, column?: string): void {
@@ -134,7 +135,6 @@ export function flowTab(d: Deps): FlowTab {
     if (!info) return d.close();
     const uses = g.flow().column(name, column ?? null).filter((u) => d.allowed(u.certain));
     const routes = g.flow().routesTo([...new Set(uses.filter((u) => u.mode !== 'define').map((u) => u.id))]);
-    d.light([...new Set([...uses.map((u) => u.id), ...routes.flatMap((r) => (r.handler ? [r.handler.id] : []))])].filter(g.has), []);
     const group = (m: 'write' | 'read' | 'define'): El[] => {
       const list = uses.filter((u) => u.mode === m);
       return list.length ? [sect(`flow.list.${m}`, list.length), ...d.long(list.map((u) => use(u)), 15)] : [];
@@ -145,6 +145,7 @@ export function flowTab(d: Deps): FlowTab {
       h('div', { class: 'scroll' }, group('write'), group('read'), group('define'),
         sect('flow.table.routes', routes.length), routes.length ? d.long(routes.map((r) => line(r.key, r.buttons.length ? t('flow.route.buttons', { n: r.buttons.length }) : `${r.file}:${r.line}`, () => showRoute(r.key, undefined, name))), 20) : empty('flow.table.noRoutes')),
     );
+    d.light([...new Set([...uses.map((u) => u.id), ...routes.flatMap((r) => (r.handler ? [r.handler.id] : []))])].filter(g.has), []);
   }
 
   return {

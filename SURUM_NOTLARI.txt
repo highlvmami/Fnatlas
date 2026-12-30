@@ -53,3 +53,15 @@ Hazırlık (30.12.2026)
 - Mini pencere: üstte kalan küçük pencere son kaydın etkisini gösterir (Ctrl M).
 - Kaldığın yerden devam: repo yeniden açılınca kamera, seçim ve son bakılan yerler geri gelir, commit'lenmemiş dosyalar listelenir.
 - Yeni renk katmanı: repoda hazır duran lcov raporuna göre test kapsamı. Rapordan sonra değişen dosyalar gösterilmez.
+- Kurulum dosyası hazır (116 MB). 0.2.0'dan kendini güncelleme, yeniden açılma ve kaldırma denendi. Aynı bilgisayarda art arda ölçülünce 0.2.0'dan yavaş çıkmadı.
+
+0.3.0 (hazırlanıyor)
+- Yeni "Yollar" sekmesi: bir düğmeye basınca hangi isteğin gittiği, sunucuda hangi adrese ve fonksiyonlara uğradığı, hangi tabloya dokunduğu adım adım ve haritada görünür.
+- API listesi: bütün adresler, arayüzde kullanıldıkları yerler ve ulaştıkları tablolar.
+- Tablolar ve sütunlar: bir tabloyu ya da tek bir sütunu okuyan ve yazan bütün yerler. Veritabanına bağlanılmaz, koddaki SQL okunur.
+- Uyarılar: korumasız görünen adresler, sunucuda karşılığı olmayan istekler, döngüde çalışan sorgular ve arayüzden çağrılmayan adresler. Emin olunmayanlar "olası" diye işaretlenir.
+- Ortam değişkenleri: kodda geçen adlar ve yerleri. .env dosyası açılmaz.
+- Sunucudaki bir adres değişince eski adrese istek atan yerler uyarılır; kayıtta da commit riskinde de görünür.
+- Terminale üç komut eklendi: api, table ve alerts.
+- Şimdilik yalnızca Express sunucuları ile düz HTML/JS tanınır; ORM desteği yok.
+- Doğruluk: 13 örnek projede 362 bağlantının 361'i, yol takibi örneğinde 54 satırın 54'ü bulundu. Yanlış çıkmadı.

@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img alt="Sürüm: 0.2.1 adayı" src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-0.2.1%20aday%C4%B1-F08700" />
+  <img alt="Sürüm: 0.3.0 adayı" src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-0.3.0%20aday%C4%B1-F08700" />
   <img alt="Platform: Windows" src="https://img.shields.io/badge/platform-Windows%20x64-1C2129" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178C6" />
   <img alt="Kod bilgisayarda kalır" src="https://img.shields.io/badge/kod-bilgisayar%C4%B1nda%20kal%C4%B1r-2E7D5B" />
@@ -18,7 +18,7 @@
 Fnatlas, bir kod reposunu gezilebilir, canlı bir haritaya çevirir. Bir dosyayı kaydedersin; değişen fonksiyon ve onu kullanan her yer haritada yanar.
 
 > [!NOTE]
-> İlk iki aşama tamamlandı, ama henüz sürüm yayımlanmadı. O zamana kadar [kaynaktan derleyebilirsin](#kurulum). Yapılmamış özellikler aşağıda **planlanan** diye işaretli.
+> İlk üç aşama tamamlandı, ama henüz sürüm yayımlanmadı. O zamana kadar [kaynaktan derleyebilirsin](#kurulum). Yapılmamış özellikler aşağıda **planlanan** diye işaretli.
 
 ![Bir değişikliğin etkisi haritada yanıyor](docs/ekran-etki.png)
 
@@ -53,19 +53,26 @@ Fnatlas, bir kod reposunu gezilebilir, canlı bir haritaya çevirir. Bir dosyay�
 
 ![Yapıştırılan hata çıktısının geçtiği yerler haritada sırayla yanıyor](docs/ekran-hata.png)
 
-### Sırada ne var?
-
-| Soru | Fnatlas'ın cevabı | Durum |
-|---|---|---|
-| Bu düğme aslında ne yapıyor? | Tıklamadan API'ye, servise ve veritabanı tablosuna kadar yolu çizer. | planlanan |
-| Bu sütunu değiştirsem ne bozulur? | Aynı yolu tersten izler: tablodan koda, API'ye ve düğmeye. | planlanan |
+## Düğmeden tabloya
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/path-dark.svg" />
-    <img src="docs/path-light.svg" alt="Planlanan: düğme, API, servis ve tablo arasındaki yol" width="100%" />
+    <img src="docs/path-light.svg" alt="Düğme, API, servis ve tablo arasındaki yol" width="100%" />
   </picture>
 </p>
+
+Soldaki **Yollar** sekmesi, arayüz ile veritabanı arasındaki zinciri koddan çıkarır. Veritabanına bağlanmaz, programı çalıştırmaz.
+
+| Soru | Fnatlas'ın cevabı |
+|---|---|
+| Bu düğme aslında ne yapıyor? | Düğmeden isteğe, API adresine, ara katmanlara, fonksiyonlara ve tabloya kadar yolu çizer. |
+| Bu sütunu değiştirsem ne bozulur? | Tersten izler: sütunu okuyan ve yazan kod, bu verinin ulaştığı adresler ve düğmeler. |
+| Bu adresi kim çağırıyor? | Her API adresinin arayüzde kullanıldığı yerleri listeler. Adres değişirse eskisine istek atanları uyarır. |
+| Gözden kaçan ne var? | Korumasız görünen adresler, sunucuda karşılığı olmayan istekler, döngüde çalışan sorgular ve hiç çağrılmayan adresler. |
+| Hangi ortam değişkenleri gerekli? | Kodda geçen adları ve yerlerini gösterir; `.env` dosyasını açmaz. |
+
+![Bir düğmeden veritabanı tablosuna giden yol, haritada ve adım adım](docs/ekran-yol.png)
 
 ## Bilmediğini söyleyen harita
 
@@ -77,18 +84,20 @@ Hiçbir kod analizi her bağlantıyı bulamaz. Fnatlas emin olduğu ile tahmin e
 | **Olası** | kesikli çizgi | Birden çok aday var ya da ad çalışma anında kuruluyor |
 | **Çözülemeyen** | dosya başına sayı | Hedef bulunamadı; gizlenmez |
 
-### Ölçülen doğruluk (0.2.0)
+### Ölçülen doğruluk (0.3.0)
 
-12 küçük örnek projede, kod okunarak elle yazılmış 284 bağlantı:
+13 küçük örnek projede, kod okunarak elle yazılmış 362 bağlantı:
 
 | | Sonuç |
 |---|---|
-| Bulunan | 283 / 284 |
+| Bulunan | 361 / 362 |
 | Kaçırılan | 1 (`eval` ile yapılan çağrı) |
-| "Kesin" denip doğru çıkan | 271 / 271 |
+| "Kesin" denip doğru çıkan | 349 / 349 |
 | "Olası" denip doğru çıkan | 12 / 12 |
 
-Örnek projeler bilerek küçük; gerçek kodda sonuç daha düşük olabilir. Gerçek bir Express projesinde (LumoraSocial) ayrıca elle bakıldı: rastgele seçilen 55 "kesin" bağlantının hepsi, 45 "olası" bağlantının 41'i doğruydu. "Olası" kuralları daha önce aynı projeye bakılarak düzeltildiği için bu ikinci sayı iyimser olabilir. Aynı projede 1.203 çağrının hedefi repoda bulunamadı; program bu sayıyı gizlemez.
+Yol takibi ayrıca bir Express örneğinde ölçüldü: elle yazılmış 54 satırın (adres, istek, düğme, tablo, uyarı) hepsi bulundu, yanlış çıkmadı.
+
+Örnek projeler bilerek küçük; gerçek kodda sonuç daha düşük olabilir. Gerçek bir Express projesinde (LumoraSocial) 0.1.0 ile ayrıca elle bakıldı: rastgele seçilen 55 "kesin" bağlantının hepsi, 45 "olası" bağlantının 41'i doğruydu. "Olası" kuralları daha önce aynı projeye bakılarak düzeltildiği için bu ikinci sayı iyimser olabilir. Aynı projede 1.203 çağrının hedefi repoda bulunamadı; program bu sayıyı gizlemez.
 
 ## İlkeler
 
@@ -104,7 +113,7 @@ Hiçbir kod analizi her bağlantıyı bulamaz. Fnatlas emin olduğu ile tahmin e
 | 1. Temel | 0.1 | Harita, arama, kod önizleme, canlı etki, etki geçmişi, iki yer arasındaki yol, "neden bağlı?", TypeScript/JavaScript | hazır, yayın bekliyor |
 | 2. Günlük kullanım | 0.2 | Commit öncesi risk özeti, etkilenen testler, kırılan çağrı uyarısı, kullanılmayan kod, VS Code eklentisi, terminal komutu, İngilizce arayüz | hazır, yayın bekliyor |
 | 2. aşamanın devamı | 0.2.1 | Hatadan haritaya, mini pencere, odak görünümü, kontrol listesi, bağlantı düzeltme, kaldığın yerden devam | hazır, yayın bekliyor |
-| 3. Yol takibi | 0.3 | Düğmeden tabloya yol, API listesi, sütun etkisi, korumasız adresler, döngüde sorgu | planlanan |
+| 3. Yol takibi | 0.3 | Düğmeden tabloya yol, API listesi, sütun etkisi, korumasız adresler, döngüde sorgu | hazır, yayın bekliyor |
 | 4. Diller | 0.4 | Go, Svelte ve Vue, Python, C# | planlanan |
 | 5. Geçmiş ve sağlık | 0.5 | Zaman çubuğu, birlikte değişen dosyalar, kopya kod, mimari kurallar, sağlık puanı | planlanan |
 | 6. İleri | 0.6 → 1.0 | Notlar, rehberli tur, "silsem ne olur?", branch karşılaştırma, çalışma anı kaydı, PR özeti, HTML paylaşımı, çoklu repo | planlanan |
@@ -164,7 +173,7 @@ Kurulum dosyası `release` klasöründe oluşur.
 | Komut | Ne yapar? |
 |---|---|
 | `npm test` | Çekirdek testleri |
-| `node packages/core/scripts/accuracy.ts` | Doğruluk raporu |
+| `npm run accuracy`, `npm run accuracy:yol` | Bağlantı ve yol takibi doğruluk raporu |
 | `node packages/desktop/test/measure.mjs <klasör>` | Bir repoda hız ve bellek ölçümü |
 
 ### Terminal komutu
@@ -177,6 +186,9 @@ Ayarlar > Terminal komutu > Kur dedikten sonra yeni açtığın terminalde:
 | `fnatlas risk --base main --fail-on high` | Branch'i `main` ile karşılaştırır, risk yüksekse çıkış kodu 1 olur |
 | `fnatlas impact <yer>` | Bu yer değişse nereler etkilenir? |
 | `fnatlas path <yer> <yer>` | İki yer arasındaki en kısa yol |
+| `fnatlas api <adres>` | Bir API adresinin düğmeden tabloya yolu; adres yazılmazsa bütün liste |
+| `fnatlas table <tablo.sütun>` | Bu tabloyu ya da sütunu okuyan ve yazan yerler |
+| `fnatlas alerts` | Korumasız adresler, karşılıksız istekler, döngüde sorgular |
 | `fnatlas tests --run` | Yalnızca etkilenen testleri çalıştırır |
 | `fnatlas unused`, `fnatlas cycles` | Kullanılmıyor görünen kod, döngüsel içe aktarmalar |
 | `fnatlas open` | Bu klasörün haritasını açar |
@@ -192,7 +204,8 @@ Ayarlar > VS Code eklentisi > Kur. Fonksiyonların üstünde "3 yeri etkiler" gi
 - Çalışma anında kurulan adlar, `eval` ve benzeri dinamik bağlantılar kaçabilir.
 - "Testten ulaşılıyor", bir testten oraya bağlantı var demektir; gerçek kapsama ölçümü değildir.
 - Testler Vitest, Jest ve `node --test` ile çalıştırılabilir.
-- Yol takibi önce yalnızca Express ile düz HTML/JS'i destekleyecek (planlanan); ORM desteği ilk sürümde yok.
+- Yol takibi şimdilik yalnızca Express ile düz HTML/JS'i tanır ve yalnızca kodda yazılı SQL'i okur; ORM desteği yok.
+- "Korumasız adres" her zaman "olası"dır: giriş kontrolü başka bir yerde yapılıyor olabilir. "Çağrılmıyor" denen adresi mobil uygulama ya da başka bir servis kullanıyor olabilir.
 - Tipsiz JavaScript ve Python'da doğruluk TypeScript'ten düşük olacak.
 - Yalnızca Windows x64.
 

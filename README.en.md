@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version: 0.2.1 candidate" src="https://img.shields.io/badge/version-0.2.1%20candidate-F08700" />
+  <img alt="Version: 0.3.0 candidate" src="https://img.shields.io/badge/version-0.3.0%20candidate-F08700" />
   <img alt="Platform: Windows" src="https://img.shields.io/badge/platform-Windows%20x64-1C2129" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178C6" />
   <img alt="Code stays on your machine" src="https://img.shields.io/badge/code-stays%20on%20your%20machine-2E7D5B" />
@@ -18,7 +18,7 @@
 Fnatlas turns a code repository into a live map you can explore. Save a file, and the function you changed lights up along with everything that uses it.
 
 > [!NOTE]
-> The first two stages are finished, but no version has been released yet. Until then you can [build it from source](#installation). Anything not built yet is marked **planned** below. The interface is available in English and Turkish; the screenshots show Turkish.
+> The first three stages are finished, but no version has been released yet. Until then you can [build it from source](#installation). Anything not built yet is marked **planned** below. The interface is available in English and Turkish; the screenshots show Turkish.
 
 ![The impact of a change lighting up on the map](docs/ekran-etki.png)
 
@@ -53,19 +53,26 @@ Fnatlas turns a code repository into a live map you can explore. Save a file, an
 
 ![The places a pasted stack trace passes light up in order](docs/ekran-hata.png)
 
-### What's next
-
-| Question | What Fnatlas will show | Status |
-|---|---|---|
-| What does this button actually do? | The path from the click to the API, the service and the database table. | planned |
-| What breaks if I change this column? | The same path in reverse: from the table to the code, the API and the button. | planned |
+## From button to table
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/path-dark.svg" />
-    <img src="docs/path-light.svg" alt="Planned: the path between a button, an API, a service and a table" width="100%" />
+    <img src="docs/path-light.svg" alt="The path between a button, an API, a service and a table" width="100%" />
   </picture>
 </p>
+
+The **Paths** tab on the left works out the chain between the interface and the database from the code alone. It never connects to a database or runs your program.
+
+| Question | What Fnatlas shows |
+|---|---|
+| What does this button actually do? | The path from the button to the request, the API route, its middleware, the functions and the table. |
+| What breaks if I change this column? | The same path in reverse: the code that reads and writes the column, and the routes and buttons its data reaches. |
+| Who calls this route? | Every place in the interface that uses it. If the address changes, requests still using the old one are flagged. |
+| What did I miss? | Routes that look unprotected, requests the server doesn't answer, queries inside loops and routes nobody calls. |
+| Which environment variables are needed? | The names used in code and where. The `.env` file is never opened. |
+
+![The path from a button to a database table, on the map and step by step](docs/ekran-yol.png)
 
 ## A map that admits what it doesn't know
 
@@ -77,18 +84,20 @@ No code analysis finds every connection. Fnatlas separates what it is sure of fr
 | **Possible** | dashed line | There are several candidates, or the name is built at run time |
 | **Unresolved** | a count per file | No target was found, and that is not hidden |
 
-### Measured accuracy (0.2.0)
+### Measured accuracy (0.3.0)
 
-284 connections, written down by hand from reading the code of 12 small sample projects:
+362 connections, written down by hand from reading the code of 13 small sample projects:
 
 | | Result |
 |---|---|
-| Found | 283 / 284 |
+| Found | 361 / 362 |
 | Missed | 1 (a call made through `eval`) |
-| Marked "certain" and correct | 271 / 271 |
+| Marked "certain" and correct | 349 / 349 |
 | Marked "possible" and correct | 12 / 12 |
 
-The samples are small on purpose, and results on real code can be lower. A real Express project (LumoraSocial) was also checked by hand: all 55 randomly picked "certain" connections and 41 of its 45 "possible" ones were correct. The rules for "possible" had been adjusted earlier using the same project, so that second number may be optimistic. In that project 1,203 calls had no target in the repository, and the app shows that number.
+Path tracing was also measured on an Express sample: all 54 hand-written lines (routes, requests, buttons, tables, alerts) were found, with nothing wrong.
+
+The samples are small on purpose, and results on real code can be lower. A real Express project (LumoraSocial) was also checked by hand with 0.1.0: all 55 randomly picked "certain" connections and 41 of its 45 "possible" ones were correct. The rules for "possible" had been adjusted earlier using the same project, so that second number may be optimistic. In that project 1,203 calls had no target in the repository, and the app shows that number.
 
 ## Principles
 
@@ -104,7 +113,7 @@ The samples are small on purpose, and results on real code can be lower. A real 
 | 1. Foundation | 0.1 | Map, search, code preview, live impact, impact history, path between two places, "why connected?", TypeScript/JavaScript | done, awaiting release |
 | 2. Daily use | 0.2 | Pre-commit risk summary, affected tests, broken call warnings, unused code, VS Code extension, terminal command, English interface | ready, awaiting release |
 | Stage 2, continued | 0.2.1 | Stack trace to map, mini window, focus view, checklist, link corrections, resume | ready, awaiting release |
-| 3. Path tracing | 0.3 | Button-to-table paths, API list, column impact, unprotected endpoints, queries in loops | planned |
+| 3. Path tracing | 0.3 | Button-to-table paths, API list, column impact, unprotected endpoints, queries in loops | ready, awaiting release |
 | 4. Languages | 0.4 | Go, Svelte and Vue, Python, C# | planned |
 | 5. History and health | 0.5 | Timeline, files that change together, duplicate code, architecture rules, health score | planned |
 | 6. Advanced | 0.6 → 1.0 | Notes, guided tours, "what if I delete this?", branch comparison, runtime recording, PR summary, HTML sharing, multiple repos | planned |
@@ -164,7 +173,7 @@ The installer is written to the `release` folder.
 | Command | What it does |
 |---|---|
 | `npm test` | Core tests |
-| `node packages/core/scripts/accuracy.ts` | Accuracy report |
+| `npm run accuracy`, `npm run accuracy:yol` | Accuracy reports for connections and path tracing |
 | `node packages/desktop/test/measure.mjs <folder>` | Speed and memory on a repository |
 
 ### Terminal command
@@ -177,6 +186,9 @@ Choose Settings > Terminal command > Install, then open a new terminal:
 | `fnatlas risk --base main --fail-on high` | Compares the branch with `main`; exits with code 1 when the risk is high |
 | `fnatlas impact <place>` | What would a change here affect? |
 | `fnatlas path <place> <place>` | Shortest path between two places |
+| `fnatlas api <address>` | A route's path from button to table; without an address, the full list |
+| `fnatlas table <table.column>` | Code that reads and writes this table or column |
+| `fnatlas alerts` | Unprotected routes, unanswered requests, queries in loops |
 | `fnatlas tests --run` | Runs only the affected tests |
 | `fnatlas unused`, `fnatlas cycles` | Code that looks unused, import cycles |
 | `fnatlas open` | Opens this folder's map |
@@ -192,7 +204,8 @@ Choose Settings > VS Code extension > Install. A line such as "affects 3 places"
 - Dynamic connections, such as names built at run time or `eval`, can be missed.
 - "Reached by a test" means there is a chain of connections from a test. It is not measured coverage.
 - Tests can be run with Vitest, Jest and `node --test`.
-- Path tracing (planned) will start with Express and plain HTML/JS only, with no ORM support in the first version.
+- Path tracing understands only Express with plain HTML/JS for now, and reads only SQL written in the code. There is no ORM support.
+- An "unprotected route" is always "possible": the sign-in check may happen somewhere else. A route "nobody calls" may be used by a mobile app or another service.
 - Accuracy will be lower for untyped JavaScript and Python than for TypeScript.
 - Windows x64 only.
 

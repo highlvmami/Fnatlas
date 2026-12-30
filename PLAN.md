@@ -2,7 +2,7 @@
 
 > See what your change touches.
 
-**Durum:** onaylandı. 0.1.0, 0.2.0 ve 0.2.1 hazır, yayın onayı bekliyor; sırada 3. aşama (0.3.0) var (30.12.2026).
+**Durum:** onaylandı. 0.1.0, 0.2.0, 0.2.1 ve 0.3.0 hazır, yayın onayı bekliyor; sırada 4. aşama (0.4.0) var (30.12.2026).
 
 Fnatlas bir kod reposunu gezilebilir, canlı bir 2B haritaya çeviren ücretsiz bir Windows programıdır. Bir dosya kaydedildiğinde değişikliğin dokunduğu yerler haritada yanar; bir düğmeden veritabanı tablosuna kadar giden yol izlenebilir.
 
@@ -44,9 +44,9 @@ Her aşama çalışan, test edilmiş ve kurulabilir bir sürümle biter. GitHub'
 | B4 | Yalnızca etkilenen testler | 2 | Düğmeyle başlar; önce `node --test`, Vitest, Jest | hazır (0.2.0) |
 | B5 | "Silsem ne olur?" | 6 | Grafiğin bellekteki kopyasında deneme; dosyaya dokunmaz | planlanan |
 | B6 | İki branch'i karşılaştırma | 6 | Dosyalar git nesnelerinden okunur, branch değiştirilmez | planlanan |
-| C1 | Düğme → API → servis → tablo | 3 | Bkz. bölüm 5 | planlanan |
-| C2 | API adresleri ve kullanıldıkları yerler | 3 | Express rotaları ile `fetch` ve sarmalayıcı çağrıları eşlenir | planlanan |
-| C3 | Tabloyu okuyan ve yazan kod | 3 | Koddaki SQL metni ayrıştırılır; veritabanına bağlanılmaz | planlanan |
+| C1 | Düğme → API → servis → tablo | 3 | Bkz. bölüm 5 | hazır (0.3.0) |
+| C2 | API adresleri ve kullanıldıkları yerler | 3 | Express rotaları ile `fetch` ve sarmalayıcı çağrıları eşlenir | hazır (0.3.0) |
+| C3 | Tabloyu okuyan ve yazan kod | 3 | Koddaki SQL metni ayrıştırılır; veritabanına bağlanılmaz | hazır (0.3.0) |
 | C4 | Çalışma anı kaydı | 6 | Kullanıcı başlatır; yalnızca fonksiyon kimliği, sıra ve süre | planlanan |
 | D1 | Kullanılmayan kod ve dosyalar | 2 | Giriş noktalarından ulaşılamayanlar; yalnızca öneri | hazır (0.2.0) |
 | D2 | Döngüsel bağımlılıklar | 2 | Güçlü bağlı bileşenler (Tarjan) | hazır (0.2.0) |
@@ -78,10 +78,10 @@ Toplam 38 madde: 7 + 10 + 3 + 4 + 6 + 8.
 | ID | Özellik | Aşama | Nasıl yapılacak | Durum |
 |---|---|---|---|---|
 | EK1 | Etki geçmişi | 1 | Her kaydın etki sonucu yerelde saklanır; seçilince haritada yeniden yanar | hazır (0.1.0) |
-| EK2 | Kırılan sözleşme uyarısı | 2 ve 3 | Eski ve yeni imza (3. aşamada API adresi ve yöntemi) karşılaştırılır; eski hâliyle çağıranlar ayrı renk ve simgeyle gösterilir | fonksiyonlar hazır (0.2.0), API'ler planlanan |
-| EK3 | Korumasız adres kontrolü | 3 | Giriş kontrolü ara katmanından geçmeden tabloya yazan rotalar; sonuç her zaman "olası" | planlanan |
+| EK2 | Kırılan sözleşme uyarısı | 2 ve 3 | Eski ve yeni imza (3. aşamada API adresi ve yöntemi) karşılaştırılır; eski hâliyle çağıranlar ayrı renk ve simgeyle gösterilir | fonksiyonlar hazır (0.2.0), API'ler hazır (0.3.0) |
+| EK3 | Korumasız adres kontrolü | 3 | Giriş kontrolü ara katmanından geçmeden tabloya yazan rotalar; sonuç her zaman "olası" | hazır (0.3.0) |
 | EK4 | Rehberli tur | 6 | Haritada sıralı duraklar ve notlar; G4'ün HTML çıktısına da girer | planlanan |
-| EK5 | Ortam değişkeni haritası | 3 | `process.env.X` gibi kullanımlar koddan okunur; yalnızca adlar, `.env` açılmaz | planlanan |
+| EK5 | Ortam değişkeni haritası | 3 | `process.env.X` gibi kullanımlar koddan okunur; yalnızca adlar, `.env` açılmaz | hazır (0.3.0) |
 | EK6 | npm paket haritası | 5 | `package.json` ile içe aktarmalar karşılaştırılır; hiç kullanılmayan "olası" | planlanan |
 | EK7 | TODO ve FIXME | 5 | Yorumlardan toplanır, haritada katman olarak açılır | planlanan |
 | EK8 | Kaldığın yerden devam | 2 | Son bakılan yerler, kamera konumu ve commit'lenmemiş değişiklikler | hazır (0.2.1) |
@@ -93,9 +93,9 @@ Toplam 38 madde: 7 + 10 + 3 + 4 + 6 + 8.
 | EK14 | Odak görünümü | 2 | Seçilenin 1-3 adım çevresi kalır, gerisi silikleşir | hazır (0.2.1) |
 | EK15 | "Neden bağlı?" | 1 | Bağlantının kanıt satırı ve kesin/olası gerekçesi | hazır (0.1.0) |
 | EK16 | Bağlantı düzeltme | 2 | Elle gizlenen ve eklenen bağlantılar yerelde saklanır, "elle" diye işaretlenir | hazır (0.2.1) |
-| EK17 | Sütun etkisi | 3 | C1'in tersi: tablo ya da sütundan koda, API'ye ve düğmeye; `SELECT *` "olası" | planlanan |
-| EK18 | Döngüde sorgu | 3 | Döngü içinden doğrudan ya da dolaylı veritabanı çağrısı; dolaylı olanlar "olası" | planlanan |
-| EK19 | Karşılığı olmayan istek | 3 | Sunucuda bulunmayan adresler ve arayüzden hiç çağrılmayan rotalar | planlanan |
+| EK17 | Sütun etkisi | 3 | C1'in tersi: tablo ya da sütundan koda, API'ye ve düğmeye; `SELECT *` "olası" | hazır (0.3.0) |
+| EK18 | Döngüde sorgu | 3 | Döngü içinden doğrudan ya da dolaylı veritabanı çağrısı; dolaylı olanlar "olası" | hazır (0.3.0) |
+| EK19 | Karşılığı olmayan istek | 3 | Sunucuda bulunmayan adresler ve arayüzden hiç çağrılmayan rotalar | hazır (0.3.0) |
 | EK20 | README şeması | 6 | Klasör düzeyinde mimari şeması; SVG ya da Mermaid | planlanan |
 
 Toplam 38 madde ve 20 ek özellik.
@@ -211,6 +211,8 @@ fixtures/          elle doğrulanmış doğruluk projeleri
 
 İlk deneme projesinde ham bir sayımla 121 rota tanımı, 24 `app.use` kaydı, 87 olay dinleyicisi ve 212 SQL hazırlama çağrısı var; metni parçadan kurulan en az 5 SQL görüldü. Son grup "olası" kalacak.
 
+**0.3.0 sonucu:** LumoraSocial'da 122 rota, 135 istek ve 33 tablo bulundu; dışarı giden istekler dışında sunucuda karşılığı bulunamayan istek çıkmadı. 7 adres korumasız göründü; hepsi kayıt, çıkış, şifre sıfırlama, sosyal giriş ve e-posta doğrulama gibi herkese açık adresler. 3 adresi arayüz hiç çağırmıyor, kod aranarak doğrulandı.
+
 ## 6. Doğruluk ölçümü
 
 - **Test seti:** `fixtures/` altında küçük projeler. Her birinin beklenen bağlantıları kod okunarak elle yazılır; Fnatlas'ın çıktısından üretilmez.
@@ -228,6 +230,8 @@ fixtures/          elle doğrulanmış doğruluk projeleri
 **0.1.0 sonucu:** 12 projedeki 284 bağlantının 283'ü bulundu (%99,6). Kesin 271/271, olası 12/12 doğru. Kaçan tek bağlantı `eval` çağrısı. Bir bağlantı (`users.ts#describe -> shared/index.ts#Names`) ilk ölçümden sonra listeye eklendi; ilk yazımda unutulmuştu.
 
 **0.2.0 sonucu:** Aynı test seti, aynı sonuç: 283/284. Kırılan çağrı uyarısı LumoraSocial, Zelvo ve PackWhisper'ın son 1, 5, 15 ve 40 commit'inde denendi, yanlış alarm çıkmadı. Kullanılmayan kod önerisi LumoraSocial'da 2, Zelvo'da 5 yer verdi; adı geçen fonksiyonlar gerçekten kullanılmıyor, dosyalar elle çalıştırılan betikler.
+
+**0.3.0 sonucu:** 13 projede 361/362 (kesin 349/349, olası 12/12). Yol takibi için `fixtures/yol` eklendi: adres, istek, düğme, tablo ve uyarılardan oluşan 54 satırın 54'ü bulundu, yanlış çıkmadı. Bir düğme ("Hızlı sabitle") gerçek projede kaçtığı görülünce örneğe sonradan eklendi.
 
 LumoraSocial örneğinde rastgele 55 kesin bağlantının hepsi, 45 olası bağlantının 41'i doğru. Yanlış dördü aynı yerden: `getProvider` bir nesneyi seçip döndürüyor, program o nesnenin yöntemlerini de çağrılıyor sayıyor. Olası kuralları daha önce bu repoya bakılarak düzeltildiği için sonuç iyimser olabilir.
 
@@ -276,6 +280,7 @@ LumoraSocial'da son 0.2.1 paketi: ilk açılış 2,8 sn, yeniden açma 1,2 sn, o
 - C1 başlangıçta yalnızca Express ile düz HTML/JS'i destekler. React, Next.js, Svelte ve Go sunucuları sonraki iş.
 - EK17'de sütun düzeyi, sorguda sütun adı yazılıysa kesindir. EK18 döngünün kaç kez döneceğini bilemez, yalnızca yeri gösterir.
 - EK19'da dışarıdan (mobil uygulama, webhook) çağrılan rotalar "çağrılmıyor" görünebilir.
+- EK2'de commit karşılaştırması eski rotanın bağlandığı ön eki bilmez; bu yüzden commit riskindeki adres uyarısı "olası"dır. Kayıt anındaki uyarı eski hâli bildiği için kesin olabilir.
 - C3 yalnızca kodda görünen SQL'i okur. ORM desteği ilk sürümde yok.
 - C4 yalnızca Node.js ve tarayıcı JavaScript'inde çalışır, kaydedilen programı yavaşlatır. Değişken değeri, adres parametresi ve istek içeriği kaydedilmez.
 
