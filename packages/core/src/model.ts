@@ -98,7 +98,10 @@ export interface Broken {
   id: string;
   line: number;
   target: string;
-  reason: 'removed' | 'few' | 'many';
+  /** route: isteğin gittiği adres ya da yöntem artık yok */
+  reason: 'removed' | 'few' | 'many' | 'route';
+  /** route: karşılıksız kalan istek */
+  what?: string;
   given?: number;
   params?: { min: number; max: number | null };
   certain: boolean;

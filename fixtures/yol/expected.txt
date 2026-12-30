@@ -71,3 +71,8 @@ public/index.html -> public/eski.js
 public/index.html -> server.js#app.post('/iletisim')
 public/eski.js#temizle -> server.js#app.all('/api/durum')
 public/index.html -> public/eski.js#temizle
+public/app.js#satir -> public/app.js#hizliMenu
+public/app.js#satir -> public/app.js#yenile
+public/app.js#hizliMenu -> public/dom.js#menu
+public/app.js#hizliMenu -> public/istek.js#istek
+public/app.js#hizliMenu -> routes/posts.js#router.post('/:id/pin')

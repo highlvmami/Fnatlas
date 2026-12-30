@@ -50,7 +50,7 @@ export async function run(argv: string[], host: Host): Promise<number> {
     const cwd = path.resolve(host.cwd, opt.get('-C') ?? '.');
     if (!statSync(cwd, { throwIfNoEntry: false })?.isDirectory()) throw new Stop(T.noPlace(cwd));
     if (command === 'open') return host.open?.(path.resolve(cwd, rest[0] ?? '.')), 0;
-    if (!['risk', 'impact', 'path', 'unused', 'cycles', 'tests', 'serve'].includes(command)) throw new Stop(T.unknown(command));
+    if (!['risk', 'impact', 'path', 'unused', 'cycles', 'api', 'table', 'alerts', 'tests', 'serve'].includes(command)) throw new Stop(T.unknown(command));
     const fail = opt.get('--fail-on');
     if (fail !== undefined && fail !== 'medium' && fail !== 'high') throw new Stop(T.badOption(`--fail-on ${fail}`));
 
@@ -151,6 +151,39 @@ async function commands(command: string, args: string[], opt: Map<string, string
     return 0;
   }
 
+  if (command === 'api') {
+    const { routes } = graph.flow().report(), want = args.join(' ').toLowerCase();
+    const one = routes.find((x) => x.key.toLowerCase() === want), found = one ? [one] : routes.filter((x) => x.key.toLowerCase().includes(want));
+    if (json) return print(found.map((x) => (found.length === 1 ? { ...x, steps: graph.flow().path(x.key) } : x)));
+    if (found.length === 1) graph.flow().path(found[0]!.key).forEach((s, i) => host.out(`${i ? '  → ' : ''}${T.step[s.kind]}: ${s.text}${s.id ? `  ${dim(`${fileOf(s.id)}:${s.line}`)}` : ''}${maybe(s.certain)}`));
+    else list(T.api, found.map((x) => `${x.key}  ${dim(`${x.file}:${x.line}`)}${maybe(x.certain)}`));
+    if (!found.length) host.out(T.none);
+    return 0;
+  }
+  if (command === 'table') {
+    const { tables } = graph.flow().report(), [name, column] = (args[0] ?? '').split('.');
+    if (!name) {
+      if (json) return print(tables);
+      if (!tables.length) host.out(T.none);
+      return list(T.tables, tables.map((x) => `${x.name}  ${dim(x.columns.join(', '))}`)), 0;
+    }
+    const info = tables.find((x) => x.name.toLowerCase() === name.toLowerCase());
+    const col = column && info?.columns.find((x) => x.toLowerCase() === column.toLowerCase());
+    if (!info || (column && !col)) throw new Stop(T.noPlace(args[0]!));
+    const uses = graph.flow().column(info.name, col || null), routes = graph.flow().routesTo(uses.filter((u) => u.mode !== 'define').map((u) => u.id));
+    if (json) return print({ table: info.name, column: col || null, uses, routes: routes.map((x) => x.key) });
+    for (const m of ['write', 'read', 'define'] as const) list(T.mode[m], uses.filter((u) => u.mode === m).map((u) => `${nameOf(u.id)}  ${dim(`${fileOf(u.id)}:${u.line}`)}${maybe(u.certain)}`));
+    list(T.api, routes.map((x) => x.key));
+    return 0;
+  }
+  if (command === 'alerts') {
+    const { warnings } = graph.flow().report();
+    if (json) return print(warnings);
+    for (const k of ['unguarded', 'missing', 'loop', 'uncalled'] as const) list(T.alert[k], warnings.filter((w) => w.kind === k).map((w) => `${w.what}  ${dim(`${fileOf(w.id)}:${w.line}`)}${maybe(w.certain)}`));
+    if (!warnings.length) host.out(T.none);
+    return 0;
+  }
+
   const r = await risk(engine, opt.get('--base') ?? 'HEAD', opt.has('--staged'));
   if (command === 'tests') {
     const { runs, unknown } = testRuns(root, r.tests.map((t) => t.file));
@@ -173,7 +206,7 @@ async function commands(command: string, args: string[], opt: Map<string, string
   host.out(`${paint(1, T.risk)}: ${paint(r.level === 'high' ? 31 : r.level === 'medium' ? 33 : 32, T.level[r.level])}`);
   for (const w of r.why) host.out(`  • ${T.why[w]}`);
   host.out(dim(T.versus(r.base, r.files.length, r.changed.length)));
-  list(T.broken, r.broken.map((b) => `${paint(31, `${fileOf(b.id)}:${b.line}`)}  ${nameOf(b.target)} ${b.reason === 'removed' ? T.removed : T.few(b.given!, need(b.params!))}${maybe(b.certain)}`));
+  list(T.broken, r.broken.map((b) => `${paint(31, `${fileOf(b.id)}:${b.line}`)}  ${b.reason === 'route' ? `${b.what} ${T.noRoute}` : `${nameOf(b.target)} ${b.reason === 'removed' ? T.removed : T.few(b.given!, need(b.params!))}`}${maybe(b.certain)}`));
   list(T.untested, r.untested.map(label));
   list(T.changed, r.changed.map((c) => `${T.change[c.change]} ${label(c.id)}`));
   affected(r.items);

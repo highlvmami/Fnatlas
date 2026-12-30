@@ -23,7 +23,7 @@ function render(): void {
       ? [h('p', { class: 'empty' }, t(repo ? 'mini.empty' : 'mini.noRepo'))]
       : [
           h('p', { class: 'empty', role: 'status' }, items.length ? t('impact.summary', { changed: impact.changed.length, n: items.length }) : t('impact.none')),
-          ...broken.map((b) => row(b.id, 'bad', t(`broken.${b.reason}`, { target: nameOf(b.target), given: b.given ?? 0, min: b.params?.min ?? 0, max: b.params?.max ?? 0 }), b.certain)),
+          ...broken.map((b) => row(b.id, 'bad', t(`broken.${b.reason}`, { target: nameOf(b.target), given: b.given ?? 0, min: b.params?.min ?? 0, max: b.params?.max ?? 0, what: b.what ?? '' }), b.certain)),
           ...items.slice(0, 40).map((i) => row(i.id, i.depth === 1 ? 'h2' : 'h3', fileOf(i.id), i.certain)),
           ...(items.length > 40 ? [h('p', { class: 'empty' }, t('impact.more', { n: num(items.length - 40) }))] : []),
         ]),

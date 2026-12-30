@@ -20,7 +20,14 @@ function satir(post) {
     el('button', { onclick: () => http.sil(`/posts/${post.id}`) }, 'Sil'),
     el('button', { onclick: pinle }, 'Sabitle'),
     dugme('Yönetici yap', () => http.yaz(`/admin/users/${post.userId}/role`, { role: 'admin' })),
-    menu([{ label: 'Bildir', onClick: () => istek(`/reports/${post.id}`, { method: 'POST' }) }]));
+    menu([{ label: 'Bildir', onClick: () => istek(`/reports/${post.id}`, { method: 'POST' }) }]),
+    hizliMenu(post, () => yenile));
+}
+function hizliMenu(post, eleman) {
+  return menu([post.id && { label: 'Hızlı sabitle', onClick: async () => {
+    await istek(`/posts/${post.id}/pin`, { method: 'POST' });
+    eleman().remove();
+  } }]);
 }
 istek('/tags');
 fetch('https://example.com/sayac');

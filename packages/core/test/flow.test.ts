@@ -43,3 +43,15 @@ test('düğmeden tabloya adımlar sırayla çıkar ve önbellekten aynı gelir',
   expect(impact?.items.map((i) => i.id)).toContain('public/app.js#satir');
   e.close();
 }, 30000);
+
+test('adresi değişen rotanın eski istekleri uyarılır', async () => {
+  const d = copy(), e = await Engine.open(d, { createCompiler: createCompiler7 });
+  const f = path.join(d, 'routes/admin.js'), old = readFileSync(f, 'utf8');
+  writeFileSync(f, old.replace("'/users/:id/role'", "'/users/:id/rol'"));
+  const { impact } = await e.apply(['routes/admin.js']);
+  expect(impact?.broken?.filter((b) => b.reason === 'route')).toMatchObject([{ what: 'PATCH /api/admin/users/…/role', certain: true }]);
+  // Geri alınınca uyarı çıkmaz; yalnızca gövdenin değişmesi de adresi bozmaz.
+  writeFileSync(f, old + '\nexport const ek = 1;\n');
+  expect((await e.apply(['routes/admin.js'])).impact?.broken?.filter((b) => b.reason === 'route') ?? []).toEqual([]);
+  e.close();
+}, 30000);

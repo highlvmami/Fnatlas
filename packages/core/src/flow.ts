@@ -338,7 +338,9 @@ export class Flow {
     for (const { file, l } of bases) {
       const params = l.h.p !== undefined ? [l.h.p] : l.h.f !== undefined ? this.facts.get(file)!.blocks[l.h.f]!.p : [];
       for (const p of params) forward(l.from, p, l, nice(l.label), 0);
-      if (l.h.p === undefined && !(params.length && callsTo.has(l.from))) out.push({ file, l: { ...l, label: nice(l.label) }, start: this.startOf(file, l.h) });
+      // Kendi işi olmayıp yalnızca verilen fonksiyonu çağıran olay, verildiği yerlerde sayıldı.
+      const only = l.h.f !== undefined && params.length > 0 && callsTo.has(l.from) && !this.facts.get(file)!.blocks[l.h.f]!.to.length;
+      if (l.h.p === undefined && !only) out.push({ file, l: { ...l, label: nice(l.label) }, start: this.startOf(file, l.h) });
     }
     return out.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.l.line - b.l.line));
   }
@@ -426,6 +428,23 @@ export class Flow {
       if (used) r.routes.forEach((x) => { if (!x.callers.length && (x.method !== 'GET' || /^\/api\b/.test(x.path))) out.push({ kind: 'uncalled', what: x.key, id: x.handler?.id ?? x.file, line: x.line, certain: false }); });
     }
     return out;
+  }
+
+  /** Karşılığı olan istekler: "yer\nyöntem adres" → rotanın işleyicisi. Kayıttan önceki ve sonraki hâl karşılaştırılır. */
+  answered(): Map<string, { id: string; line: number; what: string; target: string; certain: boolean }> {
+    const out = new Map<string, { id: string; line: number; what: string; target: string; certain: boolean }>();
+    for (const m of this.matched) {
+      const r = m.routes[0], what = `${m.site.method ?? '?'} ${m.url}`;
+      if (r && m.url) out.set(`${m.site.from}\n${what}`, { id: m.site.from, line: m.site.line, what, target: this.rawRoutes[r.i]!.handler?.id ?? this.rawRoutes[r.i]!.file, certain: r.certain });
+    }
+    return out;
+  }
+  /** Bu istek hâlâ kodda mı? */
+  asks(key: string): boolean { return this.matched.some((m) => `${m.site.from}\n${m.site.method ?? '?'} ${m.url}` === key); }
+  /** Bu koda ulaşan rotalar */
+  routesTo(ids: readonly string[]): Route[] {
+    const r = this.report();
+    return r.routes.filter((x, i) => ids.some((id) => x.handler?.id === id || this.hits.routes[i]!.has(id)));
   }
 
   /** Sütunu ya da (ad verilmezse) tabloyu kullanan sorgular. `SELECT *` ve hangi tabloya ait olduğu yazmayan sütunlar olasıdır. */

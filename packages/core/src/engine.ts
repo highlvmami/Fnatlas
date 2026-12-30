@@ -224,6 +224,7 @@ export class Engine {
     }
     if (!created.length && !deleted.length && !changed.length) return { impact: null, files: [] };
 
+    const wired = changed.concat(deleted).some((f) => { const x = this.graph.results.get(f)?.facts; return !!x && (x.routes.length > 0 || x.routers.length > 0); }) ? this.graph.flow().answered() : null;
     const before = new Map<string, FileResult>();
     for (const f of [...changed, ...deleted]) before.set(f, this.graph.results.get(f)!);
     // Silinen sembollerin eski kullanıcıları, bağlantılar kopmadan önce alınır.
@@ -287,6 +288,11 @@ export class Engine {
     this.keep?.save(touched.map((f) => ({ result: this.graph.results.get(f)!, stamp: this.stamps.get(f)! })), deleted);
     if (!diff.length) return { impact: null, files: [...touched, ...deleted] };
     const broken = [...brokenCalls(this.graph, [...before.values()].flatMap((x) => x.symbols)), ...brokenNames(this.graph, lostSymbols, (f) => this.source(f))];
+    if (wired) {
+      const now = this.graph.flow().answered(), mine = new Set([...changed, ...created, ...deleted]);
+      // İsteğin kendisi de değiştiyse kırılma değil, yeni istektir.
+      for (const [k, x] of wired) if (!now.has(k) && this.graph.has(x.id) && this.graph.flow().asks(k) && !mine.has(fileOf(x.id))) broken.push({ id: x.id, line: x.line, target: x.target, reason: 'route', what: x.what, certain: x.certain });
+    }
     const draft = { time: Date.now(), files: [...changed, ...created, ...deleted], changed: diff, items, ...(broken.length ? { broken } : {}), ms: Math.round(performance.now() - t) };
     return { impact: this.keep?.addImpact(draft) ?? { ...draft, id: 0 }, files: [...touched, ...deleted] };
   }

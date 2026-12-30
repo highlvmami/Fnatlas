@@ -232,3 +232,18 @@ body.mini { grid-template-rows: 34px minmax(0, 1fr); background: var(--panel); b
 .mini .empty { padding: 8px 12px 4px; }
 .mini .row { padding: 4px 12px; }
 .mini .row .dot { display: inline-block; margin-right: 7px; vertical-align: -1px; }
+
+/* Yollar */
+.seg { display: flex; gap: 2px; margin: 10px 14px 0; padding: 2px; border-radius: 7px; background: var(--hover); }
+.seg button { flex: auto; padding: 4px 6px; border-radius: 5px; color: var(--muted); white-space: nowrap; }
+.seg [aria-pressed="true"] { background: var(--panel); color: var(--ink); font-weight: 600; }
+.seg span { margin-left: 5px; font-weight: 400; color: var(--muted); }
+.step.s-button::before, .step.s-route::before, .step.s-table::before { border-radius: 2px; }
+.step.s-guard::before { background: var(--muted); }
+.step.s-table::before { background: var(--used-by); }
+.tags { grid-column: 2; grid-row: 1; display: flex; gap: 5px; }
+.tag.mode.write { color: var(--used-by); font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; max-height: 116px; overflow: auto; }
+.chips button { padding: 2px 7px; border: 1px solid var(--line); border-radius: 5px; font: 12px/1.5 "Cascadia Mono", Consolas, monospace; }
+.chips [aria-pressed="true"] { border-color: var(--select); color: var(--select); }
+.head .warn { color: var(--ink); font-weight: 600; }

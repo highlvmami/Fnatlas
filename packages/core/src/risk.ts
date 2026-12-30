@@ -1,6 +1,8 @@
 import { brokenCalls, brokenNames } from './contract.ts';
 import type { Engine } from './engine.ts';
 import { git, isCode, isShown } from './files.ts';
+import { matchPath } from './flow.ts';
+import type { Graph } from './graph.ts';
 import { affectedTests, callable, isTest, testedBy } from './reach.ts';
 import { fileOf, type Broken, type FileResult, type Impact, type ImpactItem, type SymbolNode } from './model.ts';
 
@@ -57,6 +59,7 @@ export async function risk(engine: Engine, base = 'HEAD', staged = false): Promi
   }
   const items = graph.impact(changed.filter((c) => c.change !== 'removed' && graph.has(c.id)).map((c) => c.id));
   const broken = [...brokenCalls(graph, kept), ...brokenNames(graph, removed, (f) => engine.source(f))];
+  broken.push(...lostRoutes(graph, texts, (f) => engine.source(f)));
   const have = new Set(items.map((i) => i.id));
   // Silinen tanımı hâlâ kullananlar ve onların kullanıcıları
   for (const b of broken) if (b.reason === 'removed' && !have.has(b.id)) (have.add(b.id), items.push({ id: b.id, depth: 1, certain: b.certain, via: b.target }));
@@ -71,6 +74,29 @@ export async function risk(engine: Engine, base = 'HEAD', staged = false): Promi
   if (reached >= WIDE) why.push('wide');
   const level = !changed.length ? 'none' : why.includes('broken') || (why.includes('untested') && why.includes('wide')) ? 'high' : why.length ? 'medium' : 'low';
   return { base, files: shown, changed, items, broken, untested, tests: affectedTests(graph, items, shown), level, why };
+}
+
+/** Rota tanımları: `.get('/x'` ve `.route('/x').get(` */
+function routeTexts(text: string): Map<string, { method: string; path: string }> {
+  const out = new Map<string, { method: string; path: string }>();
+  const add = (method: string, path: string): void => void (path !== '/' && out.set(`${method.toUpperCase()} ${path}`, { method: method.toUpperCase(), path }));
+  for (const m of text.matchAll(/\.(get|post|put|patch|delete|all)\(\s*(['"`])(\/[^'"`\n]*)\2/g)) add(m[1]!, m[3]!);
+  for (const m of text.matchAll(/\.route\(\s*(['"`])(\/[^'"`\n]*)\1\s*\)([^;]*)/g)) for (const x of m[3]!.matchAll(/\.(get|post|put|patch|delete|all)\(/g)) add(x[1]!, m[2]!);
+  return out;
+}
+/** Eski dosyada olup yenisinde olmayan rotalara giden, artık karşılıksız istekler. Eski ön ek bilinmediği için "olası". */
+function lostRoutes(graph: Graph, texts: Map<string, string>, now: (f: string) => string | null): Broken[] {
+  const gone = [...texts].flatMap(([id, old]) => {
+    const have = routeTexts(now(id) ?? '');
+    return [...routeTexts(old)].filter(([k]) => !have.has(k)).map(([, r]) => ({ ...r, id, parts: r.path.split('/').length - 1 }));
+  });
+  if (!gone.length) return [];
+  return graph.flow().report().requests.flatMap((q) => {
+    if (q.external || !q.url || q.routes.length) return [];
+    const parts = q.url.split('?')[0]!.split('/');
+    const r = gone.find((g) => (g.method === 'ALL' || !q.method || g.method === q.method) && matchPath(g.path, '/' + parts.slice(-g.parts).join('/')) > 0);
+    return r ? [{ id: q.id, line: q.line, target: r.id, reason: 'route' as const, what: `${q.method ?? '?'} ${q.url}`, certain: false }] : [];
+  });
 }
 
 export function diffFiles(file: string, a: Pick<FileResult, 'symbols' | 'bodyHash'> | undefined, b: FileResult | undefined, out: Impact['changed'], gone?: SymbolNode[]): void {

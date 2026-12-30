@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -80,3 +80,20 @@ test('eklentinin kanalı: etki sayısı ve kaydetme', async () => {
   server.close();
   expect((await end).code).toBe(0);
 });
+
+test('api, table, alerts ve silinen adres', async () => {
+  const web = path.join(dir, 'yol'), at = (...a: string[]) => cli(...a, '-C', web);
+  cpSync(path.resolve(import.meta.dirname, '../../../fixtures/yol'), web, { recursive: true });
+  const git = (...x: string[]): unknown => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...x], { cwd: web, stdio: 'pipe' });
+  git('init', '-q'), git('add', '-A'), git('commit', '-qm', 'x');
+  const one = await at('api', 'DELETE', '/api/posts/:id');
+  expect(one.out.split('\n')[0]).toContain('Düğme: Sil');
+  expect(one.out).toContain('Tablo: posts');
+  expect((await at('api')).out).toContain('API adresleri');
+  expect((await at('table', 'posts.text')).out).toMatch(/Yazanlar[^]*createPost/);
+  expect((await at('table', 'yok')).code).toBe(2);
+  expect((await at('alerts')).out).toMatch(/Korumasız görünen adresler[^]*Sunucuda karşılığı olmayan/);
+  const f = path.join(web, 'routes/admin.js');
+  writeFileSync(f, readFileSync(f, 'utf8').replace("'/users/:id/role'", "'/users/:id/rol'"));
+  expect((await at('risk')).out).toContain('PATCH /api/admin/users/…/role isteğinin sunucuda karşılığı kalmadı  (olası)');
+}, 30000);

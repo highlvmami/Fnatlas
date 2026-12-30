@@ -11,6 +11,9 @@ export const TEXT = {
   path <yer> <yer>     İkisi arasındaki en kısa bağlantı yolu
   unused               Kullanılmıyor görünen kod ve dosyalar (yalnızca öneri)
   cycles               Birbirini döngüsel içe aktaran dosyalar
+  api [adres]          API adresleri; tek adres kalırsa düğmeden tabloya yolu
+  table [ad[.sütun]]   Tablolar; ad verilirse onu okuyan ve yazan yerler
+  alerts               Korumasız adres, karşılıksız istek, döngüde sorgu
   tests [--run]        Değişiklikten etkilenen testler; --run ile çalıştırır
   open [klasör]        Haritayı aç
 
@@ -29,7 +32,11 @@ Ortak seçenekler: --json, --all (listeleri kısaltma), -C <klasör>, --lang tr|
     why: { broken: 'Yeni tanıma uymayan çağrı var', 'maybe-broken': 'Yeni tanıma uymuyor olabilecek çağrı var', untested: 'Testten ulaşılamayan değişiklik var', wide: 'Etkisi geniş' },
     changed: 'Değişen', broken: 'Kırılan çağrılar', untested: 'Testi bulunamayan', affected: 'Etkilenen', direct: 'doğrudan', indirect: 'dolaylı', tests: 'Etkilenen testler',
     change: { added: '+', changed: '~', removed: '-' },
-    few: (g: number, m: string) => `${g} değer veriyor, ${m} gerekiyor`, removed: 'artık yok', maybe: 'olası',
+    few: (g: number, m: string) => `${g} değer veriyor, ${m} gerekiyor`, removed: 'artık yok', noRoute: 'isteğinin sunucuda karşılığı kalmadı',
+    api: 'API adresleri', tables: 'Tablolar', mode: { read: 'Okuyanlar', write: 'Yazanlar', define: 'Tanımlayanlar' },
+    step: { button: 'Düğme', code: 'Kod', request: 'İstek', route: 'Adres', guard: 'Ara katman', table: 'Tablo' },
+    alert: { unguarded: 'Korumasız görünen adresler', missing: 'Sunucuda karşılığı olmayan istekler', loop: 'Döngüde sorgu', uncalled: 'Arayüzden çağrılmayan adresler' },
+    maybe: 'olası',
     more: (n: number) => `… ${n} tane daha (--all)`,
     noPath: 'Aralarında bağlantı yolu bulunamadı.',
     unusedHead: (n: number) => `Kullanılmıyor görünen ${n} yer. Öneridir; dinamik kullanım görülemez.`,
@@ -50,6 +57,9 @@ Ortak seçenekler: --json, --all (listeleri kısaltma), -C <klasör>, --lang tr|
   path <place> <place> Shortest chain of connections between the two
   unused               Code and files that look unused (suggestions only)
   cycles               Files that import each other in a cycle
+  api [address]        API routes; a single match shows its path from button to table
+  table [name[.column]] Tables; with a name, the code that reads and writes it
+  alerts               Unprotected routes, unanswered requests, queries in loops
   tests [--run]        Tests affected by the change; --run runs them
   open [folder]        Open the map
 
@@ -68,7 +78,11 @@ Common options: --json, --all (don't shorten lists), -C <folder>, --lang tr|en, 
     why: { broken: 'Some calls no longer match the new definition', 'maybe-broken': 'Some calls may no longer match the new definition', untested: 'Some changes are not reached by any test', wide: 'Wide impact' },
     changed: 'Changed', broken: 'Broken calls', untested: 'No test found', affected: 'Affected', direct: 'direct', indirect: 'indirect', tests: 'Affected tests',
     change: { added: '+', changed: '~', removed: '-' },
-    few: (g: number, m: string) => `passes ${g}, needs ${m}`, removed: 'no longer exists', maybe: 'possible',
+    few: (g: number, m: string) => `passes ${g}, needs ${m}`, removed: 'no longer exists', noRoute: 'no longer has a route on the server',
+    api: 'API routes', tables: 'Tables', mode: { read: 'Read by', write: 'Written by', define: 'Defined in' },
+    step: { button: 'Button', code: 'Code', request: 'Request', route: 'Route', guard: 'Middleware', table: 'Table' },
+    alert: { unguarded: 'Routes that look unprotected', missing: 'Requests the server does not answer', loop: 'Queries in loops', uncalled: 'Routes the interface never calls' },
+    maybe: 'possible',
     more: (n: number) => `… ${n} more (--all)`,
     noPath: 'No chain of connections between them.',
     unusedHead: (n: number) => `${n} places look unused. These are suggestions; dynamic use can't be seen.`,

@@ -81,7 +81,7 @@ try {
     assert.ok((await ui.run('__fnatlas.shown().items.length')) > 1);
   });
   await step('commit riski: değişen, etkilenen ve kırılan çağrılar', async () => {
-    await ui.key('2', 50, 2);
+    await ui.key('3', 51, 2);
     await until('risk', async () => /risk/i.test(await text('#impact .level')));
     const f = path.join(repo, 'models/session.js');
     writeFileSync(f, readFileSync(f, 'utf8').replace('(cookie) =>', '(cookie, zorunlu) =>'));
@@ -98,7 +98,7 @@ try {
     await ui.run(`document.querySelector('#impact .tests .flat').click()`);
   });
   await step('sağlık sekmesi', async () => {
-    await ui.key('3', 51, 2);
+    await ui.key('4', 52, 2);
     await until('sonuç', async () => /Kullanılmıyor görün/.test(await text('#impact')) && !(await ui.run(`!!document.querySelector('#impact .body progress')`)));
     assert.match(await text('#impact'), /Döngüsel içe aktarma/);
   });
@@ -221,6 +221,35 @@ try {
     await until("commit'lenmemiş", async () => /Commit'lenmemiş/.test(await text('#impact')));
     assert.match(await text('#impact'), /Son baktığın/);
     assert.equal((await ui.run('__fnatlas.fixes()')).length, 2);
+  });
+  await step('yollar: adres, düğme, tablo ve sütun', async () => {
+    await ui.close();
+    const web = path.join(work, 'yol');
+    cpSync(path.resolve(import.meta.dirname, '../../../fixtures/yol'), web, { recursive: true });
+    ui = await launch({ args: [web] });
+    await ui.ready();
+    await ui.key('2', 50, 2);
+    await until('adresler', async () => /DELETE \/api\/posts\/:id/.test(await text('#side')));
+    await ui.run(`[...document.querySelectorAll('#side .row')].find(x => x.innerText.startsWith('DELETE /api/posts/:id\\n')).click()`);
+    const steps = await ui.run(`[...document.querySelectorAll('#panel .step b')].map(x => x.innerText)`);
+    assert.deepEqual(steps, ['Sil', 'DELETE /api/posts/…', 'DELETE /api/posts/:id', 'sayac', 'girisGerekli', 'deletePost', 'posts']);
+    await ui.run(`document.querySelector('#panel .step.s-table .row').click()`);
+    await until('tablo', async () => /createPost/.test(await text('#panel')));
+    await ui.run(`[...document.querySelectorAll('#panel .chips button')].find(x => x.innerText === 'text').click()`);
+    await until('sütun', async () => /posts\.text/.test(await text('#panel h2')));
+    assert.ok(!/deletePost/.test(await text('#panel')));
+  });
+  await step('yollar: uyarılar ve ortam değişkenleri', async () => {
+    await ui.run(`document.querySelectorAll('.seg button')[2].click()`);
+    const all = await text('#side');
+    for (const x of ['PATCH /api/admin/users/:id/role', 'POST /api/reports/…', 'GET /api/posts/:id', 'createPost']) assert.ok(all.includes(x), x);
+    await ui.run(`document.querySelectorAll('.seg button')[3].click()`);
+    assert.match(await text('#side'), /DB_PATH/);
+  });
+  await step('adres değişince eski adrese istek atan uyarılır', async () => {
+    const f = path.join(work, 'yol/routes/admin.js');
+    writeFileSync(f, readFileSync(f, 'utf8').replace("'/users/:id/role'", "'/users/:id/rol'"));
+    await until('uyarı', async () => { await ui.run(`__fnatlas.openTab('impact')`); return /PATCH \/api\/admin\/users\/…\/role isteğinin sunucudaki karşılığı kalmadı/.test(await text('#side')); });
   });
   await step('arayüzde hata yok', () => assert.deepEqual(ui.errors, []));
 } finally {

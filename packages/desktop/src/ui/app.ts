@@ -11,6 +11,7 @@ import { clock, num, setLang, t, type Key, type Lang } from './i18n.ts';
 import { painter } from './layers.ts';
 import { logo } from './logo.ts';
 import { MapView } from './map.ts';
+import { flowTab, type FlowTab } from './flow.ts';
 import { search } from './search.ts';
 import { EDITORS, openSettings as settingsDialog } from './settings.ts';
 
@@ -213,6 +214,7 @@ function travel(by: number): void {
     }
 }
 function select(id: string | null, keep = true): void {
+  flow?.closed();
   selected = id !== null && (graph.has(id) || map.layout.byId.has(id)) ? id : null;
   if (selected && keep && trail[at] !== selected) (trail = [...trail.slice(Math.max(0, at - 99), at + 1), selected]), (at = trail.length - 1);
   if (!selected) {
@@ -340,6 +342,7 @@ async function renderPanel(id: string, by: Edge[], uses: Edge[]): Promise<void> 
         file && h('button', { class: 'btn', onclick: () => void openEditor(file, s?.line ?? 1) }, icon('external'), t('panel.open', { editor: EDITORS[settings.editor] })),
         file && info?.analyzed && h('button', { class: 'btn', onclick: () => whatIf(id) }, icon('spark'), t('panel.whatIf')),
         file && info?.analyzed && h('button', { class: 'btn', onclick: () => startPath(id) }, icon('route'), t('panel.path')),
+        s && !s.parent && flow.routeOf(id) && h('button', { class: 'btn', onclick: () => flow.showRoute(flow.routeOf(id)!) }, icon('route'), t('flow.route')),
         file && info?.analyzed && h('button', { class: 'btn', onclick: () => startLink(id) }, icon('link'), t('fix.add')),
         h('label', { class: 'btn pick' }, t('focus.label'), depth),
       ),
@@ -437,7 +440,7 @@ function brokenRows(list: Broken[]): HTMLElement[] {
   return [heading(t('impact.broken'), 'bad', seen.length), ...long(seen.map((b) => {
     const el = row(b.id, () => goTo(b.id), tag(b.certain));
     const [, small] = el.children;
-    small!.textContent = `${t(`broken.${b.reason}`, { target: nameOf(b.target), given: b.given ?? 0, min: b.params?.min ?? 0, max: b.params?.max ?? 0 })} (${fileOf(b.id)}:${b.line})`;
+    small!.textContent = `${t(`broken.${b.reason}`, { target: nameOf(b.target), given: b.given ?? 0, min: b.params?.min ?? 0, max: b.params?.max ?? 0, what: b.what ?? '' })} (${fileOf(b.id)}:${b.line})`;
     small!.className = 'wrap';
     return el;
   }), 20)];
@@ -601,8 +604,22 @@ function testButton(tests: { file: string; certain: boolean }[]): HTMLElement[] 
   )];
 }
 
-// ---- sol panel: etki, commit riski, sağlık ----
-type Tab = 'impact' | 'risk' | 'health';
+// ---- yol takibi ----
+const flow: FlowTab = flowTab({
+  graph: () => graph, panel, row, tag, flat, long, goTo, title, place, allowed: (certain) => settings.possible || certain,
+  close: () => select(null), again: () => renderLeft(),
+  light: (ids, edges) => {
+    panelRun++;
+    selected = null;
+    map.setFocus(null);
+    map.select(ids[0] ?? null, { type: 'path', ids, edges });
+    map.reveal(ids);
+  },
+});
+
+// ---- sol panel: etki, yollar, commit riski, sağlık ----
+type Tab = 'impact' | 'flow' | 'risk' | 'health';
+const TABS: readonly Tab[] = ['impact', 'flow', 'risk', 'health'];
 let tab: Tab = 'impact';
 const tabs = h('div', { class: 'tabs', role: 'tablist' }), side = h('div', { class: 'body', role: 'tabpanel', id: 'side' });
 left.replaceChildren(tabs, side, testDock);
@@ -615,20 +632,20 @@ function openTab(next: Tab): void {
   if (next === 'health') void loadHealth();
 }
 function renderLeft(): void {
-  tabs.replaceChildren(...(['impact', 'risk', 'health'] as const).map((x) => h('button', { role: 'tab', 'aria-selected': String(tab === x), 'aria-controls': 'side', tabindex: tab === x ? 0 : -1, onclick: () => openTab(x) }, t(`tab.${x}`))));
+  tabs.replaceChildren(...TABS.map((x) => h('button', { role: 'tab', 'aria-selected': String(tab === x), 'aria-controls': 'side', tabindex: tab === x ? 0 : -1, onclick: () => openTab(x) }, t(`tab.${x}`))));
   left.setAttribute('aria-label', t(`tab.${tab}`));
   const top = side.dataset.tab === tab ? (side.querySelector('.scroll')?.scrollTop ?? 0) : 0;
   side.dataset.tab = tab;
   if (tab === 'impact') renderImpact();
   else if (tab === 'risk') renderRisk();
+  else if (tab === 'flow') flow.render(side);
   else renderHealth();
   side.querySelector('.scroll')?.scrollTo(0, top);
 }
 tabs.addEventListener('keydown', (e) => {
-  const by = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? 2 : 0;
+  const by = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? TABS.length - 1 : 0;
   if (!by) return;
-  const all: Tab[] = ['impact', 'risk', 'health'];
-  openTab(all[(all.indexOf(tab) + by) % 3]!);
+  openTab(TABS[(TABS.indexOf(tab) + by) % TABS.length]!);
   tabs.querySelector<HTMLElement>('[aria-selected="true"]')?.focus();
 });
 
@@ -964,7 +981,7 @@ function onEvent(e: AppEvent): void {
       map.refresh();
       // Açık sekme kayıtlar durulunca kendini yeniler.
       clearTimeout(refreshTimer);
-      refreshTimer = window.setTimeout(() => (tab === 'risk' ? void loadRisk(false) : tab === 'health' ? void loadHealth() : !shown && !traceOpen && void loadDirty()), 700);
+      refreshTimer = window.setTimeout(() => (tab === 'risk' ? void loadRisk(false) : tab === 'health' ? void loadHealth() : tab === 'flow' ? (renderLeft(), flow.refresh()) : !shown && !traceOpen && void loadDirty()), 700);
       break;
     }
     case 'failed':
@@ -1044,9 +1061,9 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     openSettings(e.key === 'F1' ? t('settings.group.keys') : '');
   } else if (settingsOpen()) return;
-  else if (e.ctrlKey && '123'.includes(e.key)) {
+  else if (e.ctrlKey && '1234'.includes(e.key)) {
     e.preventDefault();
-    openTab((['impact', 'risk', 'health'] as const)[Number(e.key) - 1]!);
+    openTab(TABS[Number(e.key) - 1]!);
     tabs.querySelector<HTMLElement>('[aria-selected="true"]')?.focus();
   } else if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
     e.preventDefault();
@@ -1064,7 +1081,7 @@ document.addEventListener('keydown', (e) => {
   } else if (e.key === 'Escape' && !settingsOpen()) {
     if (!repoMenu.hidden) repoMenu.hidden = true;
     else if (pathFrom) stopPath();
-    else if (selected) select(null);
+    else if (selected || flow.open()) select(null);
     else if (shown) show(null, false);
   }
 });
@@ -1085,4 +1102,4 @@ ready = true;
 for (const e of early.splice(0)) onEvent(e);
 if (sessionStorage.getItem('settings')) (sessionStorage.removeItem('settings'), openSettings());
 // Uçtan uca test ve hız ölçümü için salt okunur erişim.
-(window as unknown as { __fnatlas: unknown }).__fnatlas = { map, openTrace, setFocus, startLink, fixes: () => fixes, graph: () => graph, shown: () => shown, selected: () => selected, select, goTo, findPath, whatIf };
+(window as unknown as { __fnatlas: unknown }).__fnatlas = { map, openTrace, setFocus, startLink, flow, openTab, fixes: () => fixes, graph: () => graph, shown: () => shown, selected: () => selected, select, goTo, findPath, whatIf };

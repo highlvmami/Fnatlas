@@ -1,6 +1,6 @@
 {
   "name": "@fnatlas/core",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./model": "./src/model.ts",
     "./graph": "./src/graph.ts",
+    "./flow": "./src/flow.ts",
     "./reach": "./src/reach.ts",
     "./trace": "./src/trace.ts",
     "./lcov": "./src/lcov.ts"
