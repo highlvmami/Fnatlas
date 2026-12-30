@@ -7,6 +7,9 @@ export interface Mark {
   /** Yanmanın başlama gecikmesi (sn). */
   delay: number;
 }
+/** Kırmızı, yeşil, mavi, güç (0-1). */
+export type Tint = readonly [number, number, number, number];
+const NONE: Tint = [0, 0, 0, 0];
 export interface Palette {
   bg: number[];
   folder: number[];
@@ -24,9 +27,10 @@ layout(location=0) in vec2 corner;
 layout(location=1) in vec4 rect;
 layout(location=2) in vec4 info;   // üst kutunun boyu, tür, derinlik, seçili
 layout(location=3) in vec4 mark;   // ısı, kesin, gecikme, içeride yanan var
+layout(location=4) in vec4 tint;   // katman rengi ve gücü
 uniform vec4 view;                 // x, y, yakınlık, piksel oranı
 uniform vec2 size;
-out vec2 p; flat out vec2 half_; flat out vec4 vinfo; flat out vec4 vmark; flat out float alpha; flat out float open_;
+out vec2 p; flat out vec2 half_; flat out vec4 vinfo; flat out vec4 vmark; flat out vec4 vtint; flat out float alpha; flat out float open_;
 void main(){
   float z = view.z;
   float up = info.x * z;
@@ -39,13 +43,13 @@ void main(){
   half_ = px * .5;
   p = (corner - .5) * (px + glow * 2.);
   vec2 at = (rect.xy - view.xy) * z + half_ + p;
-  vinfo = info; vmark = mark;
+  vinfo = info; vmark = mark; vtint = tint;
   if (alpha <= 0. || min(px.x, px.y) < .6) { gl_Position = vec4(2., 2., 0., 1.); return; }
   gl_Position = vec4(at / size * vec2(2., -2.) + vec2(-1., 1.), 0., 1.);
 }`;
 const FS = `#version 300 es
 precision highp float;
-in vec2 p; flat in vec2 half_; flat in vec4 vinfo; flat in vec4 vmark; flat in float alpha; flat in float open_;
+in vec2 p; flat in vec2 half_; flat in vec4 vinfo; flat in vec4 vmark; flat in vec4 vtint; flat in float alpha; flat in float open_;
 uniform vec3 colors[10];
 uniform float time, motion, ratio;
 out vec4 o;
@@ -57,6 +61,7 @@ void main(){
   float aa = .75 / ratio;
   float inside = 1. - smoothstep(-aa, aa, d);
   vec3 fill = kind == 0 ? mix(colors[0], colors[1], mod(vinfo.z, 2.)) : kind == 1 ? colors[2] : kind == 3 ? colors[4] : colors[3];
+  fill = mix(fill, vtint.rgb, vtint.a * (kind == 1 ? mix(1., .4, open_) : 1.));
   vec3 edge = colors[5];
   float width = 1.;
   float a = inside;
@@ -95,7 +100,7 @@ void main(){
   o = vec4(c * a, a);
 }`;
 
-const STRIDE = 12;
+const STRIDE = 16;
 const kindCode = (b: Box): number => (b.kind === 'folder' ? 0 : b.kind === 'file' ? 1 : b.kind === 'type' || b.kind === 'member' ? 3 : 2);
 
 /** Bütün kutuları tek çağrıda çizer; gezinirken işlemciye iş düşmez. */
@@ -142,7 +147,7 @@ export class Renderer {
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     this.buffer = gl.createBuffer()!;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 4; i++) {
       gl.enableVertexAttribArray(i + 1);
       gl.vertexAttribPointer(i + 1, 4, gl.FLOAT, false, STRIDE * 4, i * 16);
       gl.vertexAttribDivisor(i + 1, 1);
@@ -168,7 +173,7 @@ export class Renderer {
     this.upload();
   }
   /** Yanma ve seçim. containers: içinde yanan yer olan kutular. */
-  setMarks(marks: Map<number, Mark>, containers: Map<number, Mark>, selected: Set<number>): void {
+  setMarks(marks: Map<number, Mark>, containers: Map<number, Mark>, selected: Set<number>, tint: (i: number) => Tint | null): void {
     for (let i = 0; i < this.count; i++) {
       const o = i * STRIDE, m = marks.get(i) ?? containers.get(i);
       this.data[o + 7] = selected.has(i) ? 1 : 0;
@@ -176,6 +181,7 @@ export class Renderer {
       this.data[o + 9] = m && !m.certain ? 0 : 1;
       this.data[o + 10] = m?.delay ?? 0;
       this.data[o + 11] = m && !marks.has(i) ? 1 : 0;
+      this.data.set(tint(i) ?? NONE, o + 12);
     }
     this.upload();
   }
@@ -201,7 +207,7 @@ export class Renderer {
     gl.bindVertexArray(this.vao);
     // İlk kutu görünmeyen kök klasördür.
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
-    for (let i = 0; i < 3; i++) gl.vertexAttribPointer(i + 1, 4, gl.FLOAT, false, STRIDE * 4, STRIDE * 4 + i * 16);
+    for (let i = 0; i < 4; i++) gl.vertexAttribPointer(i + 1, 4, gl.FLOAT, false, STRIDE * 4, STRIDE * 4 + i * 16);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.count - 1);
   }
 }

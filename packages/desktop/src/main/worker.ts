@@ -1,10 +1,12 @@
+import { spawn, type ChildProcess } from 'node:child_process';
 import { watch, type FSWatcher } from 'node:fs';
-import { createCompiler7, Engine, isShown, Store, type FileResult } from '@fnatlas/core';
+import path from 'node:path';
+import { churn, createCompiler7, Engine, isShown, isTest, risk, Store, testRuns, unused, type FileResult } from '@fnatlas/core';
 import type { AppEvent } from '../api.ts';
 
 /** Çözümleme arayüzden ayrı bir süreçte yapılır; büyük repoda bile pencere donmaz. */
-export type ToWorker = { type: 'open'; root: string; name: string; db: string; exclude: string[]; compiler: string } | { type: 'source'; id: number; file: string } | { type: 'clearImpacts' };
-export type FromWorker = AppEvent | { type: 'reply'; id: number; value: string | null };
+export type ToWorker = { type: 'open'; root: string; name: string; db: string; exclude: string[]; compiler: string } | { type: 'source'; id: number; file: string } | { type: 'clearImpacts' } | { type: 'query'; id: number; name: string; args: unknown[] } | { type: 'runTests'; files: string[] } | { type: 'stopTests' };
+export type FromWorker = AppEvent | { type: 'reply'; id: number; value: unknown };
 
 const port = process.parentPort;
 const send = (m: FromWorker): void => port.postMessage(m);
@@ -63,6 +65,47 @@ function settleSoon(wait = 500): void {
   );
 }
 
+async function query(name: string, args: unknown[]): Promise<unknown> {
+  if (!engine) throw new Error('repo açık değil');
+  const e = engine;
+  if (name === 'risk') return risk(e, String(args[0] ?? 'HEAD'));
+  if (name === 'unused') return unused(e.root, e.graph, (f) => e.source(f));
+  if (name === 'churn') return churn(e.root);
+  throw new Error('bilinmeyen soru');
+}
+
+// ---- testler: yalnızca kullanıcı düğmeye basınca ----
+let testing: ChildProcess | null = null;
+let stopped = false;
+function stopTests(): void {
+  stopped = true;
+  // Test çalıştırıcılar alt süreç açar; hepsi birlikte kapatılır.
+  if (testing?.pid) spawn('taskkill', ['/PID', String(testing.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' });
+}
+async function runTests(files: string[]): Promise<void> {
+  if (testing || !engine) return;
+  const e = engine;
+  const known = files.filter((f) => typeof f === 'string' && isTest(f) && e.graph.results.has(f));
+  const { runs, unknown } = testRuns(e.root, known);
+  stopped = false;
+  let code = 0;
+  send({ type: 'test', state: 'start', files: known.length });
+  for (const r of runs) {
+    if (stopped) break;
+    code = (await new Promise<number>((ok) => {
+      const p = (testing = spawn('node', r.args, { cwd: path.join(e.root, r.cwd), windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0' } }));
+      for (const s of [p.stdout!, p.stderr!]) {
+        s.setEncoding('utf8');
+        s.on('data', (text: string) => send({ type: 'test', state: 'output', text: text.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '') }));
+      }
+      p.on('error', (x) => (send({ type: 'test', state: 'output', text: (x as NodeJS.ErrnoException).code === 'ENOENT' ? 'Node.js bulunamadı / Node.js not found' : x.message }), ok(1)));
+      p.on('close', (c) => ok(c ?? 1));
+    })) || code;
+  }
+  testing = null;
+  send({ type: 'test', state: 'done', code: stopped ? null : code || (unknown.length ? 1 : 0), unknown });
+}
+
 function follow(root: string): void {
   watcher = watch(root, { recursive: true }, (event, name) => {
     if (name === null) rescan = true; // bildirim kuyruğu taştı
@@ -82,6 +125,14 @@ function follow(root: string): void {
 port.on('message', ({ data }: { data: ToWorker }) => {
   if (data.type === 'source') return send({ type: 'reply', id: data.id, value: engine?.source(data.file) ?? null });
   if (data.type === 'clearImpacts') return store?.clearImpacts();
+  if (data.type === 'stopTests') return stopTests();
+  if (data.type === 'runTests') return void runTests(data.files);
+  if (data.type === 'query') {
+    const { id, name, args } = data;
+    // Kayıtla aynı sıraya girer; yarım kalmış bir harita sorgulanmaz.
+    queue = queue.then(async () => send({ type: 'reply', id, value: await query(name, args).then((ok) => ({ ok }), (e: unknown) => ({ error: e instanceof Error ? e.message.split('\n')[0]! : String(e) })) }));
+    return;
+  }
   run(async () => {
     watcher?.close();
     engine?.close();

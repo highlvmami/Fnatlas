@@ -1,0 +1,9 @@
+{
+  "description": "See how many places each function affects, and open it on the Fnatlas code map.",
+  "untrusted": "Fnatlas only reads code; it never runs it.",
+  "showOnMap": "Show on Map",
+  "restart": "Restart Fnatlas",
+  "lens": "Show the number of affected places above functions.",
+  "lensMinimum": "Hide the line when fewer places than this are affected.",
+  "program": "Path to Fnatlas.exe. Leave empty to use the installed program."
+}

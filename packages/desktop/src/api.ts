@@ -1,13 +1,38 @@
+import type { Risk, Unused } from '@fnatlas/core';
 import type { FileResult, Impact } from '@fnatlas/core/model';
 
 /** Arayüz ile ana süreç arasındaki sözleşme. */
 export interface Settings {
+  language: 'system' | 'tr' | 'en';
   theme: 'system' | 'light' | 'dark';
+  /** Arayüz büyüklüğü, yüzde. */
+  scale: 90 | 100 | 110 | 125 | 150;
   motion: 'system' | 'on' | 'off';
+  layer: Layer;
+  /** Olası bağlantılar haritada ve listelerde görünsün mü? */
+  possible: boolean;
+  /** Etki kaç adıma kadar gösterilsin? 0: sınırsız. */
+  depth: 0 | 1 | 2 | 3;
+  editor: 'vscode' | 'vscode-insiders' | 'vscodium' | 'cursor' | 'windsurf';
+  reopen: boolean;
   checkUpdates: boolean;
   exclude: string[];
 }
-export const DEFAULT_SETTINGS: Settings = { theme: 'system', motion: 'system', checkUpdates: true, exclude: [] };
+/** Kutuların neye göre boyandığı. */
+export type Layer = 'none' | 'churn' | 'complexity' | 'tests';
+export const CHOICES = {
+  language: ['system', 'tr', 'en'], theme: ['system', 'light', 'dark'], scale: [90, 100, 110, 125, 150], motion: ['system', 'on', 'off'],
+  layer: ['none', 'churn', 'complexity', 'tests'], depth: [0, 1, 2, 3], editor: ['vscode', 'vscode-insiders', 'vscodium', 'cursor', 'windsurf'],
+} as const satisfies { [K in keyof Settings]?: readonly Settings[K][] };
+export const DEFAULT_SETTINGS: Settings = { language: 'system', theme: 'system', scale: 100, motion: 'system', layer: 'none', possible: true, depth: 0, editor: 'vscode', reopen: false, checkUpdates: true, exclude: [] };
+
+/** Çözümleyiciye sorulan, arayüzde hesaplanamayan sorular. */
+export interface Queries {
+  risk: { args: [base: string]; result: Risk };
+  unused: { args: []; result: Unused[] };
+  churn: { args: []; result: Record<string, number> };
+}
+export type QueryResult<T> = { ok: T } | { error: string };
 
 export interface Recent {
   path: string;
@@ -26,18 +51,32 @@ export type AppEvent =
   /** time: kaydın algılandığı an (Date.now) */
   | { type: 'patch'; files: FileResult[]; deleted: string[]; impact: Impact | null; time: number }
   | { type: 'failed'; message: string }
+  /** Kullanıcının başlattığı test çalıştırması. code: null ise durduruldu. */
+  | { type: 'test'; state: 'start'; files: number }
+  | { type: 'test'; state: 'output'; text: string }
+  | { type: 'test'; state: 'done'; code: number | null; unknown: string[] }
+  /** Dışarıdan (terminal, VS Code) istenen yer. */
+  | { type: 'goto'; place: string }
   | { type: 'update'; update: UpdateState }
   | { type: 'settings'; settings: Settings };
 
 export interface Bridge {
   invoke: {
-    (method: 'init'): Promise<{ version: string; settings: Settings; recents: Recent[]; update: UpdateState }>;
+    (method: 'init'): Promise<{ version: string; locale: string; /** Bir repo açılıyor. */ busy: boolean; settings: Settings; recents: Recent[]; update: UpdateState }>;
     (method: 'pickFolder' | 'checkUpdate' | 'installUpdate' | 'clearImpacts' | 'openReleases'): Promise<void>;
     (method: 'openRecent' | 'forgetRecent', path: string): Promise<void>;
     (method: 'recents'): Promise<Recent[]>;
     (method: 'source', file: string): Promise<string | null>;
     (method: 'openInEditor', file: string, line: number): Promise<boolean>;
     (method: 'saveSettings', settings: Settings): Promise<void>;
+    <N extends keyof Queries>(method: 'query', name: N, ...args: Queries[N]['args']): Promise<QueryResult<Queries[N]['result']>>;
+    (method: 'runTests', files: string[]): Promise<void>;
+    (method: 'stopTests'): Promise<void>;
+    /** Dil değişince arayüzü yeniden kurar. */
+    (method: 'reload'): Promise<void>;
+    /** Terminal komutunun kurulu olup olmadığı; install verilirse kurar ya da kaldırır. */
+    (method: 'terminal', install?: boolean): Promise<boolean>;
+    (method: 'installExtension'): Promise<boolean>;
   };
   openDropped: (file: File) => Promise<void>;
   on: (cb: (e: AppEvent) => void) => void;

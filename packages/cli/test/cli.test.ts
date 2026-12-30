@@ -1,8 +1,9 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import { afterAll, beforeAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { run } from '../src/cli.ts';
 
 let dir = '';
@@ -56,4 +57,26 @@ test('hatalar', async () => {
   expect((await cli('risk', '--kotu')).code).toBe(2);
   expect((await cli('risk', '--base', 'olmayan')).err).toContain('olmayan bulunamadı');
   expect((await cli('--version')).out).toBe('9.9.9\n');
+});
+
+test('eklentinin kanalı: etki sayısı ve kaydetme', async () => {
+  const pipe = `\\\\.\\pipe\\fnatlas-test-${process.pid}`, got: Record<string, unknown>[] = [];
+  let socket!: net.Socket;
+  const server = net.createServer((s) => {
+    socket = s;
+    s.on('data', (d) => got.push(...String(d).trim().split('\n').map((l) => JSON.parse(l) as Record<string, unknown>)));
+  }).listen(pipe);
+  const end = cli('serve', pipe);
+  const ask = async (m: Record<string, unknown>): Promise<unknown> => {
+    socket.write(JSON.stringify(m) + '\n');
+    return (await vi.waitUntil(() => got.find((x) => x.id === m.id), 5000))!.ok;
+  };
+  await vi.waitUntil(() => got.some((x) => x.ready), 10000);
+  expect(await ask({ id: 1, method: 'lens', file: 'b.js' })).toContainEqual(expect.objectContaining({ id: 'b.js#b', line: 1, possible: 0 }));
+  write('d.js', "import { b } from './b.js';\nexport const d = () => b(1, 2);\n");
+  expect(await ask({ id: 2, method: 'saved', files: ['d.js'] })).toEqual({ changed: true });
+  expect(await ask({ id: 3, method: 'impact', symbol: 'b.js#b' })).toContainEqual({ id: 'd.js#d', file: 'd.js', line: 2, depth: 1, certain: true });
+  socket.destroy();
+  server.close();
+  expect((await end).code).toBe(0);
 });

@@ -29,3 +29,15 @@ Hazırlık (30.12.2026)
 - Dosyaya yeni fonksiyon eklemek artık o dosyayı kullanan herkesi yakmıyor. Eksik bir fonksiyon eklenince onu bekleyen çağrı hemen bağlanıyor.
 - Programla gelen açık kaynak parçaların lisansları kurulum klasörüne eklendi.
 - README ekran görüntüleri, ölçülen doğruluk ve hızla yenilendi.
+
+0.2.0 (hazırlanıyor)
+- Sol panelde yeni "Commit riski" sekmesi: son commit'ten beri ne değişti, nereler etkilenir, neyin testi yok ve hangi çağrılar kırıldı, tek bakışta görünür. HEAD yerine başka bir commit ya da branch ile de karşılaştırılabilir.
+- Kırılan çağrılar: bir fonksiyonun aldığı değerler değişince ya da fonksiyon silinince, eski hâline göre yazılmış çağrılar satırıyla listelenir.
+- Etkilenen testler bulunur ve düğmeyle çalıştırılır. Testler yalnızca düğmeye basınca çalışır, istenince durdurulur. Vitest, Jest ve node --test desteklenir.
+- "Sağlık" sekmesi: kullanılmıyor görünen kod, döngüsel içe aktarmalar, en karmaşık fonksiyonlar ve testten ulaşılamayan yerler. Hiçbir şey kendiliğinden silinmez, hepsi öneridir.
+- Harita değişim sıklığına, karmaşıklığa ya da test durumuna göre renklendirilebilir.
+- fnatlas terminal komutu: risk, impact, path, unused, cycles, tests ve open. Ayarlardan tek düğmeyle kurulur ve kaldırılır.
+- VS Code eklentisi: her fonksiyonun üstünde kaç yerin etkilendiği yazar; "Haritada göster" programı o fonksiyonda açar. Ayarlardan kurulur.
+- Ayarlar gruplandı ve aranabilir oldu. Dil, yazı boyu, olası bağlantıları gizleme, etki derinliği, kod düzenleyici ve son repoyu açma ayarları eklendi.
+- Arayüz İngilizce de kullanılabilir.
+- Klavyeyle kullanım: haritada ok tuşlarıyla kutudan kutuya geçilir, Alt ve oklarla önceki seçime dönülür. Bütün kısayollar F1 ile açılır.

@@ -1,0 +1,98 @@
+{
+  "name": "fnatlas-vscode",
+  "displayName": "Fnatlas",
+  "description": "%description%",
+  "version": "0.2.0",
+  "publisher": "highlvmami",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "icon": "icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/highlvmami/Fnatlas.git"
+  },
+  "engines": {
+    "vscode": "^1.110.0"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "activationEvents": [
+    "onLanguage:javascript",
+    "onLanguage:javascriptreact",
+    "onLanguage:typescript",
+    "onLanguage:typescriptreact"
+  ],
+  "main": "./dist/extension.cjs",
+  "extensionKind": [
+    "ui"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true,
+      "description": "%untrusted%"
+    },
+    "virtualWorkspaces": false
+  },
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "fnatlas.showOnMap",
+        "title": "%showOnMap%",
+        "category": "Fnatlas"
+      },
+      {
+        "command": "fnatlas.restart",
+        "title": "%restart%",
+        "category": "Fnatlas"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "fnatlas.showOnMap",
+          "when": "resourceScheme == file && resourceExtname =~ /^\\.[cm]?[jt]sx?$/",
+          "group": "navigation@9"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "fnatlas.showOnMap",
+          "when": "resourceScheme == file"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Fnatlas",
+      "properties": {
+        "fnatlas.lens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%lens%"
+        },
+        "fnatlas.lensMinimum": {
+          "type": "number",
+          "default": 1,
+          "minimum": 0,
+          "description": "%lensMinimum%"
+        },
+        "fnatlas.program": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "%program%"
+        }
+      }
+    }
+  },
+  "devDependencies": {
+    "@fnatlas/cli": "*",
+    "@types/vscode": "1.110.0",
+    "@vscode/vsce": "^4.1.1"
+  }
+}

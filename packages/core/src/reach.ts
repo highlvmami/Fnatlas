@@ -1,5 +1,5 @@
 import type { Graph } from './graph.ts';
-import type { SymbolNode } from './model.ts';
+import { fileOf, type ImpactItem, type SymbolNode } from './model.ts';
 import { isTest } from './names.ts';
 
 export { isTest };
@@ -102,3 +102,15 @@ function shortest(group: string[], next: (f: string) => string[]): string[] {
   return best;
 }
 
+/** Etkilenen test dosyaları. Üst düzey kodu değişen dosyayı içe aktaran testler de alınır, ama "olası" sayılır. */
+export function affectedTests(graph: Graph, items: ImpactItem[], files: { path: string }[]): { file: string; certain: boolean }[] {
+  const out = new Map<string, boolean>();
+  for (const i of items) {
+    const f = fileOf(i.id);
+    if (isTest(f) && graph.results.has(f)) out.set(f, (out.get(f) ?? false) || i.certain);
+  }
+  for (const f of files) if (isTest(f.path) && graph.results.has(f.path)) out.set(f.path, true);
+  const bodies = items.filter((i) => i.depth === 0 && !i.id.includes('#')).map((i) => i.id);
+  if (bodies.length) for (const f of graph.importers(bodies, true)) if (isTest(f) && !out.has(f)) out.set(f, false);
+  return [...out].map(([file, certain]) => ({ file, certain })).sort((a, b) => a.file.localeCompare(b.file));
+}

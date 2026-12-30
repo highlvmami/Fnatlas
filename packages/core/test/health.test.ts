@@ -102,3 +102,12 @@ test('test çalıştırıcı bulunur, bilinmeyen söylenir', () => {
   expect(unknown).toEqual([]);
   expect(runs.map((r) => [r.runner, r.cwd, r.args.at(-1)])).toEqual([['node', '.', 'test/kayit.test.ts'], ['vitest', 'alt', 'a.test.ts']]);
 });
+
+test('başka dosyaya taşınıp yeniden dışa verilen tanım kırılmış sayılmaz', async () => {
+  const d = repo({ 'a.ts': 'export const sil = () => 1;\nexport const kal = () => 2;\n', 'b.ts': 'export const eski = 1;\n', 'index.ts': "export { sil, kal } from './a.ts';\nexport { eski } from './b.ts';\n", 'main.ts': "import { sil } from './index.ts';\nsil();\n" });
+  commit(d);
+  write(d, 'a.ts', 'export const kal = () => 2;\n');
+  write(d, 'b.ts', 'export const eski = 1;\nexport const sil = () => 1;\n');
+  write(d, 'index.ts', "export { kal } from './a.ts';\nexport { eski, sil } from './b.ts';\n");
+  expect((await risk(await engine(d))).broken).toEqual([]);
+});

@@ -1,7 +1,7 @@
 {
   "name": "fnatlas",
   "productName": "Fnatlas",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Kod reposunu canlı ve gezilebilir bir 2B haritaya çevirir.",
@@ -17,7 +17,7 @@
     "build": "node build.mjs",
     "start": "npm run build && electron .",
     "test:e2e": "npm run build && node test/e2e.mjs",
-    "dist": "node build.mjs --prod && electron-builder --win --x64 --publish never"
+    "dist": "node ../vscode/build.mjs && node build.mjs --prod && electron-builder --win --x64 --publish never"
   },
   "build": {
     "appId": "io.github.highlvmami.fnatlas",
@@ -28,13 +28,20 @@
       "buildResources": "build"
     },
     "files": [
-      "dist/**", "!dist/THIRD_PARTY_LICENSES.txt",
+      "dist/**",
+      "!dist/THIRD_PARTY_LICENSES.txt",
       "package.json",
       "!**/node_modules/**"
     ],
     "extraResources": [
-      { "from": "dist/THIRD_PARTY_LICENSES.txt", "to": "THIRD_PARTY_LICENSES.txt" },
-      { "from": "../../LICENSE", "to": "LICENSE" },
+      {
+        "from": "dist/THIRD_PARTY_LICENSES.txt",
+        "to": "THIRD_PARTY_LICENSES.txt"
+      },
+      {
+        "from": "../../LICENSE",
+        "to": "LICENSE"
+      },
       {
         "from": "../../node_modules/@typescript/typescript-win32-x64/lib",
         "to": "tsc"
@@ -46,6 +53,10 @@
       {
         "from": "../../node_modules/@typescript/typescript-win32-x64/NOTICE.txt",
         "to": "tsc/NOTICE.txt"
+      },
+      {
+        "from": "../vscode/dist/fnatlas-vscode.vsix",
+        "to": "vscode/fnatlas-vscode.vsix"
       }
     ],
     "electronLanguages": [
@@ -73,7 +84,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "shortcutName": "Fnatlas",
-      "artifactName": "Fnatlas-Setup-${version}.${ext}"
+      "artifactName": "Fnatlas-Setup-${version}.${ext}",
+      "include": "build/installer.nsh"
     },
     "publish": [
       {

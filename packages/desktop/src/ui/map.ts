@@ -1,6 +1,6 @@
 import type { Graph } from '@fnatlas/core/graph';
 import type { Edge, ImpactItem } from '@fnatlas/core/model';
-import { Renderer, type Mark, type Palette } from './gl.ts';
+import { Renderer, type Mark, type Palette, type Tint } from './gl.ts';
 import { buildLayout, type Box, type Layout } from './layout.ts';
 
 interface Link {
@@ -42,6 +42,11 @@ export class MapView {
   motion = true;
   onPick: (b: Box | null) => void = () => {};
   onOpen: (b: Box) => void = () => {};
+  /** Klavyeyle bir kutuya geçildi. */
+  onStep: (b: Box) => void = () => {};
+  /** Yalnızca kesin bağlantılar çizilsin. */
+  certainOnly = false;
+  private layer: ((b: Box) => Tint | null) | null = null;
   /** Hız ölçümü için. */
   onDrawn: (() => void) | null = null;
 
@@ -134,8 +139,21 @@ export class MapView {
     const s = this.selected ? this.boxOf(this.selected) : null;
     if (s) sel.add(s.index);
     if (this.mode.type === 'path') for (const id of this.mode.ids) sel.add(this.boxOf(id)?.index ?? -1);
-    this.gl.setMarks(this.marks, this.containers, sel);
+    // Etki yanarken katman geri çekilir; iki renk dili birbirine karışmaz.
+    const { layer } = this, soft = this.items.length ? 0.2 : 1;
+    this.gl.setMarks(this.marks, this.containers, sel, (i) => {
+      const c = layer?.(this.layout.boxes[i]!);
+      return c ? [c[0], c[1], c[2], c[3] * soft] : null;
+    });
     this.redraw();
+  }
+  setLayer(f: ((b: Box) => Tint | null) | null): void {
+    this.layer = f;
+    this.applyMarks();
+  }
+  color(name: string): [number, number, number] {
+    const x = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--' + name).trim().slice(1), 16);
+    return [(x >> 16) / 255, ((x >> 8) & 255) / 255, (x & 255) / 255];
   }
   select(id: string | null, mode: MapMode): void {
     this.selected = id;
@@ -199,6 +217,51 @@ export class MapView {
     this.redraw();
   }
 
+  /** Kutu ekranda ve seçilebilir boydaysa yerinde kalır, değilse oraya gidilir. */
+  ensure(id: string): void {
+    this.resize();
+    const b = this.boxOf(id);
+    if (!b) return;
+    const { x, y, z } = this.flight?.to ?? this.view;
+    const px = (b.x - x) * z, py = (b.y - y) * z, pw = b.w * z, ph = b.h * z;
+    const shown = !b.parent?.parent || open(b.parent, z);
+    if (!shown || pw < 26 || ph < 14 || px < 0 || py < 0 || px + pw > this.w || py + ph > this.h) this.flyTo(id);
+  }
+
+  // ---- klavyeyle kutudan kutuya ----
+  private neighbour(b: Box, dx: number, dy: number, among: Box[]): Box | null {
+    let best: Box | null = null, cost = Infinity;
+    for (const c of among) {
+      if (c === b) continue;
+      const along = dx ? (dx > 0 ? c.x - (b.x + b.w) : b.x - (c.x + c.w)) : dy > 0 ? c.y - (b.y + b.h) : b.y - (c.y + c.h);
+      if (along < -1) continue;
+      const off = dx ? Math.max(0, c.y - (b.y + b.h), b.y - (c.y + c.h)) * 4 + Math.abs(c.y - b.y) * 0.2 : Math.max(0, c.x - (b.x + b.w), b.x - (c.x + c.w)) * 4 + Math.abs(c.x - b.x) * 0.2;
+      if (along + off < cost) (cost = along + off), (best = c);
+    }
+    return best;
+  }
+  /** Yan kutu yoksa üst kutunun yanındakine geçer ve onun en yakın içeriğine girer. */
+  private beside(b: Box, dx: number, dy: number): Box | null {
+    if (!b.parent) return null;
+    const near = this.neighbour(b, dx, dy, b.parent.children);
+    if (near) return near;
+    const up = this.beside(b.parent, dx, dy);
+    if (!up?.children.length) return up;
+    const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    const far = (k: Box): number => Math.hypot(Math.max(k.x - cx, 0, cx - k.x - k.w), Math.max(k.y - cy, 0, cy - k.y - k.h));
+    return up.children.reduce((m, k) => (far(k) < far(m) ? k : m));
+  }
+  private step(dx: number, dy: number): void {
+    const now = this.selected ? this.boxOf(this.selected) : null;
+    const to = now ? this.beside(now, dx, dy) : (this.at(this.w / 2, this.h / 2) ?? this.layout.root.children[0]);
+    if (to) this.onStep(to);
+  }
+  private inward(way: 1 | -1): void {
+    const now = this.selected ? this.boxOf(this.selected) : null;
+    const to = way > 0 ? (now ?? this.layout.root).children.reduce<Box | null>((m, k) => (!m || k.y + k.x * 0.01 < m.y + m.x * 0.01 ? k : m), null) : now?.parent?.parent ? now.parent : null;
+    if (to) this.onStep(to);
+  }
+
   // ---- girdi ----
   private at(sx: number, sy: number, stop: (b: Box) => boolean = () => false): Box | null {
     const x = this.view.x + sx / this.view.z, y = this.view.y + sy / this.view.z;
@@ -260,7 +323,8 @@ export class MapView {
     );
     el.addEventListener('keydown', (e) => {
       const step = 90;
-      const keys: Record<string, () => void> = { ArrowLeft: () => this.pan(-step, 0), ArrowRight: () => this.pan(step, 0), ArrowUp: () => this.pan(0, -step), ArrowDown: () => this.pan(0, step), '+': () => this.zoom(1.3), '=': () => this.zoom(1.3), '-': () => this.zoom(1 / 1.3), '0': () => this.fit() };
+      const go = (x: number, y: number) => () => (e.shiftKey ? this.pan(x * step, y * step) : this.step(x, y));
+      const keys: Record<string, () => void> = { ArrowLeft: go(-1, 0), ArrowRight: go(1, 0), ArrowUp: go(0, -1), ArrowDown: go(0, 1), Enter: () => this.inward(1), Backspace: () => this.inward(-1), '+': () => this.zoom(1.3), '=': () => this.zoom(1.3), '-': () => this.zoom(1 / 1.3), '0': () => this.fit() };
       const f = !e.ctrlKey && !e.altKey && keys[e.key];
       if (f) (e.preventDefault(), f());
     });
@@ -302,6 +366,7 @@ export class MapView {
   private merge(edges: Iterable<Edge>): Link[] {
     const out = new Map<string, Link>();
     for (const e of edges) {
+      if (this.certainOnly && !e.certain) continue;
       const x = this.boxOf(e.from), y = this.boxOf(e.to);
       if (!x || !y) continue;
       const a = this.visible(x), b = this.visible(y);

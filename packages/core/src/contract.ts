@@ -35,6 +35,8 @@ export function brokenNames(graph: Graph, removed: Iterable<SymbolNode>, source:
     for (const f of users) {
       const r = graph.results.get(f), text = source(f);
       if (!r || !text || !any.test(text) || r.symbols.some((x) => shortName(x.name) === name) || r.edges.some((e) => shortName(nameOf(e.to)) === name)) continue;
+      // Tanım başka dosyaya taşınmış ve bu dosya onu yeni yerinden alıp yeniden dışa veriyor olabilir.
+      if (r.edges.some((e) => e.kind === 'import' && e.to !== s.file && graph.results.get(e.to)?.symbols.some((x) => x.exported && x.name === name))) continue;
       const imported = new RegExp(`\\{[^}]*(?<![\\w$])${escape(name)}(?![\\w$])[^}]*\\}\\s*(?:from\\b|=\\s*(?:await\\s+)?(?:import|require)\\b)`).test(text);
       let block = false, inImport = false;
       text.split('\n').forEach((raw, i) => {

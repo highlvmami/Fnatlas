@@ -1,8 +1,9 @@
-import { existsSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { execFile } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync, renameSync, unlinkSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, net, protocol, session, shell, utilityProcess, type UtilityProcess } from 'electron';
 import { autoUpdater } from 'electron-updater';
-import { DEFAULT_SETTINGS, type AppEvent, type Recent, type Settings, type UpdateState } from '../api.ts';
+import { CHOICES, DEFAULT_SETTINGS, type AppEvent, type Recent, type Settings, type UpdateState } from '../api.ts';
 import { compilerPath, data, readJson, repoDb } from './places.ts';
 import type { FromWorker, ToWorker } from './worker.ts';
 
@@ -22,9 +23,8 @@ function cleanSettings(x: unknown): Settings {
   const s = (x && typeof x === 'object' ? x : {}) as Partial<Settings>;
   const one = <T,>(v: unknown, list: readonly T[], d: T): T => (list.includes(v as T) ? (v as T) : d);
   return {
-    theme: one(s.theme, ['system', 'light', 'dark'] as const, DEFAULT_SETTINGS.theme),
-    motion: one(s.motion, ['system', 'on', 'off'] as const, DEFAULT_SETTINGS.motion),
-    checkUpdates: typeof s.checkUpdates === 'boolean' ? s.checkUpdates : true,
+    ...(Object.fromEntries(Object.entries(CHOICES).map(([k, list]) => [k, one(s[k as keyof Settings], list as readonly unknown[], DEFAULT_SETTINGS[k as keyof Settings])])) as Pick<Settings, keyof typeof CHOICES>),
+    ...(Object.fromEntries((['possible', 'reopen', 'checkUpdates'] as const).map((k) => [k, typeof s[k] === 'boolean' ? s[k] : DEFAULT_SETTINGS[k]])) as Pick<Settings, 'possible' | 'reopen' | 'checkUpdates'>),
     exclude: Array.isArray(s.exclude) ? s.exclude.filter((e): e is string => typeof e === 'string' && e.length < 300).slice(0, 200) : [],
   };
 }
@@ -35,7 +35,11 @@ let recents: Recent[] = [];
 let update: UpdateState = { state: 'idle' };
 let root: string | null = null;
 let worker: UtilityProcess | null = null;
-const replies = new Map<number, (v: string | null) => void>();
+const replies = new Map<number, (v: unknown) => void>();
+/** Kullanıcının başlattığı testler sürüyor. */
+let testing = false;
+/** Repo açılınca gidilecek yer. */
+let goal: string | null = null;
 let nextId = 1;
 
 const send = (e: AppEvent): void => {
@@ -54,7 +58,11 @@ function startWorker(): UtilityProcess {
     if (m.type === 'reply') {
       replies.get(m.id)?.(m.value);
       replies.delete(m.id);
-    } else send(m);
+    } else {
+      if (m.type === 'test' && m.state !== 'output') testing = m.state === 'start';
+      send(m);
+      if (m.type === 'opened' && goal) (send({ type: 'goto', place: goal }), (goal = null));
+    }
   });
   w.on('exit', () => {
     if (worker !== w) return;
@@ -77,9 +85,23 @@ function openRepo(dir: string): void {
   // Eski çözümleyici sürüyor olabilir; yeni repo temiz bir süreçte açılır.
   const old = worker;
   worker = null;
-  old?.kill();
+  // Süren test varsa alt süreçleriyle birlikte kapansın.
+  old?.postMessage({ type: 'stopTests' } satisfies ToWorker);
+  if (old) setTimeout(() => old.kill(), testing ? 600 : 0);
+  testing = false;
   post({ type: 'open', root, name, db: repoDb(root), exclude: settings.exclude, compiler: compilerPath() });
 }
+/** Çözümleyiciye sorar ve cevabını bekler. */
+const ask = (m: { type: 'source'; file: string } | { type: 'query'; name: string; args: unknown[] }): Promise<unknown> =>
+  new Promise((ok) => {
+    const id = nextId++;
+    replies.set(id, ok);
+    post({ ...m, id });
+  });
+/** Kullanıcının PATH'inde hazır bulunan klasör; PATH ayarına dokunmak gerekmez. */
+const shim = (): string => path.join(process.env.LOCALAPPDATA ?? app.getPath('home'), 'Microsoft', 'WindowsApps', 'fnatlas.cmd');
+/** Çıktı UTF-8'dir; terminalin kod sayfası sonra eski hâline döner. */
+const shimText = (): string => ['@echo off', 'setlocal', 'for /f "tokens=2 delims=:." %%a in (\'chcp\') do set "_cp=%%a"', 'chcp 65001 >nul', `"${process.execPath}" --cli %*`, 'set "_code=%errorlevel%"', 'chcp %_cp% >nul', 'exit /b %_code%', ''].join('\r\n');
 const isDir = (p: unknown): p is string => {
   try {
     return typeof p === 'string' && path.isAbsolute(p) && statSync(p).isDirectory();
@@ -89,7 +111,7 @@ const isDir = (p: unknown): p is string => {
 };
 
 const api: Record<string, (...a: unknown[]) => unknown> = {
-  init: () => ({ version: app.getVersion(), settings, recents, update }),
+  init: () => ({ version: app.getVersion(), locale: app.getLocale(), busy: !!root, settings, recents, update }),
   recents: () => recents,
   async pickFolder() {
     const r = await dialog.showOpenDialog(win!, { properties: ['openDirectory'] });
@@ -106,18 +128,33 @@ const api: Record<string, (...a: unknown[]) => unknown> = {
   },
   source(file) {
     if (typeof file !== 'string' || !worker) return null;
-    return new Promise<string | null>((ok) => {
-      const id = nextId++;
-      replies.set(id, ok);
-      post({ type: 'source', id, file });
-    });
+    return ask({ type: 'source', file });
+  },
+  query(name, ...args) {
+    if (!worker || typeof name !== 'string' || !args.every((a) => typeof a === 'string' && a.length < 200)) return { error: 'geçersiz istek' };
+    return ask({ type: 'query', name, args }).then((r) => r ?? { error: 'worker' });
+  },
+  runTests(files) {
+    if (worker && Array.isArray(files) && files.every((f) => typeof f === 'string')) post({ type: 'runTests', files });
+  },
+  stopTests: () => worker && post({ type: 'stopTests' }),
+  terminal(install) {
+    if (install === true && app.isPackaged) writeFileSync(shim(), shimText());
+    else if (install === false && existsSync(shim())) unlinkSync(shim());
+    return existsSync(shim());
+  },
+  async installExtension() {
+    const dir = path.join(process.resourcesPath, 'vscode'), file = existsSync(dir) ? readdirSync(dir).find((f) => f.endsWith('.vsix')) : undefined;
+    const command = { vscode: 'code', 'vscode-insiders': 'code-insiders', vscodium: 'codium', cursor: 'cursor', windsurf: 'windsurf' }[settings.editor];
+    if (!file) return false;
+    return new Promise<boolean>((ok) => execFile('cmd.exe', ['/d', '/c', command, '--install-extension', path.join(dir, file), '--force'], { windowsHide: true, timeout: 90_000 }, (e) => ok(!e)));
   },
   async openInEditor(file, line) {
     if (!root || typeof file !== 'string' || !Number.isInteger(line)) return false;
     const full = path.resolve(root, file);
     if (path.relative(root, full).startsWith('..') || path.isAbsolute(path.relative(root, full)) || !existsSync(full)) return false;
-    if (!app.getApplicationNameForProtocol('vscode://')) return false;
-    await shell.openExternal(`vscode://file/${full.replace(/\\/g, '/').split('/').map(encodeURIComponent).join('/').replace('%3A', ':')}:${line}`);
+    if (!app.getApplicationNameForProtocol(`${settings.editor}://`)) return false;
+    await shell.openExternal(`${settings.editor}://file/${full.replace(/\\/g, '/').split('/').map(encodeURIComponent).join('/').replace('%3A', ':')}:${line}`);
     return true;
   },
   clearImpacts: () => post({ type: 'clearImpacts' }),
@@ -126,9 +163,11 @@ const api: Record<string, (...a: unknown[]) => unknown> = {
     settings = cleanSettings(s);
     writeJson('settings.json', settings);
     nativeTheme.themeSource = settings.theme;
+    win?.webContents.setZoomFactor(settings.scale / 100);
     send({ type: 'settings', settings });
     if (root && old.exclude.join('\n') !== settings.exclude.join('\n')) openRepo(root);
   },
+  reload: () => win?.webContents.reload(),
   checkUpdate: () => checkUpdate(),
   installUpdate() {
     if (update.state === 'ready') autoUpdater.quitAndInstall(true, true);
@@ -168,6 +207,17 @@ async function checkUpdate(): Promise<void> {
 /** Komut satırında verilen klasör: Fnatlas.exe C:\repo */
 const folderArg = (argv: string[]): string | null => argv.slice(app.isPackaged ? 1 : 2).find((a) => !a.startsWith('-') && isDir(path.resolve(a))) ?? null;
 
+/** --goto=dosya:satır ya da --goto=dosya#ad */
+const goalArg = (argv: string[]): string | null => argv.find((a) => a.startsWith('--goto='))?.slice(7, 500) || null;
+function openFrom(argv: string[]): boolean {
+  const dir = folderArg(argv), place = goalArg(argv);
+  if (dir && path.resolve(dir).toLowerCase() !== root?.toLowerCase()) {
+    goal = place;
+    openRepo(path.resolve(dir));
+  } else if (place && root) send({ type: 'goto', place });
+  return !!dir;
+}
+
 function createWindow(): void {
   const dark = nativeTheme.shouldUseDarkColors;
   win = new BrowserWindow({
@@ -177,6 +227,7 @@ function createWindow(): void {
     backgroundColor: dark ? '#14171C' : '#F5F3EC',
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false, backgroundThrottling: !hidden },
   });
+  win.webContents.on('did-finish-load', () => win?.webContents.setZoomFactor(settings.scale / 100));
   win.once('ready-to-show', () => {
     if (!hidden) return win?.show();
     // Test penceresi ekranın dışında, odak almadan açılır; kareler gerçekten çizilir.
@@ -196,8 +247,7 @@ const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 's
 app.on('second-instance', (_e, argv) => {
   if (win?.isMinimized()) win.restore();
   win?.focus();
-  const dir = folderArg(argv);
-  if (dir) openRepo(dir);
+  openFrom(argv);
 });
 app.on('window-all-closed', () => app.quit());
 
@@ -223,11 +273,29 @@ void app.whenReady().then(() => {
     if (own(e) && isDir(p)) openRepo(p);
   });
   createWindow();
-  const dir = folderArg(process.argv);
-  if (dir) win!.webContents.once('did-finish-load', () => openRepo(path.resolve(dir)));
+  // VS Code eklentisi programın yerini buradan öğrenir.
+  if (app.isPackaged && !hidden) {
+    writeJson('program.json', { exe: process.execPath });
+    // Program başka klasöre kurulduysa terminal komutu yeni yeri göstersin.
+    if (existsSync(shim()) && readFileSync(shim(), 'utf8') !== shimText()) writeFileSync(shim(), shimText());
+  }
+  let loaded = false;
+  win!.webContents.on('did-finish-load', () => {
+    if (loaded) return void (root && openRepo(root)); // dil değişince pencere yeniden yüklenir
+    loaded = true;
+    if (!openFrom(process.argv) && settings.reopen && recents[0] && isDir(recents[0].path)) openRepo(recents[0].path);
+  });
   if (settings.checkUpdates) setTimeout(() => void checkUpdate(), 4000);
 });
-app.on('before-quit', () => {
+app.on('before-quit', (e) => {
+  if (testing && worker) {
+    // Önce test süreçleri kapanır, sonra program.
+    e.preventDefault();
+    testing = false;
+    post({ type: 'stopTests' });
+    setTimeout(() => app.quit(), 600);
+    return;
+  }
   root = null;
   worker?.kill();
 });

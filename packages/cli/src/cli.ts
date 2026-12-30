@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { statSync } from 'node:fs';
 import path from 'node:path';
 import { createCompiler7, cycles, Engine, fileOf, git, nameOf, risk, Store, testRuns, unused, type Risk } from '@fnatlas/core';
+import { serve } from './serve.ts';
 import { TEXT, type Lang } from './text.ts';
 
 export interface Host {
@@ -49,7 +50,7 @@ export async function run(argv: string[], host: Host): Promise<number> {
     const cwd = path.resolve(host.cwd, opt.get('-C') ?? '.');
     if (!statSync(cwd, { throwIfNoEntry: false })?.isDirectory()) throw new Stop(T.noPlace(cwd));
     if (command === 'open') return host.open?.(path.resolve(cwd, rest[0] ?? '.')), 0;
-    if (!['risk', 'impact', 'path', 'unused', 'cycles', 'tests'].includes(command)) throw new Stop(T.unknown(command));
+    if (!['risk', 'impact', 'path', 'unused', 'cycles', 'tests', 'serve'].includes(command)) throw new Stop(T.unknown(command));
     const fail = opt.get('--fail-on');
     if (fail !== undefined && fail !== 'medium' && fail !== 'high') throw new Stop(T.badOption(`--fail-on ${fail}`));
 
@@ -60,11 +61,13 @@ export async function run(argv: string[], host: Host): Promise<number> {
       createCompiler: (r, g) => createCompiler7(r, g, host.compiler),
       ...(store ? { store } : {}),
       exclude: host.exclude ?? [],
+      ephemeral: command === 'serve',
       onProgress: (p) => {
         if (p.stage === 'outline' && !told && !opt.has('--json')) (told = true), host.err(T.scanning);
       },
     });
     try {
+      if (command === 'serve') return await serve(engine, rest[0] ?? ''); // VS Code eklentisi için; yardımda yazmaz
       return await commands(command, rest, opt, engine, cwd, host, T);
     } finally {
       engine.close();

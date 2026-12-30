@@ -1,6 +1,7 @@
 // Gerçek uygulamayı görünmeden açar ve ana özellikleri dener. Kullanım: npm run test:e2e
 import assert from 'node:assert/strict';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { launch, sleep, until } from './drive.mjs';
@@ -8,6 +9,16 @@ import { launch, sleep, until } from './drive.mjs';
 const work = mkdtempSync(path.join(os.tmpdir(), 'fnatlas-repo-')), repo = path.join(work, 'deneme');
 cpSync(path.resolve(import.meta.dirname, '../../../fixtures/express'), repo, { recursive: true });
 writeFileSync(path.join(repo, '.env'), 'GIZLI_ANAHTAR=cok-gizli');
+writeFileSync(path.join(repo, '.gitignore'), '.env\nnode_modules/\n');
+writeFileSync(path.join(repo, 'package.json'), JSON.stringify({ name: 'deneme', main: 'server.js', type: 'module', scripts: { test: 'node --test' } }));
+writeFileSync(path.join(repo, 'posts.test.js'), `import test from 'node:test';\nimport { writeFileSync } from 'node:fs';\nimport { findSession } from './models/session.js';\ntest('oturum', () => { writeFileSync('calisti.txt', 'x'); if (typeof findSession !== 'function') throw new Error('yok'); });\n`);
+mkdirSync(path.join(repo, 'node_modules/better-sqlite3'), { recursive: true });
+writeFileSync(path.join(repo, 'node_modules/better-sqlite3/package.json'), '{"name":"better-sqlite3","main":"index.js"}');
+writeFileSync(path.join(repo, 'node_modules/better-sqlite3/index.js'), 'module.exports = class { prepare() { return {}; } };');
+const git = (...a) => execFileSync('git', ['-C', repo, '-c', 'user.name=deneme', '-c', 'user.email=deneme@example.com', '-c', 'core.autocrlf=false', ...a], { stdio: 'pipe' });
+git('init', '-q');
+git('add', '-A');
+git('commit', '-qm', 'ilk');
 let ui, failedCount = 0;
 const text = (sel) => ui.run(`document.querySelector(${JSON.stringify(sel)})?.innerText ?? ''`);
 async function step(name, fn) {
@@ -69,10 +80,66 @@ try {
     assert.match(await text('#impact .sum'), /değişseydi/);
     assert.ok((await ui.run('__fnatlas.shown().items.length')) > 1);
   });
+  await step('commit riski: değişen, etkilenen ve kırılan çağrılar', async () => {
+    await ui.key('2', 50, 2);
+    await until('risk', async () => /risk/i.test(await text('#impact .level')));
+    const f = path.join(repo, 'models/session.js');
+    writeFileSync(f, readFileSync(f, 'utf8').replace('(cookie) =>', '(cookie, zorunlu) =>'));
+    await until('kırılan çağrı', async () => /Kırılan çağrılar/.test(await text('#impact')));
+    assert.match(await text('#impact .level'), /Orta risk/);
+    assert.match(await text('#impact'), /en az 2 gerekiyor/);
+  });
+  await step('testler yalnızca düğmeyle çalışır', async () => {
+    assert.ok(!existsSync(path.join(repo, 'calisti.txt')));
+    await ui.run(`document.querySelector('#impact .run button').click()`);
+    await until('test sonucu', async () => /Testler (geçti|başarısız)/.test(await text('#impact .tests')));
+    assert.match(await text('#impact .tests'), /Testler geçti/);
+    assert.ok(existsSync(path.join(repo, 'calisti.txt')));
+    await ui.run(`document.querySelector('#impact .tests .flat').click()`);
+  });
+  await step('sağlık sekmesi', async () => {
+    await ui.key('3', 51, 2);
+    await until('sonuç', async () => /Kullanılmıyor görün/.test(await text('#impact')) && !(await ui.run(`!!document.querySelector('#impact .body progress')`)));
+    assert.match(await text('#impact'), /Döngüsel içe aktarma/);
+  });
+  await step('renk katmanları', async () => {
+    for (const v of ['churn', 'complexity', 'tests', 'none']) {
+      await ui.run(`(() => { const s = document.querySelector('#layers select'); s.value = '${v}'; s.dispatchEvent(new Event('change')); })()`);
+      if (v !== 'none') await until(v, () => ui.run(`document.querySelectorAll('#layers .keys i').length >= 2`));
+    }
+  });
+  await step('klavyeyle kutudan kutuya, geri dönme ve bölüm değiştirme', async () => {
+    await ui.run(`__fnatlas.goTo('server.js'); document.querySelector('#over').focus()`);
+    await ui.key('ArrowRight', 39);
+    const next = await ui.run('__fnatlas.selected()');
+    assert.notEqual(next, 'server.js');
+    await ui.key('Backspace', 8);
+    await ui.key('Enter', 13);
+    assert.ok(await ui.run('__fnatlas.selected()'));
+    await ui.run(`__fnatlas.goTo('db.js')`);
+    await ui.key('ArrowLeft', 37, 1);
+    assert.notEqual(await ui.run('__fnatlas.selected()'), 'db.js');
+    await ui.key('F6', 117);
+    assert.ok(await ui.run(`document.querySelector('#panel').contains(document.activeElement)`));
+  });
+  await step('ayarlarda arama ve İngilizce arayüz', async () => {
+    await ui.key(',', 188, 2);
+    await ui.type('terminal');
+    await until('süzme', async () => (await ui.run(`[...document.querySelectorAll('#settings .set')].filter(x => x.offsetParent).length`)) === 1);
+    const set = (key, value) => ui.run(`(() => { const s = document.querySelector('#settings [data-key="${key}"]'); s.value = '${value}'; s.dispatchEvent(new Event('change')); })()`);
+    await set('language', 'en');
+    await until('English', async () => (await text('#settings h2')) === 'Settings');
+    await ui.ready();
+    assert.match(await text('#impact .tabs'), /Commit risk/);
+    await set('language', 'tr');
+    await until('Türkçe', async () => (await text('#settings h2')) === 'Ayarlar');
+    await ui.ready();
+    await ui.run(`document.querySelector('#settings').close()`);
+  });
   await step('tema ayarı uygulanır ve saklanır', async () => {
     await ui.run(`document.querySelector('[aria-label="Ayarlar"]').click()`);
     for (const theme of ['light', 'dark']) {
-      await ui.run(`(() => { const s = document.querySelector('#settings select'); s.value = '${theme}'; s.dispatchEvent(new Event('change')); })()`);
+      await ui.run(`(() => { const s = document.querySelector('#settings [data-key="theme"]'); s.value = '${theme}'; s.dispatchEvent(new Event('change')); })()`);
       await until(theme, () => ui.run(`document.documentElement.dataset.theme === '${theme}'`));
     }
     assert.equal(JSON.parse(readFileSync(path.join(ui.data, 'settings.json'), 'utf8')).theme, 'dark');

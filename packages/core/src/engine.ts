@@ -20,6 +20,8 @@ export interface Progress {
 export interface EngineOptions extends ScanOptions {
   createCompiler: CompilerFactory;
   store?: Store;
+  /** Önbellekten okur ama sonraki değişiklikleri yazmaz (aynı repo başka bir süreçte de açıkken). */
+  ephemeral?: boolean;
   onProgress?: (p: Progress) => void;
 }
 
@@ -35,6 +37,7 @@ export class Engine {
   private readonly stamps = new Map<string, Stamp>();
   private readonly outlines = new Map<string, Outline>();
   private compiler: Compiler | null = null;
+  private keep: Store | null;
   private roots: string[] = [];
   /** Tanımı değişen dosyaların, sonradan yeniden bakılacak dolaylı kullanıcıları. */
   private pending = new Set<string>();
@@ -45,11 +48,13 @@ export class Engine {
   private constructor(root: string, opt: EngineOptions) {
     this.root = root;
     this.opt = opt;
+    this.keep = opt.store ?? null;
   }
 
   static async open(root: string, opt: EngineOptions): Promise<Engine> {
     const e = new Engine(root, opt);
     await e.scan();
+    if (opt.ephemeral) e.keep = null;
     return e;
   }
 
@@ -278,11 +283,11 @@ export class Engine {
     for (const i of lost) items.push({ ...i, depth: i.depth + 1, via: i.via ?? removed.find((r) => oldUsers.get(r)?.includes(i.id)) ?? null });
 
     const touched = [...new Set([...changed, ...created, ...near])];
-    this.opt.store?.save(touched.map((f) => ({ result: this.graph.results.get(f)!, stamp: this.stamps.get(f)! })), deleted);
+    this.keep?.save(touched.map((f) => ({ result: this.graph.results.get(f)!, stamp: this.stamps.get(f)! })), deleted);
     if (!diff.length) return { impact: null, files: [...touched, ...deleted] };
     const broken = [...brokenCalls(this.graph, [...before.values()].flatMap((x) => x.symbols)), ...brokenNames(this.graph, lostSymbols, (f) => this.source(f))];
     const draft = { time: Date.now(), files: [...changed, ...created, ...deleted], changed: diff, items, ...(broken.length ? { broken } : {}), ms: Math.round(performance.now() - t) };
-    return { impact: this.opt.store?.addImpact(draft) ?? { ...draft, id: 0 }, files: [...touched, ...deleted] };
+    return { impact: this.keep?.addImpact(draft) ?? { ...draft, id: 0 }, files: [...touched, ...deleted] };
   }
 
   /** Türü dolaylı yoldan değişmiş olabilecek dosyaları parça parça yeniler. Bağlantısı değişenleri döndürür. */
@@ -297,7 +302,7 @@ export class Engine {
       this.analyze([f]);
       if (JSON.stringify(this.graph.results.get(f)?.edges) !== old) files.push(f);
     }
-    if (files.length) this.opt.store?.save(files.map((f) => ({ result: this.graph.results.get(f)!, stamp: this.stamps.get(f)! })), []);
+    if (files.length) this.keep?.save(files.map((f) => ({ result: this.graph.results.get(f)!, stamp: this.stamps.get(f)! })), []);
     return { files, left: this.pending.size };
   }
 

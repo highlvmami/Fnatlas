@@ -1,0 +1,6 @@
+**
+!dist/extension.cjs
+!package.nls*.json
+!icon.png
+!README.md
+!LICENSE

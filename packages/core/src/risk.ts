@@ -1,7 +1,7 @@
 import { brokenCalls, brokenNames } from './contract.ts';
 import type { Engine } from './engine.ts';
 import { git, isCode, isShown } from './files.ts';
-import { callable, isTest, testedBy } from './reach.ts';
+import { affectedTests, callable, isTest, testedBy } from './reach.ts';
 import { fileOf, type Broken, type FileResult, type Impact, type ImpactItem, type SymbolNode } from './model.ts';
 
 export interface Risk {
@@ -70,7 +70,7 @@ export async function risk(engine: Engine, base = 'HEAD', staged = false): Promi
   if (untested.length) why.push('untested');
   if (reached >= WIDE) why.push('wide');
   const level = !changed.length ? 'none' : why.includes('broken') || (why.includes('untested') && why.includes('wide')) ? 'high' : why.length ? 'medium' : 'low';
-  return { base, files: shown, changed, items, broken, untested, tests: affectedTests(engine, items, shown), level, why };
+  return { base, files: shown, changed, items, broken, untested, tests: affectedTests(graph, items, shown), level, why };
 }
 
 export function diffFiles(file: string, a: Pick<FileResult, 'symbols' | 'bodyHash'> | undefined, b: FileResult | undefined, out: Impact['changed'], gone?: SymbolNode[]): void {
@@ -85,17 +85,4 @@ export function diffFiles(file: string, a: Pick<FileResult, 'symbols' | 'bodyHas
   if (!a) out.push({ id: file, change: 'added' });
   else if (!b) out.push({ id: file, change: 'removed' });
   else if (a.bodyHash !== b.bodyHash) out.push({ id: file, change: 'changed' });
-}
-
-/** Etkilenen test dosyaları. Üst düzey kodu değişen dosyayı içe aktaran testler de alınır, ama "olası" sayılır. */
-export function affectedTests(engine: Engine, items: ImpactItem[], files: { path: string }[]): Risk['tests'] {
-  const out = new Map<string, boolean>();
-  for (const i of items) {
-    const f = fileOf(i.id);
-    if (isTest(f) && engine.graph.results.has(f)) out.set(f, (out.get(f) ?? false) || i.certain);
-  }
-  for (const f of files) if (isTest(f.path) && engine.graph.results.has(f.path)) out.set(f.path, true);
-  const bodies = items.filter((i) => i.depth === 0 && !i.id.includes('#')).map((i) => i.id);
-  if (bodies.length) for (const f of engine.graph.importers(bodies, true)) if (isTest(f) && !out.has(f)) out.set(f, false);
-  return [...out].map(([file, certain]) => ({ file, certain })).sort((a, b) => a.file.localeCompare(b.file));
 }

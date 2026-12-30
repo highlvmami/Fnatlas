@@ -1,0 +1,9 @@
+{
+  "description": "Her fonksiyonun kaç yeri etkilediğini gör ve onu Fnatlas haritasında aç.",
+  "untrusted": "Fnatlas kodu yalnızca okur, çalıştırmaz.",
+  "showOnMap": "Haritada göster",
+  "restart": "Fnatlas'ı yeniden başlat",
+  "lens": "Fonksiyonların üstünde etkilenen yer sayısını göster.",
+  "lensMinimum": "Etkilenen yer sayısı bundan azsa satırı gizle.",
+  "program": "Fnatlas.exe dosyasının yolu. Boş bırakılırsa kurulu program kullanılır."
+}
