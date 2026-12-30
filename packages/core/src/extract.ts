@@ -16,6 +16,8 @@ interface Candidate {
   node: AstNode;
   from: string;
   use: 'call' | 'ref' | 'type' | 'extends' | 'key';
+  /** Çağrıda verilen değer sayısı; bilinmiyorsa yok. */
+  args?: number;
 }
 /** Bir dosyanın derleyiciye sormadan, yalnızca sözdiziminden çıkanları. */
 export interface Outline {
@@ -27,7 +29,7 @@ export interface Outline {
   byRange: Map<string, string>;
   candidates: Candidate[];
   props: [string, string][];
-  imports: { node: AstNode; spec: string; line: number }[];
+  imports: { node: AstNode; spec: string; line: number; typeOnly?: boolean; reexport?: boolean }[];
   /** import(`./x/${ad}.js`) kalıpları */
   globs: { pattern: RegExp; line: number }[];
   lineAt: (pos: number) => number;
@@ -96,6 +98,26 @@ export function outline(file: string, { root, text }: Ast, K: Kinds): Outline {
     return sym;
   };
 
+  const exportedNames = new Set<string>();
+  const hasExport = (n: AstNode | undefined): boolean => ((n?.modifiers ?? []) as AstNode[]).some((m) => m.kind === K.ExportKeyword);
+  /** Fonksiyonun kabul ettiği değer sayısını sembole yazar. Aşırı yüklemelerde en geniş aralık geçerlidir. */
+  const sign = (s: Sym, fn: AstNode | undefined): void => {
+    if (!fn?.parameters) return;
+    let min = 0, max: number | null = 0;
+    (fn.parameters as AstNode[]).filter((p) => !(p.name.kind === K.Identifier && p.name.text === 'this')).forEach((p, i) => {
+      if (p.dotDotDotToken) max = null;
+      else {
+        if (max !== null) max = i + 1;
+        if (!p.questionToken && !p.initializer) min = i + 1;
+      }
+    });
+    if (fn.body && fn.kind !== K.ArrowFunction && /\barguments\b/.test(text.slice(fn.body.pos, fn.body.end))) (min = 0), (max = null);
+    s.params = s.params ? { min: Math.min(s.params.min, min), max: s.params.max === null || max === null ? null : Math.max(s.params.max, max) } : { min, max };
+  };
+  const BRANCH = new Set<number>([K.IfStatement, K.ForStatement, K.ForInStatement, K.ForOfStatement, K.WhileStatement, K.DoStatement, K.CaseClause, K.CatchClause, K.ConditionalExpression]);
+  const LOGICAL = new Set<number>([K.AmpersandAmpersandToken, K.BarBarToken, K.QuestionQuestionToken]);
+  const branches = new Map<string, number>();
+
   type Ctx = { sym: Sym | null; type: boolean };
   const id = (c: Ctx): string => c.sym?.id ?? file;
   const children = (n: AstNode, c: Ctx): void => {
@@ -104,8 +126,9 @@ export function outline(file: string, { root, text }: Ast, K: Kinds): Outline {
       return undefined;
     });
   };
-  const push = (node: AstNode, c: Ctx, use: Candidate['use']): void => {
-    candidates.push({ node, from: id(c), use: use !== 'extends' && c.type ? 'type' : use });
+  const push = (node: AstNode, c: Ctx, use: Candidate['use'], args?: AstNode[]): void => {
+    const known = args && !args.some((a) => a.kind === K.SpreadElement);
+    candidates.push({ node, from: id(c), use: use !== 'extends' && c.type ? 'type' : use, ...(known ? { args: args.length } : {}) });
   };
 
   /** Kendi kutusu olmayan ya da başka yerde tanımlı fonksiyonların özellik adları. */
@@ -123,12 +146,14 @@ export function outline(file: string, { root, text }: Ast, K: Kinds): Outline {
       const name = keyText(p.name);
       if (name !== null && (p.kind === K.MethodDeclaration || p.kind === K.GetAccessor || p.kind === K.SetAccessor)) {
         const s = declare(name, 'function', p, owner, [p]);
+        if (p.kind === K.MethodDeclaration) sign(s, p);
         props.push([name, s.id, true]);
         children(p, { sym: s, type: false });
       } else if (name !== null && p.kind === K.PropertyAssignment) {
         const v = bare(p.initializer);
         if (isFn(v)) {
           const s = declare(name, 'function', p, owner, [p, v!]);
+          sign(s, v);
           props.push([name, s.id, true]);
           children(v!, { sym: s, type: false });
         } else if (v?.kind === K.ObjectLiteralExpression) {
@@ -182,13 +207,18 @@ export function outline(file: string, { root, text }: Ast, K: Kinds): Outline {
       const fnProp = m.kind === K.PropertyDeclaration && isFn(bare(m.initializer));
       if (name !== null && (m.kind === K.MethodDeclaration || m.kind === K.GetAccessor || m.kind === K.SetAccessor || fnProp)) {
         const ms = declare(name, 'method', m, s, [m], m.kind !== K.MethodDeclaration || !!m.body);
+        if (m.kind === K.MethodDeclaration || fnProp) sign(ms, fnProp ? bare(m.initializer) : m);
         if (m.name.kind !== K.PrivateIdentifier) props.push([name, ms.id, true]);
         children(m, { sym: ms, type: false });
-      } else children(m, c);
+      } else {
+        if (m.kind === K.Constructor) sign(s, m);
+        children(m, c);
+      }
     }
   };
 
   const visit = (n: AstNode, c: Ctx): void => {
+    if (c.sym && (BRANCH.has(n.kind) || (n.kind === K.BinaryExpression && LOGICAL.has(n.operatorToken.kind)))) branches.set(c.sym.id, (branches.get(c.sym.id) ?? 0) + 1);
     switch (n.kind) {
       case K.StringLiteral: case K.NoSubstitutionTemplateLiteral: case K.RegularExpressionLiteral:
       case K.TemplateHead: case K.TemplateMiddle: case K.TemplateTail: case K.JsxText:
@@ -199,8 +229,10 @@ export function outline(file: string, { root, text }: Ast, K: Kinds): Outline {
         return;
       case K.ImportDeclaration: case K.ExportDeclaration: {
         const m = n.moduleSpecifier as AstNode | undefined;
+        if (!m) for (const e of (n.exportClause?.elements ?? []) as AstNode[]) exportedNames.add(String((e.propertyName ?? e.name).text));
         if (m) {
-          imports.push({ node: m, spec: String(m.text), line: lineAt(begin(n)) });
+          const typeOnly = /^(?:import|export)\s+type\b(?!\s*(?:,|from\b))/.test(text.slice(begin(n), begin(n) + 40));
+          imports.push({ node: m, spec: String(m.text), line: lineAt(begin(n)), typeOnly, reexport: n.kind === K.ExportDeclaration });
           literals.push({ start: begin(m), end: m.end });
         }
         return;
@@ -212,18 +244,24 @@ export function outline(file: string, { root, text }: Ast, K: Kinds): Outline {
       }
       case K.FunctionDeclaration: {
         const s = declare(n.name ? String(n.name.text) : 'default', 'function', n, c.sym, [n], !!n.body);
+        s.exported ||= hasExport(n);
+        sign(s, n);
         n.forEachChild((k) => (k === n.name ? undefined : (visit(k, { sym: s, type: false }), undefined)));
         return;
       }
-      case K.ClassDeclaration:
-        visitClass(n, declare(n.name ? String(n.name.text) : 'default', 'class', n, c.sym, [n]));
+      case K.ClassDeclaration: {
+        const s = declare(n.name ? String(n.name.text) : 'default', 'class', n, c.sym, [n]);
+        s.exported ||= hasExport(n);
+        visitClass(n, s);
         return;
+      }
       case K.ClassExpression:
         if (c.sym?.ranges.length && byRange.get(`${n.pos}:${n.end}`) === c.sym.id) visitClass(n, c.sym);
         else children(n, c);
         return;
       case K.InterfaceDeclaration: case K.TypeAliasDeclaration: case K.EnumDeclaration: {
         const s = declare(String(n.name.text), 'type', n, c.sym, [n]);
+        s.exported ||= hasExport(n);
         const inner: Ctx = { sym: s, type: n.kind !== K.EnumDeclaration };
         for (const h of (n.heritageClauses ?? []) as AstNode[]) for (const t of h.types as AstNode[]) {
           const name = heritageName(t);
@@ -256,6 +294,8 @@ export function outline(file: string, { root, text }: Ast, K: Kinds): Outline {
         const top = topLevel(n);
         if (name !== null && (isFn(v) || cls || top)) {
           const s = declare(name, isFn(v) ? 'function' : cls ? 'class' : 'variable', n, c.sym, v && (isFn(v) || cls) ? [n, v] : [n]);
+          s.exported ||= hasExport(n.parent?.parent);
+          if (isFn(v)) sign(s, v);
           const inner: Ctx = { sym: s, type: false };
           if (n.type) visit(n.type, { sym: s, type: true });
           value(n.initializer, s, inner);
@@ -282,19 +322,36 @@ export function outline(file: string, { root, text }: Ast, K: Kinds): Outline {
         if (name === '') {
           if (isFn(v) || v?.kind === K.ClassExpression) {
             const s = declare('default', isFn(v) ? 'function' : 'class', n, c.sym, [n, v!]);
+            s.exported = true;
+            if (isFn(v)) sign(s, v);
             value(n.right, s, { sym: s, type: false });
-          } else value(n.right, c.sym, c);
-        } else if (v?.kind === K.Identifier) visit(v, c); // exports.x = x: asıl tanım x'tir
+          } else {
+            if (v?.kind === K.Identifier) exportedNames.add(String(v.text));
+            if (v?.kind === K.ObjectLiteralExpression) for (const p of v.properties as AstNode[]) {
+              const x = p.kind === K.ShorthandPropertyAssignment ? p.name : bare(p.initializer);
+              if (x?.kind === K.Identifier) exportedNames.add(String(x.text));
+              else if (keyText(p.name) !== null) exportedNames.add(keyText(p.name)!);
+            }
+            value(n.right, c.sym, c);
+          }
+        } else if (v?.kind === K.Identifier) (exportedNames.add(String(v.text)), visit(v, c)); // exports.x = x: asıl tanım x'tir
         else {
           const s = declare(name, isFn(v) ? 'function' : v?.kind === K.ClassExpression ? 'class' : 'variable', n, c.sym, [n, v!]);
+          s.exported = true;
+          if (isFn(v)) sign(s, v);
           value(n.right, s, { sym: s, type: false });
         }
         return;
       }
       case K.ExportAssignment: {
         const v = bare(n.expression);
-        if (v?.kind === K.Identifier) return; // export default x: yeni bir şey tanımlamaz
+        if (v?.kind === K.Identifier) {
+          exportedNames.add(String(v.text)); // export default x: yeni bir şey tanımlamaz
+          return;
+        }
         const s = declare('default', isFn(v) ? 'function' : v?.kind === K.ClassExpression ? 'class' : 'variable', n, null, [n, v!]);
+        s.exported = true;
+        if (isFn(v)) sign(s, v);
         value(n.expression, s, { sym: s, type: false });
         return;
       }
@@ -324,9 +381,9 @@ export function outline(file: string, { root, text }: Ast, K: Kinds): Outline {
           literals.push({ start: begin(args[0]), end: args[0].end });
           return;
         }
-        if (callee.kind === K.Identifier) push(callee, c, 'call');
+        if (callee.kind === K.Identifier) push(callee, c, 'call', args);
         else if (callee.kind === K.PropertyAccessExpression) {
-          push(callee.name, c, 'call');
+          push(callee.name, c, 'call', args);
           visit(callee.expression, c);
         } else if (callee.kind !== K.SuperKeyword && callee.kind !== K.ImportKeyword) visit(n.expression, c);
         for (const t of (n.typeArguments ?? []) as AstNode[]) visit(t, { ...c, type: true });
@@ -420,6 +477,10 @@ export function outline(file: string, { root, text }: Ast, K: Kinds): Outline {
 
   children(root, { sym: null, type: false });
 
+  for (const s of symbols) {
+    if (!s.parent && exportedNames.has(s.name)) s.exported = true;
+    if (s.kind === 'function' || s.kind === 'method' || s.kind === 'callback') s.complexity = 1 + (branches.get(s.id) ?? 0);
+  }
   const reach = new Map<string, [string, string]>();
   for (const [name, target, isId] of props) {
     const to = isId ? target : symbols.find((s) => s.kind === 'function' && shortName(s.name) === target)?.id;
@@ -513,16 +574,19 @@ export function link(o: Outline, ctx: LinkContext): FileResult {
   const { compiler, file } = { compiler: ctx.compiler, file: o.file };
   const K = compiler.K;
   const edges = new Map<string, Edge>();
-  const add = (from: string, to: string, kind: EdgeKind, certain: boolean, reason: Reason, line: number): void => {
-    if (from === to) return;
+  const add = (from: string, to: string, kind: EdgeKind, certain: boolean, reason: Reason, line: number, args?: number): Edge | null => {
+    if (from === to) return null;
     const key = `${from}\n${to}`;
     const old = edges.get(key);
-    if (!old) edges.set(key, { from, to, kind, certain, reason, line, count: 1 });
-    else if (certain && !old.certain) edges.set(key, { from, to, kind, certain, reason, line, count: old.count + 1 });
+    let e = old;
+    if (!old) edges.set(key, (e = { from, to, kind, certain, reason, line, count: 1 }));
+    else if (certain && !old.certain) edges.set(key, (e = { from, to, kind, certain, reason, line, count: old.count + 1 }));
     else {
       old.count++;
       if (certain === old.certain && old.kind === 'type' && kind !== 'type') old.kind = kind;
     }
+    if (args !== undefined && certain) (e!.calls ??= []).push([line, args]);
+    return e!;
   };
 
   // Dosyadan dosyaya
@@ -530,7 +594,13 @@ export function link(o: Outline, ctx: LinkContext): FileResult {
   const found = compiler.resolve(file, specs);
   o.imports.forEach((im, i) => {
     const target = found[i]?.decls[0]?.file ?? relative(file, im.spec, ctx.hasFile);
-    if (target) add(file, target, 'import', true, 'resolved', im.line);
+    if (!target) return;
+    const had = edges.get(`${file}\n${target}`);
+    const e = add(file, target, 'import', true, 'resolved', im.line);
+    if (!e) return;
+    if (im.typeOnly && (!had || had.typeOnly)) e.typeOnly = true;
+    else delete e.typeOnly;
+    if (im.reexport) e.reexport = true;
   });
   /** Adı çalışırken belli olan içe aktarmaların adayları; dışa verdikleri fonksiyonlar da adaydır. */
   const maybe = new Set<string>();
@@ -577,7 +647,7 @@ export function link(o: Outline, ctx: LinkContext): FileResult {
       }
       if (isAncestor(to, c.from, ctx)) continue;
       const kind: EdgeKind = c.use === 'extends' ? 'extends' : c.use === 'type' ? 'type' : ctx.symbol(to)?.kind === 'type' ? 'type' : c.use;
-      add(c.from, to, kind, true, 'resolved', line);
+      add(c.from, to, kind, true, 'resolved', line, kind === 'call' ? c.args : undefined);
     }
   });
   return {

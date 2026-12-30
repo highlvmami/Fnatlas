@@ -1,6 +1,8 @@
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import type { Compiler, CompilerFactory } from './compiler.ts';
+import { brokenCalls, brokenNames } from './contract.ts';
 import { groupFiles, staticRoots } from './config.ts';
 import { link, outline, type LinkContext, type Outline } from './extract.ts';
 import { ignoredByGit, isCode, isShown, listFiles, type ScanOptions } from './files.ts';
@@ -252,6 +254,7 @@ export class Engine {
       else if (!b) diff.push({ id: f, change: 'removed' });
       else if (a.bodyHash !== b.bodyHash) diff.push({ id: f, change: 'changed' });
     }
+    const lostSymbols = [...before.values()].flatMap((x) => x.symbols).filter((x) => !this.graph.symbols.has(x.id));
     const shape = diff.some((d) => d.change !== 'changed') || changed.some((f) => String(before.get(f)?.props) !== String(this.graph.results.get(f)?.props));
     const configs = [...changed, ...created, ...deleted].some(isConfig);
     this.pending = new Set([...this.pending, ...importers, ...(shape || configs ? this.codeFiles() : [])]);
@@ -277,7 +280,8 @@ export class Engine {
     const touched = [...new Set([...changed, ...created, ...near])];
     this.opt.store?.save(touched.map((f) => ({ result: this.graph.results.get(f)!, stamp: this.stamps.get(f)! })), deleted);
     if (!diff.length) return { impact: null, files: [...touched, ...deleted] };
-    const draft = { time: Date.now(), files: [...changed, ...created, ...deleted], changed: diff, items, ms: Math.round(performance.now() - t) };
+    const broken = [...brokenCalls(this.graph, [...before.values()].flatMap((x) => x.symbols)), ...brokenNames(this.graph, lostSymbols, (f) => this.source(f))];
+    const draft = { time: Date.now(), files: [...changed, ...created, ...deleted], changed: diff, items, ...(broken.length ? { broken } : {}), ms: Math.round(performance.now() - t) };
     return { impact: this.opt.store?.addImpact(draft) ?? { ...draft, id: 0 }, files: [...touched, ...deleted] };
   }
 
@@ -304,6 +308,31 @@ export class Engine {
       const a = this.stamps.get(f), b = now.has(f) ? this.stamp(f) : null;
       return !a || !b || a.mtime !== b.mtime || a.size !== b.size;
     });
+  }
+
+  /** Diskte olmayan metinlerin (ör. git'teki eski hâlin) sembolleri. Geçici klasörde yalnızca sözdizimi okunur. */
+  outlineTexts(texts: Map<string, string>): Map<string, Pick<FileResult, 'symbols' | 'bodyHash'>> {
+    const out = new Map<string, Pick<FileResult, 'symbols' | 'bodyHash'>>();
+    if (!texts.size) return out;
+    const dir = mkdtempSync(path.join(realpathSync(os.tmpdir()), 'fnatlas-eski-'));
+    let compiler: Compiler | null = null;
+    try {
+      for (const [f, t] of texts) {
+        mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
+        writeFileSync(path.join(dir, f), t);
+      }
+      compiler = this.opt.createCompiler(dir, groupFiles(dir, [...texts.keys()]));
+      for (const f of texts.keys()) {
+        const ast = compiler.ast(f);
+        if (!ast) continue;
+        const o = outline(f, ast, compiler.K);
+        out.set(f, { symbols: o.symbols.map(({ ranges: _r, hasBody: _h, ...x }) => x), bodyHash: o.bodyHash });
+      }
+    } finally {
+      compiler?.close();
+      rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+    }
+    return out;
   }
 
   /** Kod önizlemesi. Yalnızca haritadaki dosyalar okunabilir. */

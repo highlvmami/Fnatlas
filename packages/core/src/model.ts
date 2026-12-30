@@ -24,6 +24,11 @@ export interface SymbolNode {
   parent: string | null;
   /** Yorum ve boşluk dışındaki içeriğin özeti (iç sembollerinki hariç). */
   hash: string;
+  /** Karar noktası sayısı + 1. Yalnızca çalışan kodda; iç sembollerinki hariç. */
+  complexity?: number;
+  /** Kabul ettiği parametre sayısı; max null ise sınırsız. */
+  params?: { min: number; max: number | null };
+  exported?: boolean;
 }
 
 export type EdgeKind = 'call' | 'ref' | 'type' | 'extends' | 'dispatch' | 'import';
@@ -48,6 +53,12 @@ export interface Edge {
   /** Kanıtın dosyası; yazılmamışsa from tarafının dosyasıdır. */
   at?: string;
   count: number;
+  /** Çağrı yerleri: [satır, verilen değer sayısı]. Sayısı bilinmeyen (...liste) yerler yazılmaz. */
+  calls?: [number, number][];
+  /** import: yalnızca tür alıyor, çalışırken bağ kurmuyor. */
+  typeOnly?: boolean;
+  /** import: aldığını yeniden dışa veriyor. */
+  reexport?: boolean;
 }
 
 export interface FileResult {
@@ -69,12 +80,25 @@ export interface ImpactItem {
   via: string | null;
 }
 
+/** Tanımın yeni hâline uymayan çağrı. */
+export interface Broken {
+  /** Çağıran yer ve satırı. */
+  id: string;
+  line: number;
+  target: string;
+  reason: 'removed' | 'few' | 'many';
+  given?: number;
+  params?: { min: number; max: number | null };
+  certain: boolean;
+}
+
 export interface Impact {
   id: number;
   time: number;
   files: string[];
   changed: { id: string; change: 'added' | 'changed' | 'removed' }[];
   items: ImpactItem[];
+  broken?: Broken[];
   /** Kayıt algılandıktan sonra hesaplamanın sürdüğü süre (ms). */
   ms: number;
 }
