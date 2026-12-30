@@ -41,3 +41,6 @@ Hazırlık (30.12.2026)
 - Ayarlar gruplandı ve aranabilir oldu. Dil, yazı boyu, olası bağlantıları gizleme, etki derinliği, kod düzenleyici ve son repoyu açma ayarları eklendi.
 - Arayüz İngilizce de kullanılabilir.
 - Klavyeyle kullanım: haritada ok tuşlarıyla kutudan kutuya geçilir, Alt ve oklarla önceki seçime dönülür. Bütün kısayollar F1 ile açılır.
+- Başka dosyaya taşınıp aynı yerden dışa verilen bir fonksiyon artık "kırılan çağrı" sanılmıyor.
+- Kurulum dosyası hazır (116 MB). Kurma, terminal komutunu ekleme ve kaldırma denendi; kaldırınca terminal komutu da siliniyor. VS Code eklentisi gerçek VS Code'da denendi.
+- Doğruluk 0.1.0 ile aynı: 284 bağlantının 283'ü bulundu, yanlış çıkmadı. Hız hedeflerinin hepsi tuttu.

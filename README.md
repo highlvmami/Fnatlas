@@ -121,19 +121,21 @@ flowchart TB
   core --> V[VS Code eklentisi]
 ```
 
-## Ölçülen hız (0.1.0)
+## Ölçülen hız (0.2.0)
 
 Paketlenmiş programla, i5-1235U ve 8 GB RAM'li bir dizüstünde:
 
 | | LumoraSocial<br>71 dosya | Zelvo<br>278 dosya | Üretilmiş repo<br>2.000 dosya |
 |---|---|---|---|
-| Açılıştan haritaya, ilk tarama dahil | 1,9 sn | 3,3 sn | 7,6 sn |
-| Değişmemiş repoyu yeniden açma | 0,9 sn | 1,4 sn | 2,3 sn |
-| Kayıttan haritanın yanmasına, ortanca | 111 ms | 186 ms | 163 ms |
-| Kayıttan haritanın yanmasına, %95 | 202 ms | 407 ms | 493 ms |
-| Bellek, bütün süreçler | 267 MB | 376 MB | 779 MB |
+| Açılıştan haritaya, ilk tarama dahil | 1,9 sn | 3,5 sn | 5,7 sn |
+| Değişmemiş repoyu yeniden açma | 0,7 sn | 0,9 sn | 2,0 sn |
+| Kayıttan haritanın yanmasına, ortanca | 118 ms | 113 ms | 165 ms |
+| Kayıttan haritanın yanmasına, %95 | 181 ms | 307 ms | 229 ms |
+| Bellek, bütün süreçler | 271 MB | 197 MB* | 917 MB |
 
-Kayıt süreleri 20 kaydın sonucudur. Sonuçlar bilgisayarın o anki yüküne bağlı: 2.000 dosyalık repo, bellek neredeyse doluyken yapılan iki ölçümde 16 ve 23 saniyede tarandı, 5-6 saniyede yeniden açıldı.
+\* Ölçüm sırasında bilgisayarın belleği azaldığı için Windows programın bir bölümünü diske taşımıştı; 0.1.0'da aynı repo 376 MB kullanıyordu.
+
+Kayıt süreleri 20 kaydın sonucudur. Sonuçlar bilgisayarın o anki yüküne bağlı: 0.1.0'da 2.000 dosyalık repo, bellek neredeyse doluyken yapılan iki ölçümde 16 ve 23 saniyede tarandı, 5-6 saniyede yeniden açıldı.
 
 Kare hızı ekranın 60 Hz sınırında kaldı. Kurulum dosyası 116 MB. Hedefler [PLAN.md, bölüm 7](PLAN.md#7-hız-hedefleri)'de.
 

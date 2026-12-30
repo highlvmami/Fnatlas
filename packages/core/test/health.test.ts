@@ -87,7 +87,8 @@ test('commit öncesi risk özeti', async () => {
   expect(r.untested.sort()).toEqual(['src/kayit.ts#yardim', 'src/yeni.ts#yeni']);
   expect(r.tests).toEqual([{ file: 'test/kayit.test.ts', certain: true }]);
   expect([r.level, r.why]).toEqual(['medium', ['untested']]);
-  expect(readdirSync(os.tmpdir()).filter((x) => x.startsWith('fnatlas-eski-'))).toEqual([]);
+  // Aynı anda çalışan başka testlerin klasörleri kısa süre görünebilir.
+  await expect.poll(() => readdirSync(os.tmpdir()).filter((x) => x.startsWith('fnatlas-eski-')), { timeout: 8000 }).toEqual([]);
   await expect(risk(e, '--output=x')).rejects.toThrow();
 });
 test('commit’i olmayan repo', async () => {

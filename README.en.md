@@ -121,19 +121,21 @@ flowchart TB
   core --> V[VS Code extension]
 ```
 
-## Measured speed (0.1.0)
+## Measured speed (0.2.0)
 
 With the packaged app, on a laptop with an i5-1235U and 8 GB of RAM:
 
 | | LumoraSocial<br>71 files | Zelvo<br>278 files | Generated repo<br>2,000 files |
 |---|---|---|---|
-| Start to map, including the first scan | 1.9 s | 3.3 s | 7.6 s |
-| Reopening an unchanged repo | 0.9 s | 1.4 s | 2.3 s |
-| Save to map lighting up, median | 111 ms | 186 ms | 163 ms |
-| Save to map lighting up, 95th percentile | 202 ms | 407 ms | 493 ms |
-| Memory, all processes | 267 MB | 376 MB | 779 MB |
+| Start to map, including the first scan | 1.9 s | 3.5 s | 5.7 s |
+| Reopening an unchanged repo | 0.7 s | 0.9 s | 2.0 s |
+| Save to map lighting up, median | 118 ms | 113 ms | 165 ms |
+| Save to map lighting up, 95th percentile | 181 ms | 307 ms | 229 ms |
+| Memory, all processes | 271 MB | 197 MB* | 917 MB |
 
-Save times come from 20 saves. Results depend on how busy the computer is: in two runs with memory nearly full, the 2,000-file repo took 16 and 23 seconds to scan and 5-6 seconds to reopen.
+\* The computer was low on memory during this run, so Windows had moved part of the app to disk; the same repository used 376 MB in 0.1.0.
+
+Save times come from 20 saves. Results depend on how busy the computer is: in two 0.1.0 runs with memory nearly full, the 2,000-file repo took 16 and 23 seconds to scan and 5-6 seconds to reopen.
 
 The frame rate stayed at the display's 60 Hz limit. The installer is 116 MB. Targets are in [PLAN.md, section 7](PLAN.md#7-hız-hedefleri) (Turkish).
 

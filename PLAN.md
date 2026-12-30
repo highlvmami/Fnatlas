@@ -237,14 +237,16 @@ Go, Python, C#, Svelte ve Vue hedefleri 4. aşamanın başında, test setleri ku
 
 Ölçüm bilgisayarı: i5-1235U, 8 GB RAM, Intel UHD, 1920×1080, 60 Hz. Gerçek ölçümler her sürümde bu tabloya eklenir.
 
-| Ölçü | Küçük (~60 dosya) | Orta (~200 dosya) | Büyük (2.000 dosya, üretilmiş) | Gerçek, 0.1.0 (küçük / orta / büyük) |
-|---|---|---|---|---|
-| İlk tarama | ≤ 3 sn | ≤ 7 sn | ≤ 60 sn | 1,9 / 3,3 / 7,6 sn (pencere dahil) |
-| Değişmemiş repoyu yeniden açma | ≤ 1 sn | ≤ 1,5 sn | ≤ 4 sn | 0,9 / 1,4 / 2,3 sn |
-| Kayıttan haritanın yanmasına, ortanca | ≤ 250 ms | ≤ 300 ms | ≤ 700 ms | 111 / 186 / 163 ms |
-| Kayıttan haritanın yanmasına, %95 | ≤ 500 ms | ≤ 700 ms | ≤ 1,5 sn | 202 / 407 / 493 ms |
-| Bellek, bütün süreçler | ≤ 450 MB | ≤ 600 MB | ≤ 1,2 GB | 267 / 376 / 779 MB |
-| Gezinirken kare hızı, ortanca | 60 | 60 | ≥ 45 | 60 / 60 / 60 |
+| Ölçü | Küçük (~60 dosya) | Orta (~200 dosya) | Büyük (2.000 dosya, üretilmiş) | Gerçek, 0.1.0 (küçük / orta / büyük) | Gerçek, 0.2.0 |
+|---|---|---|---|---|---|
+| İlk tarama | ≤ 3 sn | ≤ 7 sn | ≤ 60 sn | 1,9 / 3,3 / 7,6 sn (pencere dahil) | 1,9 / 3,5 / 5,7 sn |
+| Değişmemiş repoyu yeniden açma | ≤ 1 sn | ≤ 1,5 sn | ≤ 4 sn | 0,9 / 1,4 / 2,3 sn | 0,7 / 0,9 / 2,0 sn |
+| Kayıttan haritanın yanmasına, ortanca | ≤ 250 ms | ≤ 300 ms | ≤ 700 ms | 111 / 186 / 163 ms | 118 / 113 / 165 ms |
+| Kayıttan haritanın yanmasına, %95 | ≤ 500 ms | ≤ 700 ms | ≤ 1,5 sn | 202 / 407 / 493 ms | 181 / 307 / 229 ms |
+| Bellek, bütün süreçler | ≤ 450 MB | ≤ 600 MB | ≤ 1,2 GB | 267 / 376 / 779 MB | 271 / 197* / 917 MB |
+| Gezinirken kare hızı, ortanca | 60 | 60 | ≥ 45 | 60 / 60 / 60 | 60 / 60 / 60 |
+
+\* Bellek azken ölçüldü; Windows programın bir bölümünü diske taşımıştı, gerçek kullanım daha yüksektir.
 
 Ayrıca açılıştan pencereye en çok 2,5 sn, kurulum dosyası en çok 150 MB. Gerçek: pencere 0,4-0,7 sn (yoğun bilgisayarda 1,3 sn), kurulum dosyası 116 MB.
 
