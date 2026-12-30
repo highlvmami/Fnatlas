@@ -1,5 +1,7 @@
 export * from './model.ts';
 export { Engine, type EngineOptions, type Progress } from './engine.ts';
+export { Flow, matchPath, type FlowReport, type FlowStep, type Route, type Request, type Button, type TableInfo, type TableUse, type Warning, type Place, type Guard } from './flow.ts';
+export type { TableMode } from './sql.ts';
 export { Graph } from './graph.ts';
 export { Store } from './store.ts';
 export { createCompiler7 } from './compiler7.ts';

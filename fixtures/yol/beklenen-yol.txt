@@ -1,0 +1,53 @@
+# Elle doğrulandı. "=>" kesin, "~>" olası.
+rota GET /api/posts => routes/posts.js#router.get('/')
+rota POST /api/posts => routes/posts.js#router.post('/')
+rota GET /api/posts/:id => routes/posts.js#router.route('/:id').get
+rota DELETE /api/posts/:id => routes/posts.js#router.route('/:id').delete
+rota POST /api/posts/:id/pin => routes/posts.js#router.post('/:id/pin')
+rota DELETE /api/posts/:id/pin => routes/posts.js#router.delete('/:id/pin')
+rota PATCH /api/admin/users/:id/role => routes/admin.js#rolDegistir
+rota DELETE /api/admin/users/:id => routes/admin.js#router.delete('/users/:id')
+rota GET /api/tags => server.js#app.get('/api/tags')
+rota POST /iletisim => server.js#app.post('/iletisim')
+rota ALL /api/durum => server.js#app.all('/api/durum')
+istek public/app.js#yukle => GET /api/posts
+istek public/app.js#formBagla => POST /api/posts
+istek public/app.js#satir => DELETE /api/posts/:id
+istek public/app.js#satir.pinle => POST /api/posts/:id/pin
+istek public/app.js#satir.pinle => DELETE /api/posts/:id/pin
+istek public/app.js#satir => PATCH /api/admin/users/:id/role
+istek public/app.js => GET /api/tags
+istek public/eski.js#temizle => ALL /api/durum
+istek public/index.html => POST /iletisim
+dugme Yenile (#yenile) => GET /api/posts
+dugme Paylaş (#yeni) => POST /api/posts
+dugme Paylaş (#yeni) => GET /api/posts
+dugme Sil => DELETE /api/posts/:id
+dugme Sabitle => POST /api/posts/:id/pin
+dugme Sabitle => DELETE /api/posts/:id/pin
+dugme Yönetici yap => PATCH /api/admin/users/:id/role
+dugme Temizle => ALL /api/durum
+dugme Gönder => POST /iletisim
+tablo GET /api/posts => read posts
+tablo GET /api/posts => read users
+tablo GET /api/posts => read tags
+tablo POST /api/posts => write posts
+tablo POST /api/posts => write tags
+tablo DELETE /api/posts/:id => write posts
+tablo DELETE /api/posts/:id => write tags
+tablo PATCH /api/admin/users/:id/role => write users
+tablo DELETE /api/admin/users/:id => write users
+tablo GET /api/tags => read tags
+uyari unguarded ~> PATCH /api/admin/users/:id/role
+uyari unguarded ~> DELETE /api/admin/users/:id
+uyari missing ~> POST /api/reports/…
+uyari uncalled ~> GET /api/posts/:id
+uyari uncalled ~> DELETE /api/admin/users/:id
+uyari loop => tags models/posts.js#createPost
+uyari loop ~> tags models/posts.js#listPosts
+ortam PORT => server.js
+ortam DATA_DIR => server.js
+ortam DB_PATH => db.js#db
+sutun users.role => read koruma.js#girisGerekli
+sutun users.role => write models/users.js#setRole
+sutun users.role => define db.js

@@ -9,6 +9,7 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "accuracy": "node packages/core/scripts/accuracy.ts",
+    "accuracy:yol": "node packages/core/scripts/flow-accuracy.ts",
     "bench": "node packages/core/scripts/bench.ts",
     "build": "npm run build -w fnatlas",
     "start": "npm run start -w fnatlas",

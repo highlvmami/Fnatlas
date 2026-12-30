@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import type { Ast, AstNode, Compiler, Decl, Kinds } from './compiler.ts';
+import { facts, type Link } from './facts.ts';
 import { shortName } from './names.ts';
 import type { Edge, EdgeKind, FileResult, Reason, SymbolKind, SymbolNode } from './model.ts';
 
@@ -470,7 +471,14 @@ export function outline(file: string, { root, text }: Ast, K: Kinds): Outline {
     let base = callee;
     while (base.kind === K.PropertyAccessExpression || base.kind === K.CallExpression) base = base.expression;
     if (base.kind !== K.Identifier && base.kind !== K.ThisKeyword) return null;
-    const src = text.slice(begin(callee), callee.end).replace(/\s+/g, '');
+    /** Zincirdeki önceki fonksiyonlar ada girmez: router.route('/:id').get(…).delete → router.route('/:id').delete */
+    const chain = (n: AstNode): string => {
+      if (n.kind === K.PropertyAccessExpression) return `${chain(n.expression)}.${String(n.name.text)}`;
+      if (n.kind !== K.CallExpression) return text.slice(begin(n), n.end);
+      if (!(n.arguments as AstNode[]).some((a) => isFn(bare(a)))) return chain(n.expression) + text.slice(n.expression.end, n.end);
+      return n.expression.kind === K.PropertyAccessExpression ? chain(n.expression.expression) : chain(n.expression);
+    };
+    const src = chain(callee).replace(/\s+/g, '');
     const first = args[0] && (args[0].kind === K.StringLiteral || args[0].kind === K.NoSubstitutionTemplateLiteral) ? String(args[0].text).slice(0, 60) : null;
     return src.length > 80 ? null : first === null ? src : `${src}('${first}')`;
   };
@@ -612,6 +620,12 @@ export function link(o: Outline, ctx: LinkContext): FileResult {
   const ask = o.candidates.filter((c) => c.use === 'call' || c.use === 'extends' || ctx.named(String(c.node.text)).length > 0 || aliased(o, String(c.node.text)));
   const answers = compiler.resolve(file, ask.map((c) => c.node));
   let unresolved = 0;
+  /** Adın geçtiği yer → karşılığı. Yol takibi aynı yanıtları kullanır. */
+  const known = new Map<string, Link[]>();
+  const note = (n: AstNode, to: string, certain: boolean): void => {
+    const k = `${n.pos}:${n.end}`, list = known.get(k) ?? [];
+    if (!list.some((l) => l[0] === to)) known.set(k, [...list, [to, certain]]);
+  };
   ask.forEach((c, i) => {
     const r = answers[i];
     const line = o.lineAt(c.node.getStart());
@@ -621,12 +635,13 @@ export function link(o: Outline, ctx: LinkContext): FileResult {
       const name = String(c.node.text);
       const access = c.node.parent.kind === K.PropertyAccessExpression;
       const options = access && !COMMON.has(name) ? [...ctx.reachable(name), ...ctx.named(name).filter((s) => maybe.has(ctx.symbol(s)!.file) && !ctx.symbol(s)!.parent && isCallable(ctx.symbol(s)))] : [];
-      if (options.length && options.length <= 3) for (const to of options) if (!isAncestor(to, c.from, ctx)) add(c.from, to, 'call', false, 'name', line);
+      if (options.length && options.length <= 3) for (const to of options) if (!isAncestor(to, c.from, ctx)) (add(c.from, to, 'call', false, 'name', line), note(c.node, to, false));
       return;
     }
     for (const d of r.decls) {
       const to = symbolOf(d, c.from, ctx, K);
       if (!to) continue;
+      if (c.use !== 'type' && c.use !== 'key') note(c.node, to, true);
       if (c.use === 'key') {
         const use = keyUse(c.node, K);
         if (!use) continue;
@@ -650,7 +665,14 @@ export function link(o: Outline, ctx: LinkContext): FileResult {
       add(c.from, to, kind, true, 'resolved', line, kind === 'call' ? c.args : undefined);
     }
   });
+  const ast = compiler.ast(file);
+  const fileAt = (n: AstNode): string | null => {
+    const i = specs.findIndex((s) => s.pos === n.pos && s.end === n.end);
+    return i < 0 ? null : (found[i]?.decls[0]?.file ?? relative(file, o.imports[i]!.spec, ctx.hasFile));
+  };
+  const flow = ast && facts(o, ast, K, (n) => known.get(`${n.pos}:${n.end}`) ?? [], fileAt, (id) => /^(?:function|method|callback|class)$/.test(ctx.symbol(id)?.kind ?? ''), [...edges.values()]);
   return {
+    ...(flow ? { facts: flow } : {}),
     file: { path: file, lines: o.lines, analyzed: true, unresolved },
     symbols: o.symbols.map(({ ranges: _r, hasBody: _h, ...s }) => s),
     edges: [...edges.values()],

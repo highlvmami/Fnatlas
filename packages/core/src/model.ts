@@ -1,4 +1,5 @@
 /** Haritanın veri modeli. Arayüz, terminal ve eklenti yalnızca bu türleri bilir. */
+import type { Facts } from './facts.ts';
 
 export type SymbolKind = 'function' | 'method' | 'class' | 'variable' | 'type' | 'member' | 'callback';
 
@@ -31,7 +32,7 @@ export interface SymbolNode {
   exported?: boolean;
 }
 
-export type EdgeKind = 'call' | 'ref' | 'type' | 'extends' | 'dispatch' | 'import';
+export type EdgeKind = 'call' | 'ref' | 'type' | 'extends' | 'dispatch' | 'import' | 'http';
 
 /** Bağlantının neden kesin ya da olası sayıldığı. */
 export type Reason =
@@ -41,6 +42,7 @@ export type Reason =
   | 'dynamic-import' // import(`./${ad}.js`)
   | 'name' // tür bilgisi yok, yalnızca ad eşleşti
   | 'script-tag' // HTML <script src>
+  | 'route' // istek adresi ile sunucudaki adres eşleşti
   | 'manual'; // kullanıcı elle ekledi
 
 export interface Edge {
@@ -77,6 +79,8 @@ export interface FileResult {
   bodyHash: string;
   /** `x.ad()` ile ulaşılabilecek kodlar: [ad, sembol]. Türü bilinmeyen çağrılarda aday bulmak için. */
   props: [string, string][];
+  /** İstek, rota, olay ve SQL bulguları; hiçbiri yoksa yazılmaz. */
+  facts?: Facts;
 }
 
 export interface ImpactItem {

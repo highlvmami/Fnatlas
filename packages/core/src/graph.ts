@@ -1,3 +1,4 @@
+import { Flow } from './flow.ts';
 import { shortName } from './names.ts';
 import { fileOf, type Edge, type FileNode, type Fix, type FileResult, type ImpactItem, type PathStep, type SymbolNode } from './model.ts';
 
@@ -12,6 +13,7 @@ export class Graph {
   private in = new Map<string, Edge[]>();
   private dirty = true;
   private fixes: readonly Fix[] = [];
+  private joined: Flow | null = null;
 
   set(r: FileResult): void {
     this.declare(r.file, r.symbols, r.props);
@@ -81,6 +83,8 @@ export class Graph {
     };
     for (const r of this.results.values()) for (const e of r.edges) add(e);
     for (const e of this.dispatch()) add(e);
+    this.joined = new Flow(this);
+    for (const e of this.joined.edges()) add(e);
     for (const f of this.fixes)
       if (f.do === 'add' && !this.out.get(f.from)?.some((e) => e.to === f.to)) add({ from: f.from, to: f.to, kind: 'ref', certain: true, reason: 'manual', line: this.symbols.get(f.from)?.line ?? 1, count: 1 });
   }
@@ -109,6 +113,12 @@ export class Graph {
       }
     }
     return edges;
+  }
+
+  /** Düğme, istek, rota ve tablo yolları. */
+  flow(): Flow {
+    this.build();
+    return this.joined!;
   }
 
   uses(id: string): readonly Edge[] {
