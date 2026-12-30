@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version: 0.2.0 candidate" src="https://img.shields.io/badge/version-0.2.0%20candidate-F08700" />
+  <img alt="Version: 0.2.1 candidate" src="https://img.shields.io/badge/version-0.2.1%20candidate-F08700" />
   <img alt="Platform: Windows" src="https://img.shields.io/badge/platform-Windows%20x64-1C2129" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178C6" />
   <img alt="Code stays on your machine" src="https://img.shields.io/badge/code-stays%20on%20your%20machine-2E7D5B" />
@@ -34,8 +34,14 @@ Fnatlas turns a code repository into a live map you can explore. Save a file, an
 - **Path between two places:** Draws the shortest chain of connections from one function to another.
 - **Commit risk:** Before you commit, one list shows what changed, what it affects, what has no test and which calls broke.
 - **Affected tests:** Finds only the tests your change touches and runs them when you press the button.
+- **Error to map:** Paste a stack trace from the terminal or browser; the functions it passes light up in order.
+- **Checklist:** Tick off affected places as you review them. In commit risk, ticks are cleared when the change behind them changes again.
+- **Focus view:** Keep the 1-3 step neighbourhood of the selection and fade the rest.
+- **Link corrections:** Hide a wrong link or add a missing one. Kept on your computer only.
+- **Mini window:** A small always-on-top window shows the impact of the last save (`Ctrl M`).
+- **Resume:** Reopening a repository restores the camera, the selection, the last places you viewed and your uncommitted files.
 - **Health:** Code that looks unused, import cycles, the most complex functions, and places no test reaches. These are suggestions; nothing is deleted.
-- **Colour layers:** Paint the map by change frequency, complexity or test status.
+- **Colour layers:** Paint the map by change frequency, complexity, test status or an existing `lcov` report.
 - **Search and code preview:** Find with `Ctrl K`, fly there on the map, open the line in your editor.
 - **Terminal and VS Code:** The same information in the `fnatlas` command and above your functions.
 - **Keyboard, theme, language:** Explore the map without a mouse. Light and dark themes, English and Turkish.
@@ -45,13 +51,14 @@ Fnatlas turns a code repository into a live map you can explore. Save a file, an
 
 ![Commit risk: broken calls, places without tests and affected tests](docs/ekran-risk.png)
 
+![The places a pasted stack trace passes light up in order](docs/ekran-hata.png)
+
 ### What's next
 
 | Question | What Fnatlas will show | Status |
 |---|---|---|
 | What does this button actually do? | The path from the click to the API, the service and the database table. | planned |
 | What breaks if I change this column? | The same path in reverse: from the table to the code, the API and the button. | planned |
-| Where did this error come from? | Paste the stack trace and its functions light up in order. | planned |
 
 <p align="center">
   <picture>
@@ -96,7 +103,7 @@ The samples are small on purpose, and results on real code can be lower. A real 
 |---|---|---|---|
 | 1. Foundation | 0.1 | Map, search, code preview, live impact, impact history, path between two places, "why connected?", TypeScript/JavaScript | done, awaiting release |
 | 2. Daily use | 0.2 | Pre-commit risk summary, affected tests, broken call warnings, unused code, VS Code extension, terminal command, English interface | ready, awaiting release |
-| Stage 2, continued | 0.2.1 | Stack trace to map, mini window, focus view, checklist, link corrections | planned |
+| Stage 2, continued | 0.2.1 | Stack trace to map, mini window, focus view, checklist, link corrections, resume | ready, awaiting release |
 | 3. Path tracing | 0.3 | Button-to-table paths, API list, column impact, unprotected endpoints, queries in loops | planned |
 | 4. Languages | 0.4 | Go, Svelte and Vue, Python, C# | planned |
 | 5. History and health | 0.5 | Timeline, files that change together, duplicate code, architecture rules, health score | planned |

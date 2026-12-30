@@ -44,3 +44,12 @@ Hazırlık (30.12.2026)
 - Başka dosyaya taşınıp aynı yerden dışa verilen bir fonksiyon artık "kırılan çağrı" sanılmıyor.
 - Kurulum dosyası hazır (116 MB). Kurma, terminal komutunu ekleme ve kaldırma denendi; kaldırınca terminal komutu da siliniyor. VS Code eklentisi gerçek VS Code'da denendi.
 - Doğruluk 0.1.0 ile aynı: 284 bağlantının 283'ü bulundu, yanlış çıkmadı. Hız hedeflerinin hepsi tuttu.
+
+0.2.1 (hazırlanıyor)
+- Hatadan haritaya: terminaldeki ya da tarayıcıdaki hata çıktısı yapıştırılınca geçtiği yerler sırayla yanar. Haritadayken Ctrl V yeter.
+- Odak görünümü: seçilen yerin 1, 2 ya da 3 adım çevresi belirgin kalır, gerisi silikleşir.
+- Kontrol listesi: etkilenen yerler baktıkça işaretlenir. Commit riskinde, değişiklik yeniden değişirse ona bağlı işaretler kendiliğinden düşer.
+- Bağlantı düzeltme: yanlış bağlantı gizlenir, bulunamayan elle eklenir ve "elle" diye işaretlenir. Düzeltmeler yalnızca bu bilgisayarda durur, Sağlık sekmesinden geri alınır.
+- Mini pencere: üstte kalan küçük pencere son kaydın etkisini gösterir (Ctrl M).
+- Kaldığın yerden devam: repo yeniden açılınca kamera, seçim ve son bakılan yerler geri gelir, commit'lenmemiş dosyalar listelenir.
+- Yeni renk katmanı: repoda hazır duran lcov raporuna göre test kapsamı. Rapordan sonra değişen dosyalar gösterilmez.

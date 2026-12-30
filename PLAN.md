@@ -2,7 +2,7 @@
 
 > See what your change touches.
 
-**Durum:** onaylandı. 0.1.0 ve 0.2.0 hazır, yayın onayı bekliyor; sırada 0.2.1 var (30.12.2026).
+**Durum:** onaylandı. 0.1.0, 0.2.0 ve 0.2.1 hazır, yayın onayı bekliyor; sırada 3. aşama (0.3.0) var (30.12.2026).
 
 Fnatlas bir kod reposunu gezilebilir, canlı bir 2B haritaya çeviren ücretsiz bir Windows programıdır. Bir dosya kaydedildiğinde değişikliğin dokunduğu yerler haritada yanar; bir düğmeden veritabanı tablosuna kadar giden yol izlenebilir.
 
@@ -84,15 +84,15 @@ Toplam 38 madde: 7 + 10 + 3 + 4 + 6 + 8.
 | EK5 | Ortam değişkeni haritası | 3 | `process.env.X` gibi kullanımlar koddan okunur; yalnızca adlar, `.env` açılmaz | planlanan |
 | EK6 | npm paket haritası | 5 | `package.json` ile içe aktarmalar karşılaştırılır; hiç kullanılmayan "olası" | planlanan |
 | EK7 | TODO ve FIXME | 5 | Yorumlardan toplanır, haritada katman olarak açılır | planlanan |
-| EK8 | Kaldığın yerden devam | 2 | Son bakılan yerler, kamera konumu ve commit'lenmemiş değişiklikler | planlanan |
+| EK8 | Kaldığın yerden devam | 2 | Son bakılan yerler, kamera konumu ve commit'lenmemiş değişiklikler | hazır (0.2.1) |
 | EK9 | React ve Next.js için yol takibi | 1.1.0 | JSX olayları, `app/api` rotaları ve sunucu eylemleri C1'e eklenir | planlanan |
-| EK10 | Hatadan haritaya | 2 | Yapıştırılan hata çıktısındaki dosya ve satırlar fonksiyonlara eşlenir, sırayla yanar | planlanan |
+| EK10 | Hatadan haritaya | 2 | Yapıştırılan hata çıktısındaki dosya ve satırlar fonksiyonlara eşlenir, sırayla yanar | hazır (0.2.1) |
 | EK11 | İki yer arasındaki yol | 1 | Grafikte en kısa yol; kesin yol varsa önce o, yol yoksa açıkça söylenir | hazır (0.1.0) |
-| EK12 | Mini pencere | 2 | Üstte kalan küçük pencere; yalnızca son kaydın etkisi | planlanan |
-| EK13 | Kontrol listesi | 2 | Etkilenen yerler işaretlenebilir liste olur | planlanan |
-| EK14 | Odak görünümü | 2 | Seçilenin 1-3 adım çevresi kalır, gerisi silikleşir | planlanan |
+| EK12 | Mini pencere | 2 | Üstte kalan küçük pencere; yalnızca son kaydın etkisi | hazır (0.2.1) |
+| EK13 | Kontrol listesi | 2 | Etkilenen yerler işaretlenebilir liste olur | hazır (0.2.1) |
+| EK14 | Odak görünümü | 2 | Seçilenin 1-3 adım çevresi kalır, gerisi silikleşir | hazır (0.2.1) |
 | EK15 | "Neden bağlı?" | 1 | Bağlantının kanıt satırı ve kesin/olası gerekçesi | hazır (0.1.0) |
-| EK16 | Bağlantı düzeltme | 2 | Elle gizlenen ve eklenen bağlantılar yerelde saklanır, "elle" diye işaretlenir | planlanan |
+| EK16 | Bağlantı düzeltme | 2 | Elle gizlenen ve eklenen bağlantılar yerelde saklanır, "elle" diye işaretlenir | hazır (0.2.1) |
 | EK17 | Sütun etkisi | 3 | C1'in tersi: tablo ya da sütundan koda, API'ye ve düğmeye; `SELECT *` "olası" | planlanan |
 | EK18 | Döngüde sorgu | 3 | Döngü içinden doğrudan ya da dolaylı veritabanı çağrısı; dolaylı olanlar "olası" | planlanan |
 | EK19 | Karşılığı olmayan istek | 3 | Sunucuda bulunmayan adresler ve arayüzden hiç çağrılmayan rotalar | planlanan |
@@ -275,7 +275,10 @@ Ayrıca açılıştan pencereye en çok 2,5 sn, kurulum dosyası en çok 150 MB.
 
 **Test**
 - B4 ilk sürümde `node --test`, Vitest ve Jest ile çalışır. Etkilenen test seçimi bağlantı grafiğine dayanır; dinamik bağlantı varsa test kaçabilir. Bu yüzden "hepsini çalıştır" da durur.
-- "Testi yok", bir testten ulaşılamıyor demektir; gerçek kapsama ölçümü değildir. Hazır `lcov` raporunu okuma 0.2.1'e kaldı.
+- "Testi yok", bir testten ulaşılamıyor demektir; gerçek kapsama ölçümü değildir. Gerçek kapsama için repoda hazır duran `lcov` raporu okunur (0.2.1); rapordan sonra değişen dosyalar gösterilmez.
+- Hatadan haritaya: küçültülmüş (minify) kodun kaynak haritası çözülmez. Yolu tam uymayan ya da adı satırıyla tutmayan yer "olası" gösterilir.
+- Elle eklenen bağlantı "elle" diye işaretlenir ve etki hesabında kesin sayılır. Bağlı fonksiyonun adı değişirse düzeltme beklemeye geçer.
+- Mini pencere, ana pencere kapanınca kapanır.
 
 **Dağıtım**
 - Kurulum dosyası imzasız olacak, çünkü kod imzalama sertifikası ücretli. Windows SmartScreen ilk açılışta uyarı gösterebilir. Güncelleme dosyaları özetiyle doğrulanır, ama bu yayıncı imzasının yerini tutmaz. Açık kaynak projelere ücretsiz imza veren SignPath Foundation'a 1.0.0'a doğru başvurulabilir; kabulü garanti değil.

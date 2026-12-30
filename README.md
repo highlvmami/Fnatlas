@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img alt="Sürüm: 0.2.0 adayı" src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-0.2.0%20aday%C4%B1-F08700" />
+  <img alt="Sürüm: 0.2.1 adayı" src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-0.2.1%20aday%C4%B1-F08700" />
   <img alt="Platform: Windows" src="https://img.shields.io/badge/platform-Windows%20x64-1C2129" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178C6" />
   <img alt="Kod bilgisayarda kalır" src="https://img.shields.io/badge/kod-bilgisayar%C4%B1nda%20kal%C4%B1r-2E7D5B" />
@@ -34,8 +34,14 @@ Fnatlas, bir kod reposunu gezilebilir, canlı bir haritaya çevirir. Bir dosyay�
 - **İki yer arasındaki yol:** Bir fonksiyondan diğerine en kısa bağlantı zincirini çizer.
 - **Commit riski:** Commit'ten önce ne değişti, nereler etkilenir, neyin testi yok ve hangi çağrılar kırıldı, tek listede.
 - **Etkilenen testler:** Yalnızca değişikliğe dokunan testleri bulur; düğmeye basınca çalıştırır.
+- **Hatadan haritaya:** Terminaldeki ya da tarayıcıdaki hata çıktısını yapıştırırsın; geçtiği fonksiyonlar haritada sırayla yanar.
+- **Kontrol listesi:** Etkilenen yerleri baktıkça işaretlersin. Commit riskinde, değişiklik yeniden değişirse ona bağlı işaretler düşer.
+- **Odak görünümü:** Seçtiğin yerin 1-3 adım çevresi kalır, gerisi silikleşir.
+- **Bağlantı düzeltme:** Yanlış bağlantıyı gizler, bulunamayanı eklersin. Yalnızca bilgisayarında saklanır.
+- **Mini pencere:** Üstte kalan küçük bir pencere son kaydın etkisini gösterir (`Ctrl M`).
+- **Kaldığın yerden devam:** Repo yeniden açılınca kamera, seçim, son baktığın yerler ve commit'lenmemiş dosyalar gelir.
 - **Sağlık:** Kullanılmıyor görünen kod, döngüsel içe aktarmalar, en karmaşık fonksiyonlar ve testten ulaşılamayan yerler. Yalnızca öneridir, hiçbir şey silinmez.
-- **Renk katmanları:** Harita değişim sıklığına, karmaşıklığa ya da test durumuna göre boyanır.
+- **Renk katmanları:** Harita değişim sıklığına, karmaşıklığa, test durumuna ya da hazır `lcov` raporuna göre boyanır.
 - **Arama ve kod önizleme:** `Ctrl K` ile bul, haritada oraya uç, satırı düzenleyicinde aç.
 - **Terminal ve VS Code:** Aynı bilgiler `fnatlas` komutunda ve fonksiyonların üstünde.
 - **Klavye, tema, dil:** Harita fare olmadan gezilir. Açık ve koyu tema, Türkçe ve İngilizce arayüz var.
@@ -45,13 +51,14 @@ Fnatlas, bir kod reposunu gezilebilir, canlı bir haritaya çevirir. Bir dosyay�
 
 ![Commit riski: kırılan çağrılar, testi olmayan yerler ve etkilenen testler](docs/ekran-risk.png)
 
+![Yapıştırılan hata çıktısının geçtiği yerler haritada sırayla yanıyor](docs/ekran-hata.png)
+
 ### Sırada ne var?
 
 | Soru | Fnatlas'ın cevabı | Durum |
 |---|---|---|
 | Bu düğme aslında ne yapıyor? | Tıklamadan API'ye, servise ve veritabanı tablosuna kadar yolu çizer. | planlanan |
 | Bu sütunu değiştirsem ne bozulur? | Aynı yolu tersten izler: tablodan koda, API'ye ve düğmeye. | planlanan |
-| Bu hata nereden geldi? | Hata çıktısını yapıştırırsın, geçtiği fonksiyonlar sırayla yanar. | planlanan |
 
 <p align="center">
   <picture>
@@ -96,7 +103,7 @@ Hiçbir kod analizi her bağlantıyı bulamaz. Fnatlas emin olduğu ile tahmin e
 |---|---|---|---|
 | 1. Temel | 0.1 | Harita, arama, kod önizleme, canlı etki, etki geçmişi, iki yer arasındaki yol, "neden bağlı?", TypeScript/JavaScript | hazır, yayın bekliyor |
 | 2. Günlük kullanım | 0.2 | Commit öncesi risk özeti, etkilenen testler, kırılan çağrı uyarısı, kullanılmayan kod, VS Code eklentisi, terminal komutu, İngilizce arayüz | hazır, yayın bekliyor |
-| 2. aşamanın devamı | 0.2.1 | Hatadan haritaya, mini pencere, odak görünümü, kontrol listesi, bağlantı düzeltme | planlanan |
+| 2. aşamanın devamı | 0.2.1 | Hatadan haritaya, mini pencere, odak görünümü, kontrol listesi, bağlantı düzeltme, kaldığın yerden devam | hazır, yayın bekliyor |
 | 3. Yol takibi | 0.3 | Düğmeden tabloya yol, API listesi, sütun etkisi, korumasız adresler, döngüde sorgu | planlanan |
 | 4. Diller | 0.4 | Go, Svelte ve Vue, Python, C# | planlanan |
 | 5. Geçmiş ve sağlık | 0.5 | Zaman çubuğu, birlikte değişen dosyalar, kopya kod, mimari kurallar, sağlık puanı | planlanan |
