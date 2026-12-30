@@ -8,7 +8,7 @@ const tr = vscode.env.language.startsWith('tr');
 const T = tr
   ? { lens: (n: number, p: number) => (n ? `${n} yeri etkiler${p ? ` (${p} olası)` : ''}` : 'etkilediği yer bulunamadı'), map: 'Haritada göster', title: (n: string) => `${n} değişirse etkilenen yerler`, certain: 'kesin', possible: 'olası', steps: (n: number) => (n === 1 ? 'doğrudan' : `${n} adım`), missing: 'Fnatlas programı bulunamadı. Kurup bir kez açtıktan sonra yeniden dene.', get: 'İndirme sayfası', ended: 'Fnatlas çözümleyicisi kapandı.', again: 'Yeniden başlat' }
   : { lens: (n: number, p: number) => (n ? `affects ${n} place${n === 1 ? '' : 's'}${p ? ` (${p} possible)` : ''}` : 'affects nothing found'), map: 'Show on map', title: (n: string) => `Affected if ${n} changes`, certain: 'certain', possible: 'possible', steps: (n: number) => (n === 1 ? 'direct' : `${n} steps`), missing: "The Fnatlas program wasn't found. Install it, open it once, then try again.", get: 'Download page', ended: 'The Fnatlas analyzer closed.', again: 'Restart' };
-const CODE = /\.[cm]?[jt]sx?$/i;
+const CODE = /\.(?:[cm]?[jt]sx?|vue|svelte|py|go|cs)$/i;
 
 /** Ayardaki yol, yoksa programın ilk açılışta yazdığı kayıt. */
 function program(): string | null {
@@ -122,7 +122,7 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     refresh, watcher,
     watcher.onDidChange(touched), watcher.onDidCreate(touched), watcher.onDidDelete(touched),
-    vscode.languages.registerCodeLensProvider(['javascript', 'javascriptreact', 'typescript', 'typescriptreact'].map((language) => ({ language, scheme: 'file' })), lenses),
+    vscode.languages.registerCodeLensProvider(['javascript', 'javascriptreact', 'typescript', 'typescriptreact', 'vue', 'svelte', 'python', 'go', 'csharp'].map((language) => ({ language, scheme: 'file' })), lenses),
     vscode.commands.registerCommand('fnatlas.list', list),
     vscode.commands.registerCommand('fnatlas.restart', restart),
     vscode.commands.registerCommand('fnatlas.showOnMap', async () => {

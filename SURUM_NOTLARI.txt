@@ -77,3 +77,5 @@ Hazırlık (30.12.2026)
 - Go'da bir türün hangi arayüzü karşıladığı, C#'ta birkaç dosyaya bölünmüş sınıflar ve aynı adlı yöntemler, Python'da yeniden dışa verilen adlar tanınıyor.
 - Üç dil için elle yazılmış örnek projeler eklendi: Python 64, Go 59, C# 74 bağlantı. Hepsi bulundu, yanlış bağlantı çıkmadı.
 - C# bağlantıları üç gerçek projede C# derleyicisinin kendi sonucuyla karşılaştırıldı: bağlantıların %98,5 ile %99'u bulunuyor.
+- Kullanılmayan kod listesi, bozulan çağrı uyarısı ve commit riski Python, Go ve C# için de çalışıyor. Çerçevenin kendisinin çağırdığı yöntemler ve XAML'den kullanılan sınıflar listeye girmiyor.
+- VS Code eklentisindeki "kullanan sayısı" satırları Vue, Svelte, Python, Go ve C# dosyalarında da görünüyor.

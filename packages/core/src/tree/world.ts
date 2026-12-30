@@ -127,6 +127,7 @@ export class World {
     }
   }
   private method(t: Type, d: Def): void {
+    if (this.lang === 'python' && !d.prop && t.defs.get(d.n)?.[0]?.prop && /~\d+$/.test(d.id)) return;
     t.defs.set(d.n, [...(t.defs.get(d.n) ?? []).filter((x) => this.lang === 'csharp' || x.prop !== true), d]);
     if (d.ext) this.exts.set(d.n, [...(this.exts.get(d.n) ?? []), d]);
     else if (!d.prop) this.methods.set(d.n, [...(this.methods.get(d.n) ?? []), d]);

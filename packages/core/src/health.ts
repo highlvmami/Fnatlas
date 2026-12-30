@@ -7,6 +7,7 @@ import { parseLcov, type Coverage } from './lcov.ts';
 import type { Graph } from './graph.ts';
 import { fileOf, type SymbolNode } from './model.ts';
 import { isCode, isTest, shortName } from './names.ts';
+import { langOf } from './tree/ir.ts';
 
 const isSetup = (f: string): boolean => /(?:^|\/)\.[^/]+$|\.config\.[^/]+$|(?:^|\/)(?:gulpfile|gruntfile|service-?worker|sw)\.[^/]+$|(?:^|\/)(?:\+(?:page|layout|server|error)[^/]*|hooks(?:\.\w+)+|app\.vue|error\.vue)$|(?:^|\/)(?:pages|layouts|middleware|plugins)\/.*\.vue$/i.test(f);
 export interface Unused {
@@ -47,6 +48,7 @@ export function entries(root: string, graph: Graph, source: (f: string) => strin
     } else if (/\.html?$/i.test(f)) for (const e of graph.uses(f)) files.add(fileOf(e.to));
     else if (isCode(f) && (isTest(f) || isSetup(f))) files.add(f);
   }
+  treeEntries(graph, source, files, libraries);
   // Derleme betiklerinde ve ayar dosyalarında yolu yazılı dosyalar (ör. entryPoints: 'src/ui.ts').
   const seen = new Set<string>();
   for (const f of [...files, ...all.filter((x) => /\.(?:json|ya?ml|toml)$/i.test(x))]) {
@@ -61,11 +63,62 @@ export function entries(root: string, graph: Graph, source: (f: string) => strin
   return { files, libraries };
 }
 
+const MARKUP = /\.(?:html?|vue|svelte|a?xaml|razor|cshtml)$/i;
+const GOKNOWN = /^(?:String|GoString|Error|Unwrap|Is|As|Format|Read|Write|Close|Seek|ReadFrom|WriteTo|Len|Less|Swap|Push|Pop|Scan|Value|ServeHTTP|RoundTrip|(?:Unm|M)arshal\w*|Set|Type|init|main)$/;
+/** Çerçevenin ya da dilin kendisinin çağırdığı tanımlar: süslenmiş, geçersiz kılınan, özel adlı. */
+function called(s: SymbolNode, name: string, source: (f: string) => string | null): boolean {
+  const lines = source(s.file)?.split('\n') ?? [], own = lines[s.line - 1] ?? '', above = lines[s.line - 2] ?? '';
+  switch (langOf(s.file)) {
+    case 'python': return /^__\w+__$/.test(name) || /^\s*@/.test(own) || /^\s*@/.test(above);
+    case 'go': return GOKNOWN.test(name) || /^\/\/(?:export|go:)/.test(above);
+    default: return /^\s*\[/.test(own) || /^\s*\[|\]\s*$/.test(above) || /\b(?:override|extern|operator)\b/.test(own) || /^(?:Main|Dispose|DisposeAsync|GetEnumerator|MoveNext|Current|Deconstruct|GetAwaiter)$/.test(name) || (/^[GS]et[A-Z]/.test(name) && /\bstatic\b.*\(\s*DependencyObject\b/.test(own));
+  }
+}
+/** Python, Go ve C#'ta çalışmanın başladığı dosyalar ve dışa açık kütüphaneler. */
+function treeEntries(graph: Graph, source: (f: string) => string | null, files: Set<string>, libraries: Set<string>): void {
+  const all = [...graph.results.values()].filter((r) => langOf(r.file.path)), of = (l: string) => all.filter((r) => langOf(r.file.path) === l);
+  if (!all.length) return;
+  const has = (r: (typeof all)[number], n: RegExp): boolean => r.symbols.some((s) => n.test(s.name));
+  const names = [...graph.results.keys()], text = (re: RegExp): string => names.filter((f) => re.test(f)).map((f) => source(f) ?? '').join('\n');
+  const go = of('go');
+  let program = false;
+  for (const r of go) if (has(r, /^(?:main|init)(?:~\d+)?$/)) (files.add(r.file.path), (program ||= has(r, /^main$/)));
+  if (!program) for (const r of go) if (!/(?:^|\/)internal\//.test(r.file.path)) libraries.add(r.file.path);
+
+  const cs = of('csharp'), projects = text(/\.csproj$/i), app = /<OutputType>\s*(?:Win)?Exe|Sdk\.Web|Sdk\.Worker/i.test(projects);
+  const shown = new Set(cs.length ? (text(/\.(?:a?xaml|razor|cshtml|csproj|manifest)$/i).match(/\w+/g) ?? []).flatMap((w) => [w, `${w}Extension`]) : []);
+  for (const r of cs) {
+    const f = r.file.path;
+    if (/(?:^|\/)Program\.cs$|\.(?:a?xaml|razor|cshtml)\.cs$/i.test(f) || has(r, /(?:^|\.)Main$|^IsExternalInit$/) || r.symbols.some((s) => !s.parent && shown.has(s.name)) || graph.uses(f).some((e) => e.kind === 'call')) files.add(f);
+    if (cs.length && !app) libraries.add(f);
+  }
+
+  const py = of('python');
+  if (!py.length) return;
+  const setup = text(/(?:^|\/)(?:pyproject\.toml|setup\.(?:cfg|py))$/), scripts = /\[project\.(?:gui-)?scripts\]|console_scripts|\[tool\.poetry\.scripts\]/.test(setup);
+  const src = new Map(py.map((r) => [r.file.path, source(r.file.path) ?? '']));
+  // Adı metin olarak yazılıp çalışırken yüklenen modüller ("paket.modul:app" gibi).
+  const spoken = new Set([...src.values(), setup, text(/(?:^|\/)(?:Dockerfile|Procfile)[^/]*$|\.(?:ya?ml|toml|bat|cmd|ps1|sh|spec|iss)$/i)].flatMap((t) => [...t.matchAll(/["'\s=]([A-Za-z_]\w*(?:\.\w+)+)(?=["':\s])/g)].map((m) => m[1]!)));
+  const paths = text(/(?:^|\/)(?:Dockerfile|Procfile|package\.json)[^/]*$|\.(?:ya?ml|toml|bat|cmd|ps1|sh|spec|iss)$/i);
+  // Klasördeki modülleri adını yazmadan yükleyen kod varsa, içe aktarılmayan modüller de açılıyor olabilir.
+  const dynamic = [...src.values()].some((t) => /\biter_modules\(|\bimport_module\(\s*(?!['"])/.test(t));
+  for (const [f, t] of src) {
+    const mod = f.replace(/^(?:src|lib)\//, '').replace(/(?:\/__init__)?\.py$/, '').replace(/\//g, '.'), base = f.slice(f.lastIndexOf('/') + 1);
+    if (/^if\s+__name__\s*==/m.test(t) || /^#!/.test(t) || /^(?:__main__|setup|manage|conftest|wsgi|asgi|noxfile|tasks)\.py$/.test(base) || (mod.includes('.') && spoken.has(mod)) || paths.includes(base)) files.add(f);
+    else if (dynamic && !graph.usedBy(f).some((e) => e.kind === 'import') && src.has(f.replace(/(?:\/__init__)?\.py$/, '').replace(/[^/]+$/, '__init__.py'))) files.add(f);
+    else if (!graph.usedBy(f).length && graph.uses(f).some((e) => e.kind === 'call')) files.add(f);
+    if (setup && !scripts && /(?:^|\/)__init__\.py$/.test(f) && !graph.usedBy(f).some((e) => e.kind === 'import' && !isTest(fileOf(e.from)))) libraries.add(f);
+  }
+}
+
 /** Hiçbir başlangıçtan ulaşılamayan kod. Yalnızca öneridir; dinamik kullanım görülemez. */
 export function unused(root: string, graph: Graph, source: (f: string) => string | null): Unused[] {
   const { files, libraries } = entries(root, graph, source);
   if (!files.size) return [];
   const starts = new Set(files);
+  // C# ve Go dosyalarının kendi başına çalışan kodu yoktur; başlangıç dosyasındaki türler ve işlevler çalışıyor sayılır.
+  for (const f of files) if (langOf(f) === 'csharp' || isTest(f)) for (const s of graph.results.get(f)!.symbols) if (langOf(f) && (isTest(f) || !s.parent || s.name.endsWith('.Main'))) starts.add(s.id);
+  for (const f of files) if (langOf(f) === 'go') for (const s of graph.results.get(f)!.symbols) if (/^(?:main|init)(?:~\d+)?$/.test(s.name)) starts.add(s.id);
   // Dışa açık paketin verdiği her ad kullanılıyor sayılır.
   const open = [...libraries], seenLib = new Set(open);
   for (let i = 0; i < open.length; i++) {
@@ -75,7 +128,7 @@ export function unused(root: string, graph: Graph, source: (f: string) => string
   // Bir addan söz edilen yerler: bağlantısı çözülemeyen kullanımları kaçırmamak için.
   const words = new Map<string, Set<string>>();
   for (const f of graph.results.keys()) {
-    if (!isCode(f) && !/\.(?:html?|vue|svelte)$/i.test(f)) continue;
+    if (!isCode(f) && !MARKUP.test(f)) continue;
     for (const w of new Set(source(f)?.match(/[\w$]+/g) ?? [])) {
       const at = words.get(w);
       if (at) at.add(f);
@@ -86,14 +139,21 @@ export function unused(root: string, graph: Graph, source: (f: string) => string
   const short = (s: SymbolNode): string => shortName(s.name).replace(/~\d+$/, '');
   const others = (s: SymbolNode): string[] => [...(words.get(short(s)) ?? [])].filter((x) => x !== s.file);
   const users = (s: SymbolNode): number => graph.usedBy(s.id).filter((e) => e.kind !== 'import').length;
+  const head = (s: SymbolNode): string => source(s.file)?.split('\n').slice(s.line - 1, s.line + 3).join(' ') ?? '';
   const inherits = (id: string): boolean => {
     const c = graph.symbols.get(id);
+    if (c && langOf(c.file)) return new RegExp(langOf(c.file) === 'python' ? `class\\s+${short(c)}\\s*\\(\\s*[^)\\s]` : `\\b${short(c)}\\b[^{;]*:`).test(head(c));
     return c?.kind === 'class' && /\b(?:extends|implements)\b/.test((source(c.file)?.split('\n').slice(c.line - 1, c.line + 2).join(' ') ?? '').split('{')[0]!);
   };
   /** Bağlantısı yok ama kullanılmadığı da söylenemez: çerçevenin çağırdığı yöntemler, yalnızca adla geçen kullanımlar. */
   const excused = (s: SymbolNode): boolean => {
     const name = short(s);
     if (s.kind === 'member' || s.kind === 'callback' || name === 'default' || name === 'constructor') return true;
+    if (langOf(s.file) && called(s, name, source)) return true;
+    // Python'da atamanın sağı dosya çalışınca çalışır; ada yazıyla ulaşılıyor olabilir.
+    if (langOf(s.file) === 'python' && !s.parent && ((s.kind === 'variable' && graph.uses(s.id).some((e) => e.kind === 'call')) || (!users(s) && others(s).length > 0))) return true;
+    // Uzantı yöntemleri ve bölünmüş sınıflar: içindeki kullanılıyorsa kendisi de kullanılıyordur.
+    if (langOf(s.file) === 'csharp' && s.kind === 'class' && graph.childrenOf(s.id).some((k) => users(graph.symbols.get(k)!) > 0)) return true;
     if (s.kind === 'type') return users(s) > 0;
     if (s.parent) return others(s).length > 0 || within(s, name) > 1 || inherits(s.parent);
     return !users(s) && (others(s).some((x) => !isCode(x)) || (s.kind === 'variable' && within(s, name) > 1));
@@ -110,6 +170,8 @@ export function unused(root: string, graph: Graph, source: (f: string) => string
   for (const r of graph.results.values()) {
     const f = r.file.path;
     if (!isCode(f) || !r.file.analyzed || isTest(f)) continue;
+    // Yalnızca açıklama, paket adı ya da genel ayar taşıyan dosyalar.
+    if (langOf(f) && !r.symbols.length && !live.has(f)) continue;
     if (!live.has(f)) {
       const from = graph.usedBy(f).filter((e) => e.kind === 'import');
       if (!from.some((e) => e.typeOnly && live.has(fileOf(e.from)))) out.push({ id: f, why: from.length ? 'dead' : 'file', lines: r.file.lines });

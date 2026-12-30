@@ -23,7 +23,12 @@
     "onLanguage:javascript",
     "onLanguage:javascriptreact",
     "onLanguage:typescript",
-    "onLanguage:typescriptreact"
+    "onLanguage:typescriptreact",
+    "onLanguage:vue",
+    "onLanguage:svelte",
+    "onLanguage:python",
+    "onLanguage:go",
+    "onLanguage:csharp"
   ],
   "main": "./dist/extension.cjs",
   "extensionKind": [

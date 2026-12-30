@@ -42,6 +42,7 @@ const readable = (text: string): string =>
     .replace(/^#[:!].*$/gm, (m) => '//' + ' '.repeat(m.length - 2))
     .replace(/(\?\s*)\[\](?=\s*:)/g, '$10 ')
     .replace(/(:\s*)\[\](?=\s*[;,)])/g, '$10 ')
+    .replace(/(?<=(?:[(=,<>+\-&|?:]|\breturn)\s*)\*\((\w+)\*\)/g, ' ($1 )')
     .replace(/\[(type|field|event|method|param|return|property|assembly|module)(?=\s*,)/g, (m) => '[' + '_'.repeat(m.length - 1));
 
 export function parse(lang: Lang, text: string): Tree | null {

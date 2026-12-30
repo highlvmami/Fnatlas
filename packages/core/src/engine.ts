@@ -251,6 +251,8 @@ export class Engine {
     if (this.compiler) this.compiler.update({ changed, created, deleted }, this.groups());
     else this.start();
     const importers = this.graph.importers([...changed, ...deleted], true);
+    // Go ve C#'ta kullanan dosya içe aktarma satırı yazmayabilir.
+    for (const [id, from] of oldUsers) if (langOf(fileOf(id))) for (const u of from) importers.add(fileOf(u));
     for (const f of deleted) {
       this.graph.delete(f);
       this.outlines.delete(f);

@@ -12,6 +12,8 @@ const built = await Promise.all([
   build({ ...common, entryPoints: { app: 'src/ui/app.ts', mini: 'src/ui/mini.ts', style: 'src/ui/style.css' }, outdir: 'dist/ui', platform: 'browser', target: 'chrome148', format: 'esm', loader: { '.json': 'json' } }),
 ]);
 for (const f of ['index.html', 'mini.html']) cpSync(`${root}/src/ui/${f}`, `${root}/dist/ui/${f}`);
+// Python, Go ve C# ayrıştırıcıları.
+for (const f of ['tree-sitter', 'tree-sitter-python', 'tree-sitter-go', 'tree-sitter-c-sharp']) cpSync(`${root}/../../node_modules/@vscode/tree-sitter-wasm/wasm/${f}.wasm`, `${root}/dist/dil/${f}.wasm`);
 cpSync(`${root}/build/icon.ico`, `${root}/dist/icon.ico`);
 
 // Pakete giren açık kaynak kütüphanelerin lisansları programla birlikte dağıtılır.
