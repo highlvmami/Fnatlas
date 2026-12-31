@@ -176,6 +176,8 @@ Save times come from 20 saves. Results depend on how busy the computer is: in tw
 
 With 0.4.0, a C# project (Tidebar, 435 files) was measured on a busy computer with 0.8 GB of free memory: 10.3 s to open including the first scan, 1.5 s to reopen, a median of 279 ms and a 95th percentile of 436 ms from save to map, 550 MB of memory.
 
+0.5.0, with 0.7 GB of free memory: Tidebar opened in 14.0 s including the first scan and reopened in 1.1 s, with a median of 142 ms from save to map and 731 MB of memory. LumoraSocial, measured while other work was running: 3.5 s to open, 1.0 s to reopen, a median of 401 ms, a 95th percentile of 1,815 ms, 213 MB.
+
 The frame rate stayed at the display's 60 Hz limit. The installer is 117 MB. Targets are in [PLAN.md, section 7](PLAN.md#7-hız-hedefleri) (Turkish).
 
 ## Installation

@@ -93,3 +93,5 @@ Hazırlık (30.12.2026)
 - Haritaya üç renk katmanı eklendi: kopyalanmış kod, mimari kurallar, TODO.
 - Terminale yedi komut eklendi: score, copies, rules, packages, todos, together, history.
 - Sağlık sekmesindeki başlıklar artık tek tek açılıp kapanıyor.
+- Kurulum dosyası hazır (117 MB). 0.4.0'dan kendini güncelleme, yeniden açılma ve kaldırma denendi.
+- Hız: Tidebar'da kayıttan sonra harita ortanca 142 ms'de yandı, ilk açılış 14 saniye sürdü. Bilgisayarın belleği azdı; boş bilgisayarda yeniden ölçülecek.

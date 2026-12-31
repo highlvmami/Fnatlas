@@ -176,6 +176,8 @@ Kayıt süreleri 20 kaydın sonucudur. Sonuçlar bilgisayarın o anki yüküne b
 
 0.4.0'da bir C# projesi (Tidebar, 435 dosya) yoğun bilgisayarda, 0,8 GB boş bellekle ölçüldü: ilk tarama dahil açılış 10,3 sn, yeniden açma 1,5 sn, kayıttan yanmaya ortanca 279 ms, %95 436 ms, bellek 550 MB.
 
+0.5.0, 0,7 GB boş bellekle: Tidebar'da ilk açılış 14,0 sn, yeniden açma 1,1 sn, kayıttan yanmaya ortanca 142 ms, bellek 731 MB. LumoraSocial'da (başka işler sürerken) ilk açılış 3,5 sn, yeniden açma 1,0 sn, ortanca 401 ms, %95 1.815 ms, bellek 213 MB.
+
 Kare hızı ekranın 60 Hz sınırında kaldı. Kurulum dosyası 117 MB. Hedefler [PLAN.md, bölüm 7](PLAN.md#7-hız-hedefleri)'de.
 
 ## Kurulum

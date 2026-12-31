@@ -312,6 +312,18 @@ LumoraSocial'da son 0.2.1 paketi: ilk açılış 2,8 sn, yeniden açma 1,2 sn, o
 
 \* 0.2.1 iki kez ölçüldü. Express projesinde kayıttaki hesap 66 ms'den 108 ms'ye çıktı; bunun bir bölümü yolların yeniden birleştirilmesi olabilir. Kare hızı 60'ta kaldı.
 
+0.5.0, 0,7 GB boş bellekle ölçüldü; LumoraSocial ölçümü sırasında başka işler de sürüyordu:
+
+| 0.5.0 | LumoraSocial (71 dosya) | Tidebar (435 dosya) |
+|---|---|---|
+| İlk açılış | 3,5 sn | 14,0 sn |
+| Yeniden açma | 1,0 sn | 1,1 sn |
+| Kayıttan yanmaya, ortanca | 401 ms | 142 ms |
+| Kayıttan yanmaya, %95 | 1.815 ms | 243 ms |
+| Bellek | 213 MB | 731 MB |
+
+LumoraSocial'daki kayıt süresi 0.2.1'deki 174 ms'den uzun; yükten mi yeni koddan mı geldiği ayrılmadı, boş bilgisayarda yeniden ölçülmesi gerekiyor. Tidebar'da ilk açılış 0.4.0'daki 10,3 sn'den 14,0 sn'ye, bellek 550 MB'tan 731 MB'a çıktı. 10 commit'in puanı Fnatlas'ın kendi reposunda 39 sn'de hesaplandı; ayrı süreçte çalıştığı için harita beklemez.
+
 ## 8. Yapılamayacak ya da sınırlı kalacaklar
 
 **Analiz**
