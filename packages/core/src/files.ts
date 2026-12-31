@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import ignore from 'ignore';
@@ -35,6 +35,34 @@ const GIT_SAFE = ['-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=NUL', '-c'
 export function git(root: string, args: string[]): Promise<string> {
   return new Promise((ok, no) => {
     execFile('git', [...GIT_SAFE, ...args], { cwd: root, windowsHide: true, maxBuffer: 256 * 1024 * 1024, env: { ...process.env, GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0', GIT_PAGER: 'cat' } }, (e, out) => (e ? no(e) : ok(out)));
+  });
+}
+
+/** Birçok nesneyi (özet ya da `commit:./dosya`) tek git sürecinde okur; bulunamayan null olur. */
+export function blobs(root: string, names: string[]): Promise<(Buffer | null)[]> {
+  return new Promise((ok, no) => {
+    const p = spawn('git', [...GIT_SAFE, 'cat-file', '--batch'], { cwd: root, windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'], env: { ...process.env, GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0' } });
+    const parts: Buffer[] = [];
+    p.stdout.on('data', (d: Buffer) => parts.push(d));
+    p.on('error', no);
+    p.stdin.on('error', () => {});
+    p.on('close', () => {
+      const all = Buffer.concat(parts), out: (Buffer | null)[] = [];
+      for (let at = 0; at < all.length; ) {
+        const end = all.indexOf(10, at), head = all.toString('latin1', at, Math.max(at, end)), size = Number(head.split(' ').at(-1));
+        if (end >= 0 && / missing$/.test(head)) {
+          out.push(null);
+          at = end + 1;
+          continue;
+        }
+        if (end < 0 || !Number.isFinite(size)) break;
+        out.push(all.subarray(end + 1, end + 1 + size));
+        at = end + size + 2;
+      }
+      if (out.length === names.length) ok(out);
+      else no(new Error('git cat-file'));
+    });
+    p.stdin.end(names.map((s) => s + '\n').join(''));
   });
 }
 

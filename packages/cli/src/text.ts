@@ -15,6 +15,13 @@ export const TEXT = {
   table [ad[.sütun]]   Tablolar; ad verilirse onu okuyan ve yazan yerler
   alerts               Korumasız adres, karşılıksız istek, döngüde sorgu
   tests [--run]        Değişiklikten etkilenen testler; --run ile çalıştırır
+  score [commit]       Sağlık puanı ve kırılımı; --history geçmiş puanları da hesaplar
+  copies               Kopyalanmış kod parçaları
+  rules                fnatlas.rules.json kurallarına uymayan yerler; kesin ihlalde çıkış kodu 1
+  packages             npm paketleri: kullanılan, kullanılmayan görünen, bildirilmemiş
+  todos                Koddaki TODO, FIXME, HACK ve XXX notları
+  together [dosya]     Hep birlikte değişen dosyalar
+  history <yer>        Fonksiyonun geçmişi; --diff değişen satırları da yazar
   open [klasör]        Haritayı aç
 
 <yer>: ad, dosya, dosya#ad ya da dosya:satır
@@ -45,6 +52,12 @@ Ortak seçenekler: --json, --all (listeleri kısaltma), -C <klasör>, --lang tr|
     noRunner: 'Nasıl çalıştırılacağı bulunamadı (Vitest, Jest ve node --test desteklenir):',
     running: (r: string, d: string, n: number) => `${r}, ${d === '.' ? 'ana klasör' : d}, ${n} test dosyası`,
     git: 'Bu klasörde git bulunamadı.',
+    score: 'Sağlık puanı', part: { complex: 'karmaşık fonksiyonlardaki satırlar', tests: 'testten ulaşılamayan fonksiyonlar', copies: 'kopyalanmış satırlar', cycles: 'döngüsel içe aktarmadaki dosyalar', big: '600 satırı aşan dosyalardaki satırlar' } as Record<string, string>,
+    share: (s: number, b: number, o: number) => `%${(s * 100).toFixed(1).replace('.', ',')} (${b} / ${o})`, full: (f: number) => `%${Math.round(f * 100)} ve üstü tam kayıp`,
+    formula: 'Puan = 100 - kayıpların toplamı. Kayıp = ağırlık × oran / tam kayıp oranı (en çok ağırlık kadar).',
+    same: 'birebir (kesin)', similar: 'benzer (olası)', packs: 'Paketler', idle: 'Kullanılmıyor görünen', undeclared: "package.json'da yazmayan", mentioned: 'betikte ya da ayarda geçiyor',
+    noRules: (f: string) => `Kural dosyası yok. Ana klasöre ${f} ekle; örnek README'de.`, both: (n: number, a: number, b: number) => `${n} ortak commit (${a} ve ${b} değişimden)`,
+    needSymbol: (s: string) => `Bir fonksiyon ya da sınıf seç: ${s}`, noHistory: 'Commit edilmiş bir geçmişi yok.', moved: (s: string) => `buradan gelmiş: ${s}`,
   },
   en: {
     help: `Usage: fnatlas <command> [options]
@@ -61,6 +74,13 @@ Ortak seçenekler: --json, --all (listeleri kısaltma), -C <klasör>, --lang tr|
   table [name[.column]] Tables; with a name, the code that reads and writes it
   alerts               Unprotected routes, unanswered requests, queries in loops
   tests [--run]        Tests affected by the change; --run runs them
+  score [commit]       Health score and its breakdown; --history scores past commits too
+  copies               Duplicated code
+  rules                Places that break fnatlas.rules.json; exit code 1 on a certain violation
+  packages             npm packages: used, seemingly unused, undeclared
+  todos                TODO, FIXME, HACK and XXX notes in the code
+  together [file]      Files that keep changing together
+  history <place>      History of a function; --diff prints the changed lines
   open [folder]        Open the map
 
 <place>: a name, file, file#name or file:line
@@ -91,6 +111,12 @@ Common options: --json, --all (don't shorten lists), -C <folder>, --lang tr|en, 
     noRunner: "Couldn't tell how to run these (Vitest, Jest and node --test are supported):",
     running: (r: string, d: string, n: number) => `${r}, ${d === '.' ? 'root folder' : d}, ${n} test files`,
     git: 'No git repository in this folder.',
+    score: 'Health score', part: { complex: 'lines in complex functions', tests: 'functions no test reaches', copies: 'duplicated lines', cycles: 'files in import cycles', big: 'lines in files over 600 lines' },
+    share: (s: number, b: number, o: number) => `${(s * 100).toFixed(1)}% (${b} / ${o})`, full: (f: number) => `full loss at ${Math.round(f * 100)}%`,
+    formula: 'Score = 100 - total loss. Loss = weight × share / full-loss share (never more than the weight).',
+    same: 'identical (certain)', similar: 'similar (possible)', packs: 'Packages', idle: 'Seemingly unused', undeclared: 'Not in package.json', mentioned: 'mentioned in a script or config',
+    noRules: (f: string) => `No rule file. Add ${f} to the root folder; see the README for an example.`, both: (n: number, a: number, b: number) => `${n} shared commits (of ${a} and ${b} changes)`,
+    needSymbol: (s: string) => `Pick a function or class: ${s}`, noHistory: 'It has no committed history yet.', moved: (s: string) => `came from: ${s}`,
   },
 };
 export type Lang = keyof typeof TEXT;

@@ -11,3 +11,10 @@ export { affectedTests, cycles, isTest, testedBy, type Cycle } from './reach.ts'
 export { risk, type Risk } from './risk.ts';
 export { trace, type Frame } from './trace.ts';
 export { covered, parseLcov, type Coverage } from './lcov.ts';
+export { audit, keepScores, keptScores, rules, scoreAt, scoreHistory, type Audit, type Scored } from './audit.ts';
+export type { Copy } from './copies.ts';
+export { evolution, points, timeline, together, type Commit, type Pair, type Point, type Revision, type Timeline } from './history.ts';
+export type { Todo } from './lex.ts';
+export type { Pack, PackReport } from './packages.ts';
+export { RULES_FILE, type RuleReport, type Violation } from './rules.ts';
+export { BIG, COMPLEX, type Score, type ScorePart } from './score.ts';
