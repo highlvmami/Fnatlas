@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img alt="Sürüm: 0.4.0 adayı" src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-0.4.0%20aday%C4%B1-F08700" />
+  <img alt="Sürüm: 0.5.0 adayı" src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-0.5.0%20aday%C4%B1-F08700" />
   <img alt="Platform: Windows" src="https://img.shields.io/badge/platform-Windows%20x64-1C2129" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178C6" />
   <img alt="Kod bilgisayarda kalır" src="https://img.shields.io/badge/kod-bilgisayar%C4%B1nda%20kal%C4%B1r-2E7D5B" />
@@ -18,7 +18,7 @@
 Fnatlas, bir kod reposunu gezilebilir, canlı bir haritaya çevirir. Bir dosyayı kaydedersin; değişen fonksiyon ve onu kullanan her yer haritada yanar.
 
 > [!NOTE]
-> İlk dört aşama tamamlandı, ama henüz sürüm yayımlanmadı. O zamana kadar [kaynaktan derleyebilirsin](#kurulum). Yapılmamış özellikler aşağıda **planlanan** diye işaretli.
+> İlk beş aşama tamamlandı, ama henüz sürüm yayımlanmadı. O zamana kadar [kaynaktan derleyebilirsin](#kurulum). Yapılmamış özellikler aşağıda **planlanan** diye işaretli.
 
 ![Bir değişikliğin etkisi haritada yanıyor](docs/ekran-etki.png)
 
@@ -40,8 +40,13 @@ Fnatlas, bir kod reposunu gezilebilir, canlı bir haritaya çevirir. Bir dosyay�
 - **Bağlantı düzeltme:** Yanlış bağlantıyı gizler, bulunamayanı eklersin. Yalnızca bilgisayarında saklanır.
 - **Mini pencere:** Üstte kalan küçük bir pencere son kaydın etkisini gösterir (`Ctrl M`).
 - **Kaldığın yerden devam:** Repo yeniden açılınca kamera, seçim, son baktığın yerler ve commit'lenmemiş dosyalar gelir.
-- **Sağlık:** Kullanılmıyor görünen kod, döngüsel içe aktarmalar, en karmaşık fonksiyonlar ve testten ulaşılamayan yerler. Yalnızca öneridir, hiçbir şey silinmez.
-- **Renk katmanları:** Harita değişim sıklığına, karmaşıklığa, test durumuna ya da hazır `lcov` raporuna göre boyanır.
+- **Sağlık:** Kullanılmıyor görünen ve kopyalanmış kod, döngüsel içe aktarmalar, en karmaşık fonksiyonlar, testten ulaşılamayan yerler, npm paketleri ve TODO'lar. Yalnızca öneridir, hiçbir şey silinmez.
+- **Sağlık puanı:** 100 üzerinden bir puan, neyin kaç puan götürdüğü ve geçmiş commit'lerdeki seyri. Formülü programda ve [planda](PLAN.md#geçmiş-ve-sağlık-050) yazar.
+- **Mimari kurallar:** "Arayüz veritabanına doğrudan erişemez" gibi kurallar yazarsın; uymayan bağlantıyı kaydettiğin anda, haritada ve terminalde görürsün.
+- **Zaman çubuğu:** Projenin dosya dosya nasıl büyüdüğünü haritada izlersin.
+- **Birlikte değişenler:** Kodda bağlantısı olmadığı hâlde hep aynı commit'te değişen dosyaları bulur.
+- **Fonksiyonun geçmişi:** Adı değişse ya da başka dosyaya taşınsa da bir fonksiyonun geçirdiği değişiklikler.
+- **Renk katmanları:** Harita değişim sıklığına, karmaşıklığa, test durumuna, hazır `lcov` raporuna, kopya koda, kural ihlallerine ya da TODO'lara göre boyanır.
 - **Arama ve kod önizleme:** `Ctrl K` ile bul, haritada oraya uç, satırı düzenleyicinde aç.
 - **Terminal ve VS Code:** Aynı bilgiler `fnatlas` komutunda ve fonksiyonların üstünde.
 - **Klavye, tema, dil:** Harita fare olmadan gezilir. Açık ve koyu tema, Türkçe ve İngilizce arayüz var.
@@ -52,6 +57,10 @@ Fnatlas, bir kod reposunu gezilebilir, canlı bir haritaya çevirir. Bir dosyay�
 ![Commit riski: kırılan çağrılar, testi olmayan yerler ve etkilenen testler](docs/ekran-risk.png)
 
 ![Yapıştırılan hata çıktısının geçtiği yerler haritada sırayla yanıyor](docs/ekran-hata.png)
+
+![Sağlık puanı, kırılımı ve geçmiş commit'lerdeki seyri](docs/ekran-saglik.png)
+
+![Zaman çubuğu haritayı eski bir commit'e götürüyor](docs/ekran-gecmis.png)
 
 ## Düğmeden tabloya
 
@@ -84,7 +93,7 @@ Hiçbir kod analizi her bağlantıyı bulamaz. Fnatlas emin olduğu ile tahmin e
 | **Olası** | kesikli çizgi | Birden çok aday var ya da ad çalışma anında kuruluyor |
 | **Çözülemeyen** | dosya başına sayı | Hedef bulunamadı; gizlenmez |
 
-### Ölçülen doğruluk (0.4.0)
+### Ölçülen doğruluk (0.5.0)
 
 18 küçük örnek projede, kod okunarak elle yazılmış 613 bağlantı:
 
@@ -125,7 +134,7 @@ Yol takibi ayrıca bir Express örneğinde ölçüldü: elle yazılmış 54 sat�
 | 2. aşamanın devamı | 0.2.1 | Hatadan haritaya, mini pencere, odak görünümü, kontrol listesi, bağlantı düzeltme, kaldığın yerden devam | hazır, yayın bekliyor |
 | 3. Yol takibi | 0.3 | Düğmeden tabloya yol, API listesi, sütun etkisi, korumasız adresler, döngüde sorgu | hazır, yayın bekliyor |
 | 4. Diller | 0.4 | Go, Svelte ve Vue, Python, C# | hazır, yayın bekliyor |
-| 5. Geçmiş ve sağlık | 0.5 | Zaman çubuğu, birlikte değişen dosyalar, kopya kod, mimari kurallar, sağlık puanı | planlanan |
+| 5. Geçmiş ve sağlık | 0.5 | Zaman çubuğu, birlikte değişen dosyalar, fonksiyonun geçmişi, kopya kod, mimari kurallar, sağlık puanı, npm paketleri, TODO'lar | hazır, yayın bekliyor |
 | 6. İleri | 0.6 → 1.0 | Notlar, rehberli tur, "silsem ne olur?", branch karşılaştırma, çalışma anı kaydı, PR özeti, HTML paylaşımı, çoklu repo | planlanan |
 | Sonrası | 1.1 | React ve Next.js için yol takibi | planlanan |
 
@@ -205,9 +214,33 @@ Ayarlar > Terminal komutu > Kur dedikten sonra yeni açtığın terminalde:
 | `fnatlas alerts` | Korumasız adresler, karşılıksız istekler, döngüde sorgular |
 | `fnatlas tests --run` | Yalnızca etkilenen testleri çalıştırır |
 | `fnatlas unused`, `fnatlas cycles` | Kullanılmıyor görünen kod, döngüsel içe aktarmalar |
+| `fnatlas score`, `fnatlas score --history` | Sağlık puanı ve kırılımı; geçmiş commit'lerin puanları |
+| `fnatlas rules` | Mimari kurallara uymayan yerler; kesin ihlal varsa çıkış kodu 1 olur |
+| `fnatlas copies`, `fnatlas todos`, `fnatlas packages` | Kopyalanmış kod, TODO'lar, kullanılmayan ve bildirilmemiş npm paketleri |
+| `fnatlas together [dosya]` | Hep birlikte değişen dosyalar |
+| `fnatlas history <yer>` | Fonksiyonun geçmişi; `--diff` değişen satırları da yazar |
 | `fnatlas open` | Bu klasörün haritasını açar |
 
 `<yer>` bir ad, dosya, `dosya#ad` ya da `dosya:satır` olabilir. `--json` çıktıyı betikler için verir.
+
+### Mimari kurallar
+
+Reponun ana klasörüne `fnatlas.rules.json` ekle:
+
+```json
+{
+  "rules": [
+    {
+      "name": "Arayüz veritabanına doğrudan erişemez",
+      "from": "src/ui/**",
+      "to": ["src/db/**", "package:pg"],
+      "except": "src/ui/yonetim/**"
+    }
+  ]
+}
+```
+
+`*` klasör sınırını geçmez, `**` geçer. `package:ad` bir npm paketini gösterir. Yalnızca tür kullanan bağlantılar sayılmaz; saymak için kurala `"types": true` ekle.
 
 ### VS Code eklentisi
 
@@ -222,6 +255,8 @@ Ayarlar > VS Code eklentisi > Kur. Fonksiyonların üstünde "3 yeri etkiler" gi
 - "Korumasız adres" her zaman "olası"dır: giriş kontrolü başka bir yerde yapılıyor olabilir. "Çağrılmıyor" denen adresi mobil uygulama ya da başka bir servis kullanıyor olabilir.
 - Türü yazılmamış JavaScript ve Python'da daha çok bağlantı "olası" kalır ya da kaçar.
 - C#'ta üretilen kod ve `#if` koşulları, Go'da derleme etiketleri görülmez.
+- Sağlık puanı bir özettir: bir projenin zaman içindeki seyri anlamlıdır, iki farklı projenin puanı karşılaştırılmamalı.
+- Mimari kurallar yalnızca doğrudan bağlantıya bakar. Zaman çubuğu seçilmiş en çok 40 noktayı dosya düzeyinde gösterir.
 - Yalnızca Windows x64.
 
 Tam liste: [PLAN.md, bölüm 8](PLAN.md#8-yapılamayacak-ya-da-sınırlı-kalacaklar).

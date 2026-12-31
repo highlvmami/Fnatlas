@@ -80,3 +80,16 @@ Hazırlık (30.12.2026)
 - Kod önizlemesi Python, Go, C#, Vue ve Svelte dosyalarını da renklendiriyor.
 - Kullanılmayan kod listesi, bozulan çağrı uyarısı ve commit riski Python, Go ve C# için de çalışıyor. Çerçevenin kendisinin çağırdığı yöntemler ve XAML'den kullanılan sınıflar listeye girmiyor.
 - VS Code eklentisindeki "kullanan sayısı" satırları Vue, Svelte, Python, Go ve C# dosyalarında da görünüyor.
+
+0.5.0 (30.12.2026, henüz yayımlanmadı)
+- Yeni "Geçmiş" sekmesi: zaman çubuğunu çekince ya da oynatınca harita projenin o günkü dosyalarını gösterir. Eklenen ve değişen dosyalar renklenir, silinenler listelenir.
+- Hep birlikte değişen dosyalar: aynı commit'lerde değişen dosyaları bulur, kodda aralarında bağlantı yoksa bunu belirtir.
+- Fonksiyonun geçmişi: seçili fonksiyonun bütün değişiklikleri tarih sırasıyla görünür. Adı değişmişse ya da başka dosyadan taşınmışsa geçmişi oradan sürer; taşıma tahmini "olası" gösterilir.
+- Sağlık puanı: 100 üzerinden puan, neyin kaç puan götürdüğü ve nasıl hesaplandığı açıkça yazar. İstersen seçilmiş 10 eski commit'in puanı da hesaplanır. Aynı commit her zaman aynı puanı alır.
+- Mimari kurallar: fnatlas.rules.json dosyasına "arayüz veritabanına erişemez" gibi kurallar yazılabilir. Uymayan bağlantı kaydettiğin anda, haritada ve terminalde görünür.
+- Kopyalanmış kod: birebir ve adları değişmiş kopyalar ayrı gösterilir.
+- npm paketleri: kullanılan, kullanılmıyor görünen ve package.json'da yazmayan paketler.
+- Koddaki TODO ve FIXME notları listelenir.
+- Haritaya üç renk katmanı eklendi: kopyalanmış kod, mimari kurallar, TODO.
+- Terminale yedi komut eklendi: score, copies, rules, packages, todos, together, history.
+- Sağlık sekmesindeki başlıklar artık tek tek açılıp kapanıyor.

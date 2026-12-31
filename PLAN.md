@@ -2,7 +2,7 @@
 
 > See what your change touches.
 
-**Durum:** onaylandı. 0.1.0, 0.2.0, 0.2.1, 0.3.0 ve 0.4.0 hazır, yayın onayı bekliyor; sırada 5. aşama (0.5.0) var (30.12.2026).
+**Durum:** onaylandı. 0.1.0, 0.2.0, 0.2.1, 0.3.0, 0.4.0 ve 0.5.0 hazır, yayın onayı bekliyor; sırada 6. aşama (0.6.0) var (30.12.2026).
 
 Fnatlas bir kod reposunu gezilebilir, canlı bir 2B haritaya çeviren ücretsiz bir Windows programıdır. Bir dosya kaydedildiğinde değişikliğin dokunduğu yerler haritada yanar; bir düğmeden veritabanı tablosuna kadar giden yol izlenebilir.
 
@@ -50,12 +50,12 @@ Her aşama çalışan, test edilmiş ve kurulabilir bir sürümle biter. GitHub'
 | C4 | Çalışma anı kaydı | 6 | Kullanıcı başlatır; yalnızca fonksiyon kimliği, sıra ve süre | planlanan |
 | D1 | Kullanılmayan kod ve dosyalar | 2 | Giriş noktalarından ulaşılamayanlar; yalnızca öneri | hazır (0.2.0) |
 | D2 | Döngüsel bağımlılıklar | 2 | Güçlü bağlı bileşenler (Tarjan) | hazır (0.2.0) |
-| D3 | Kopyalanmış kod | 5 | Sözcük dizisi parmak izleri (winnowing) | planlanan |
-| D4 | Mimari kurallar | 5 | Kural dosyası; ihlal haritada ve terminalde | planlanan |
-| D5 | Sağlık puanı | 5 | Açık formül; her puanın yanında kırılımı | planlanan |
-| E1 | Zaman çubuğu | 5 | Seçilmiş commit'lerden dosya düzeyinde anlık görüntüler | planlanan |
-| E2 | Birlikte değişen dosyalar | 5 | Git geçmişinde ortak commit sayısı ve oranı | planlanan |
-| E3 | Fonksiyonun geçmişi | 5 | `git log -L`, ad değişimi için imza benzerliği | planlanan |
+| D3 | Kopyalanmış kod | 5 | Sözcük dizisi parmak izleri (winnowing) | hazır (0.5.0) |
+| D4 | Mimari kurallar | 5 | Kural dosyası; ihlal haritada ve terminalde | hazır (0.5.0) |
+| D5 | Sağlık puanı | 5 | Açık formül; her puanın yanında kırılımı | hazır (0.5.0) |
+| E1 | Zaman çubuğu | 5 | Seçilmiş commit'lerden dosya düzeyinde anlık görüntüler | hazır (0.5.0) |
+| E2 | Birlikte değişen dosyalar | 5 | Git geçmişinde ortak commit sayısı ve oranı | hazır (0.5.0) |
+| E3 | Fonksiyonun geçmişi | 5 | `git log -L`, ad değişimi için imza benzerliği | hazır (0.5.0) |
 | F1 | TypeScript/JavaScript | 1 | TypeScript derleyicisi | hazır (0.1.0) |
 | F2 | Go | 4 | tree-sitter ve programın kendi bağlantı çözücüsü | hazır |
 | F3 | Python | 4 | tree-sitter ve programın kendi bağlantı çözücüsü | hazır |
@@ -82,8 +82,8 @@ Toplam 38 madde: 7 + 10 + 3 + 4 + 6 + 8.
 | EK3 | Korumasız adres kontrolü | 3 | Giriş kontrolü ara katmanından geçmeden tabloya yazan rotalar; sonuç her zaman "olası" | hazır (0.3.0) |
 | EK4 | Rehberli tur | 6 | Haritada sıralı duraklar ve notlar; G4'ün HTML çıktısına da girer | planlanan |
 | EK5 | Ortam değişkeni haritası | 3 | `process.env.X` gibi kullanımlar koddan okunur; yalnızca adlar, `.env` açılmaz | hazır (0.3.0) |
-| EK6 | npm paket haritası | 5 | `package.json` ile içe aktarmalar karşılaştırılır; hiç kullanılmayan "olası" | planlanan |
-| EK7 | TODO ve FIXME | 5 | Yorumlardan toplanır, haritada katman olarak açılır | planlanan |
+| EK6 | npm paket haritası | 5 | `package.json` ile içe aktarmalar karşılaştırılır; hiç kullanılmayan "olası" | hazır (0.5.0) |
+| EK7 | TODO ve FIXME | 5 | Yorumlardan toplanır, haritada katman olarak açılır | hazır (0.5.0) |
 | EK8 | Kaldığın yerden devam | 2 | Son bakılan yerler, kamera konumu ve commit'lenmemiş değişiklikler | hazır (0.2.1) |
 | EK9 | React ve Next.js için yol takibi | 1.1.0 | JSX olayları, `app/api` rotaları ve sunucu eylemleri C1'e eklenir | planlanan |
 | EK10 | Hatadan haritaya | 2 | Yapıştırılan hata çıktısındaki dosya ve satırlar fonksiyonlara eşlenir, sırayla yanar | hazır (0.2.1) |
@@ -253,6 +253,22 @@ Kurallar düzeltilirken aynı projelere bakıldığı için bu sayılar başka p
 
 **Plandan sapma:** gopls, Pyright ve Roslyn yerine üç dil için ortak bir çözücü yazıldı. Dilin kendi aracı bilgisayarda kurulu olmayı ya da kurulum dosyasını yüzlerce MB büyütmeyi gerektiriyordu. Karşılığında çözücünün tanımadığı ender söz dizimlerinde bağlantı kaçabilir.
 
+### Geçmiş ve sağlık (0.5.0)
+
+- **Sağlık puanı:** Puan yalnızca koddan hesaplanır, tarihe bağlı bir ölçü girmez. Kayıp = ağırlık × min(1, oran / tam kayıp oranı); puan = 100 − kayıplar.
+
+| Başlık | Ağırlık | Oran | Tam kayıp |
+|---|---|---|---|
+| Karmaşık fonksiyonlar | 30 | Karar noktası 15 ve üstü fonksiyonlardaki satırlar / bütün fonksiyon satırları | %30 |
+| Testten ulaşılamayan | 20 | Hiçbir testten bağlantı bulunmayan fonksiyonlar / bütün fonksiyonlar | %100 |
+| Kopyalanmış kod | 20 | Yinelenen satırlar (ilk yer hariç) / bütün satırlar | %20 |
+| Döngüsel içe aktarma | 15 | Döngüdeki dosyalar / bütün dosyalar | %25 |
+| Çok uzun dosyalar | 15 | 600 satırı aşan dosyalardaki satırlar / bütün satırlar | %60 |
+
+  Ağırlıklar bir tercihtir, ölçülmüş bir gerçek değildir. Geçmiş commit'ler her zaman temiz bir kopyadan hesaplanır; kurulu paketler ve kaydedilmemiş değişiklikler sonucu etkilemez. LumoraSocial (61) ve Tidebar'da (88) canlı puan ile son commit'in puanı aynı çıktı.
+- **Kopya kod:** LumoraSocial'da bulunan 11 parçanın hepsine, Tidebar'da 31 parçanın 8'ine elle bakıldı: 19 örneğin 17'si gerçek kopya, 2'si birbirine benzeyen satırlardan oluşan liste. Kaçırılan kopyaların oranı ölçülmedi. Aranan en küçük parça 50 sözcük ve 6 satırdır.
+- **Fonksiyonun geçmişi:** Satır kayması, ad değişimi ve başka dosyaya taşıma testle doğrulandı. Taşıma tahmini her zaman "olası" gösterilir.
+
 ## 7. Hız hedefleri
 
 Ölçüm bilgisayarı: i5-1235U, 8 GB RAM, Intel UHD, 1920×1080, 60 Hz. Gerçek ölçümler her sürümde bu tabloya eklenir.
@@ -303,7 +319,12 @@ LumoraSocial'da son 0.2.1 paketi: ilk açılış 2,8 sn, yeniden açma 1,2 sn, o
 - Tipsiz JavaScript'te derleyici tek başına yetmiyor: LumoraSocial'daki 4.817 çağrının 1.224'ünü (%25) çözemedi. En sık görülenler Express ve DOM çağrıları; bir kısmı Fnatlas'ın kendi Express bilgisiyle kapanacak, hepsi değil.
 - D1 (kullanılmayan kod) kesin hüküm vermez. Dışarıya açık paketlerde ve dinamik kullanımda yanlış öneri çıkabilir.
 - E3 fonksiyon adı ve yeri aynı anda değişirse geçmişi kaybedebilir.
-- E1 bütün commit'leri değil seçilmiş noktaları gösterir ve geçmişte dosya düzeyinde kalır.
+- E1 bütün commit'leri değil en çok 40 noktayı gösterir ve geçmişte dosya düzeyinde kalır. Kutu büyüklüğü dosyanın geçmişteki en büyük hâline göredir.
+- E2 aynı commit'te değişmeyi sayar; tek commit'te çok iş toplanan repolarda yanıltabilir. 25'ten çok dosyaya dokunan commit'ler sayılmaz.
+- D3 küçük parçaları (50 sözcükten az) ve araya satır eklenmiş kopyaları bir bütün olarak görmez. Tekdüze listeler "benzer" çıkabilir.
+- D4 yalnızca doğrudan bağlantıya bakar; araya giren bir dosya üzerinden dolaylı erişim ihlal sayılmaz.
+- D5 bir ölçü değil, bir özettir. Farklı projelerin puanı birbiriyle karşılaştırılmamalı; aynı projenin zaman içindeki değişimi anlamlıdır.
+- EK6 yalnızca npm içindir. Adı çalışırken oluşan paketler "kullanılmıyor görünen" listesine düşebilir.
 
 **Yol takibi**
 - C1 başlangıçta yalnızca Express ile düz HTML/JS'i destekler. React, Next.js, Svelte ve Go sunucuları sonraki iş.

@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version: 0.4.0 candidate" src="https://img.shields.io/badge/version-0.4.0%20candidate-F08700" />
+  <img alt="Version: 0.5.0 candidate" src="https://img.shields.io/badge/version-0.5.0%20candidate-F08700" />
   <img alt="Platform: Windows" src="https://img.shields.io/badge/platform-Windows%20x64-1C2129" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178C6" />
   <img alt="Code stays on your machine" src="https://img.shields.io/badge/code-stays%20on%20your%20machine-2E7D5B" />
@@ -18,7 +18,7 @@
 Fnatlas turns a code repository into a live map you can explore. Save a file, and the function you changed lights up along with everything that uses it.
 
 > [!NOTE]
-> The first four stages are finished, but no version has been released yet. Until then you can [build it from source](#installation). Anything not built yet is marked **planned** below. The interface is available in English and Turkish; the screenshots show Turkish.
+> The first five stages are finished, but no version has been released yet. Until then you can [build it from source](#installation). Anything not built yet is marked **planned** below. The interface is available in English and Turkish; the screenshots show Turkish.
 
 ![The impact of a change lighting up on the map](docs/ekran-etki.png)
 
@@ -40,8 +40,13 @@ Fnatlas turns a code repository into a live map you can explore. Save a file, an
 - **Link corrections:** Hide a wrong link or add a missing one. Kept on your computer only.
 - **Mini window:** A small always-on-top window shows the impact of the last save (`Ctrl M`).
 - **Resume:** Reopening a repository restores the camera, the selection, the last places you viewed and your uncommitted files.
-- **Health:** Code that looks unused, import cycles, the most complex functions, and places no test reaches. These are suggestions; nothing is deleted.
-- **Colour layers:** Paint the map by change frequency, complexity, test status or an existing `lcov` report.
+- **Health:** Code that looks unused, duplicated code, import cycles, the most complex functions, places no test reaches, npm packages and TODOs. These are suggestions; nothing is deleted.
+- **Health score:** One number out of 100, what each part costs, and how it moved across past commits. The formula is shown in the app and in the [plan](PLAN.md#geçmiş-ve-sağlık-050) (Turkish).
+- **Architecture rules:** Write rules such as "the UI must not touch the database"; a link that breaks one shows up as you save, on the map and in the terminal.
+- **Timeline:** Watch the project grow file by file on the map.
+- **Files that change together:** Finds files that keep landing in the same commits even though the code does not connect them.
+- **History of a function:** Its changes over time, even if it was renamed or moved to another file.
+- **Colour layers:** Paint the map by change frequency, complexity, test status, an existing `lcov` report, duplicated code, broken rules or TODOs.
 - **Search and code preview:** Find with `Ctrl K`, fly there on the map, open the line in your editor.
 - **Terminal and VS Code:** The same information in the `fnatlas` command and above your functions.
 - **Keyboard, theme, language:** Explore the map without a mouse. Light and dark themes, English and Turkish.
@@ -52,6 +57,10 @@ Fnatlas turns a code repository into a live map you can explore. Save a file, an
 ![Commit risk: broken calls, places without tests and affected tests](docs/ekran-risk.png)
 
 ![The places a pasted stack trace passes light up in order](docs/ekran-hata.png)
+
+![Health score, its breakdown and past commits](docs/ekran-saglik.png)
+
+![The timeline takes the map back to an older commit](docs/ekran-gecmis.png)
 
 ## From button to table
 
@@ -84,7 +93,7 @@ No code analysis finds every connection. Fnatlas separates what it is sure of fr
 | **Possible** | dashed line | There are several candidates, or the name is built at run time |
 | **Unresolved** | a count per file | No target was found, and that is not hidden |
 
-### Measured accuracy (0.4.0)
+### Measured accuracy (0.5.0)
 
 613 connections, written down by hand from reading the code of 18 small sample projects:
 
@@ -121,11 +130,11 @@ The samples are small on purpose, and results on real code can be lower. A real 
 | Stage | Version | What's coming | Status |
 |---|---|---|---|
 | 1. Foundation | 0.1 | Map, search, code preview, live impact, impact history, path between two places, "why connected?", TypeScript/JavaScript | done, awaiting release |
-| 2. Daily use | 0.2 | Pre-commit risk summary, affected tests, broken call warnings, unused code, VS Code extension, terminal command, English interface | ready, awaiting release |
-| Stage 2, continued | 0.2.1 | Stack trace to map, mini window, focus view, checklist, link corrections, resume | ready, awaiting release |
-| 3. Path tracing | 0.3 | Button-to-table paths, API list, column impact, unprotected endpoints, queries in loops | ready, awaiting release |
+| 2. Daily use | 0.2 | Pre-commit risk summary, affected tests, broken call warnings, unused code, VS Code extension, terminal command, English interface | done, awaiting release |
+| Stage 2, continued | 0.2.1 | Stack trace to map, mini window, focus view, checklist, link corrections, resume | done, awaiting release |
+| 3. Path tracing | 0.3 | Button-to-table paths, API list, column impact, unprotected endpoints, queries in loops | done, awaiting release |
 | 4. Languages | 0.4 | Go, Svelte and Vue, Python, C# | done, awaiting release |
-| 5. History and health | 0.5 | Timeline, files that change together, duplicate code, architecture rules, health score | planned |
+| 5. History and health | 0.5 | Timeline, files that change together, function history, duplicate code, architecture rules, health score, npm packages, TODOs | done, awaiting release |
 | 6. Advanced | 0.6 → 1.0 | Notes, guided tours, "what if I delete this?", branch comparison, runtime recording, PR summary, HTML sharing, multiple repos | planned |
 | Later | 1.1 | Path tracing for React and Next.js | planned |
 
@@ -205,9 +214,33 @@ Choose Settings > Terminal command > Install, then open a new terminal:
 | `fnatlas alerts` | Unprotected routes, unanswered requests, queries in loops |
 | `fnatlas tests --run` | Runs only the affected tests |
 | `fnatlas unused`, `fnatlas cycles` | Code that looks unused, import cycles |
+| `fnatlas score`, `fnatlas score --history` | Health score and its breakdown; scores of past commits |
+| `fnatlas rules` | Places that break an architecture rule; exit code 1 on a certain violation |
+| `fnatlas copies`, `fnatlas todos`, `fnatlas packages` | Duplicated code, TODOs, unused and undeclared npm packages |
+| `fnatlas together [file]` | Files that keep changing together |
+| `fnatlas history <place>` | History of a function; `--diff` prints the changed lines |
 | `fnatlas open` | Opens this folder's map |
 
 `<place>` can be a name, a file, `file#name` or `file:line`. `--json` prints output for scripts.
+
+### Architecture rules
+
+Add `fnatlas.rules.json` to the root of your repo:
+
+```json
+{
+  "rules": [
+    {
+      "name": "UI must not touch the database",
+      "from": "src/ui/**",
+      "to": ["src/db/**", "package:pg"],
+      "except": "src/ui/admin/**"
+    }
+  ]
+}
+```
+
+`*` stays inside one folder, `**` crosses folders. `package:name` is an npm package. Links that only use types are ignored; add `"types": true` to a rule to count them.
 
 ### VS Code extension
 
@@ -222,6 +255,8 @@ Choose Settings > VS Code extension > Install. A line such as "affects 3 places"
 - An "unprotected route" is always "possible": the sign-in check may happen somewhere else. A route "nobody calls" may be used by a mobile app or another service.
 - In JavaScript and Python without type annotations, more connections stay "possible" or are missed.
 - Generated code and `#if` conditions in C#, and build tags in Go, are not taken into account.
+- The health score is a summary: its trend within one project means something, comparing two projects does not.
+- Architecture rules look at direct links only. The timeline shows up to 40 selected points at file level.
 - Windows x64 only.
 
 ## License
