@@ -1,10 +1,10 @@
 import { Graph } from '@fnatlas/core/graph';
-import type { CoverageReport, Risk, Unused } from '@fnatlas/core';
+import type { Audit, CoverageReport, Revision, Risk, Unused, Violation } from '@fnatlas/core';
 import { covered } from '@fnatlas/core/lcov';
 import { fileOf, nameOf, type Broken, type Edge, type Fix, type Impact, type ImpactItem, type PathStep } from '@fnatlas/core/model';
 import { affectedTests, callable, cycles, isTest, testedBy } from '@fnatlas/core/reach';
 import { trace, type Frame } from '@fnatlas/core/trace';
-import type { AppEvent, Bridge, Kept, Layer, Recent, Settings, UpdateState } from '../api.ts';
+import { CHOICES, type AppEvent, type Bridge, type Kept, type Layer, type Recent, type Settings, type UpdateState } from '../api.ts';
 import { $, h, icon } from './dom.ts';
 import { codeLines } from './highlight.ts';
 import { clock, num, setLang, t, type Key, type Lang } from './i18n.ts';
@@ -12,6 +12,10 @@ import { painter } from './layers.ts';
 import { logo } from './logo.ts';
 import { MapView } from './map.ts';
 import { flowTab, type FlowTab } from './flow.ts';
+import type { Tint } from './gl.ts';
+import { healthTab, type HealthState } from './health.ts';
+import type { Box } from './layout.ts';
+import { pastTab, revisions, type PastTab } from './past.ts';
 import { search } from './search.ts';
 import { EDITORS, openSettings as settingsDialog } from './settings.ts';
 
@@ -41,7 +45,7 @@ let checks: Kept['checks'] = {};
 let focusDepth = 0;
 const sources = new Map<string, string | null>();
 
-const map = new MapView($('map'), $('over'), () => graph);
+const map = new MapView($('map'), $('over'), () => pastGraph ?? graph);
 const cover = $('cover'), panel = $('panel'), left = $('impact');
 
 // ---- ortak parçalar ----
@@ -214,6 +218,7 @@ function travel(by: number): void {
     }
 }
 function select(id: string | null, keep = true): void {
+  if (id !== null) past?.leave(); // seçim hep bugünkü koddadır
   flow?.closed();
   selected = id !== null && (graph.has(id) || map.layout.byId.has(id)) ? id : null;
   if (selected && keep && trail[at] !== selected) (trail = [...trail.slice(Math.max(0, at - 99), at + 1), selected]), (at = trail.length - 1);
@@ -325,12 +330,14 @@ async function renderPanel(id: string, by: Edge[], uses: Edge[]): Promise<void> 
     h('h3', { class: 'sect' }, h('i', { class: cls }), t(key), h('span', {}, num(list.length))),
     ...(list.length ? long(list.map((e) => linkItem(e, far(e)))) : [h('p', { class: 'note' }, t(none))]),
   ];
-  const code = h('div'), own = ownOf(id), hidden = fixes.filter((f) => f.do === 'hide' && (own.has(f.from) || own.has(f.to)));
+  const code = h('div'), older = h('div', { id: 'evolution' }), partners = h('div', { id: 'partners' }), own = ownOf(id), hidden = fixes.filter((f) => f.do === 'hide' && (own.has(f.from) || own.has(f.to)));
   const depth = h('select', { 'aria-label': t('focus.label'), onchange: () => setFocus(Number(depth.value)) }, [0, 1, 2, 3].map((n) => h('option', { value: String(n), selected: n === focusDepth }, t(`focus.${n}` as Key))));
   const body = h('div', { class: 'scroll' },
     info && !info.analyzed ? h('p', { class: 'note' }, t('panel.notAnalyzed')) : [...sect('panel.usedBy', by, (e) => e.from, 'panel.noUsedBy', 'by'), ...sect('panel.uses', uses, (e) => e.to, 'panel.noUses', '')],
     ...(hidden.length ? [h('h3', { class: 'sect' }, t('fix.hiddenList'), h('span', {}, num(hidden.length))), ...long(hidden.map(fixRow), 10)] : []),
     !s && info && info.unresolved > 0 && h('p', { class: 'note' }, t('panel.unresolved', { n: info.unresolved })),
+    partners,
+    older,
     code,
   );
   panel.replaceChildren(
@@ -344,6 +351,7 @@ async function renderPanel(id: string, by: Edge[], uses: Edge[]): Promise<void> 
         file && info?.analyzed && h('button', { class: 'btn', onclick: () => startPath(id) }, icon('route'), t('panel.path')),
         s && !s.parent && flow.routeOf(id) && h('button', { class: 'btn', onclick: () => flow.showRoute(flow.routeOf(id)!) }, icon('route'), t('flow.route')),
         file && info?.analyzed && h('button', { class: 'btn', onclick: () => startLink(id) }, icon('link'), t('fix.add')),
+        s && h('button', { class: 'btn', onclick: () => void showEvolution(id) }, icon('history'), t('evo.button')),
         h('label', { class: 'btn pick' }, t('focus.label'), depth),
       ),
     ),
@@ -351,6 +359,8 @@ async function renderPanel(id: string, by: Edge[], uses: Edge[]): Promise<void> 
   );
   panel.hidden = false;
   if (!file) return;
+  if (!s) renderPartners();
+  else if (evolving.has(id)) void showEvolution(id);
   const text = await source(file);
   if (run !== panelRun) return;
   code.append(h('h3', { class: 'sect' }, t('panel.code')));
@@ -562,7 +572,7 @@ async function loadDirty(): Promise<void> {
 let opened = false, keptText = '';
 /** Yer değiştikçe saklanır; program kapanınca kaldığı yer bilinir. */
 function keep(): void {
-  if (!opened) return;
+  if (!opened || past.active()) return;
   const now: Kept = { trail: trail.slice(-30), selected, view: map.camera, checks }, text = JSON.stringify(now);
   if (text === keptText) return;
   keptText = text;
@@ -618,18 +628,24 @@ const flow: FlowTab = flowTab({
 });
 
 // ---- sol panel: etki, yollar, commit riski, sağlık ----
-type Tab = 'impact' | 'flow' | 'risk' | 'health';
-const TABS: readonly Tab[] = ['impact', 'flow', 'risk', 'health'];
+type Tab = 'impact' | 'flow' | 'risk' | 'health' | 'past';
+const TABS: readonly Tab[] = ['impact', 'flow', 'risk', 'health', 'past'];
 let tab: Tab = 'impact';
 const tabs = h('div', { class: 'tabs', role: 'tablist' }), side = h('div', { class: 'body', role: 'tabpanel', id: 'side' });
 left.replaceChildren(tabs, side, testDock);
 function openTab(next: Tab): void {
   showLeft(true);
+  if (next !== 'past') past.leave();
   tab = next;
   renderLeft();
   if (next === 'impact' && !shown && !traceOpen && opened) void loadDirty();
   if (next === 'risk') void loadRisk(true);
-  if (next === 'health') void loadHealth();
+  if (next === 'health') {
+    void loadHealth();
+    if (!auditNow) void loadAudit();
+    if (!scoring) void loadScores(); // arada yeni commit atılmış olabilir
+  }
+  if (next === 'past' && opened) past.open();
 }
 function renderLeft(): void {
   tabs.replaceChildren(...TABS.map((x) => h('button', { role: 'tab', 'aria-selected': String(tab === x), 'aria-controls': 'side', tabindex: tab === x ? 0 : -1, onclick: () => openTab(x) }, t(`tab.${x}`))));
@@ -639,7 +655,8 @@ function renderLeft(): void {
   if (tab === 'impact') renderImpact();
   else if (tab === 'risk') renderRisk();
   else if (tab === 'flow') flow.render(side);
-  else renderHealth();
+  else if (tab === 'past') past.render(side);
+  else health(side, { unused: unusedNow, audit: auditNow, scores: scoresNow, scoring });
   side.querySelector('.scroll')?.scrollTo(0, top);
 }
 tabs.addEventListener('keydown', (e) => {
@@ -709,40 +726,99 @@ async function loadHealth(): Promise<void> {
   unusedNow = 'ok' in r ? r.ok : 'error';
   if (tab === 'health') renderLeft();
 }
-function renderHealth(): void {
-  const parts: (HTMLElement | null)[] = [], count = (n: string): HTMLElement => h('span', { class: 'tag' }, n);
-  const sect = (key: Key, n: number | null, ...body: (HTMLElement | null)[]): void => void parts.push(h('h3', { class: 'sect' }, t(key), h('span', {}, n === null ? '' : num(n))), ...body);
-  const note = (key: Key): HTMLElement => h('p', { class: 'note' }, t(key));
-  if (unusedNow === null) sect('health.unused', null, h('progress', { 'aria-label': t('risk.loading') }));
-  else if (unusedNow === 'error') sect('health.unused', null, note('health.error'));
-  else sect('health.unused', unusedNow.length, note(unusedNow.length ? 'health.unused.note' : 'health.unused.none'), ...long(unusedNow.filter((u) => graph.has(u.id)).map((u) => {
-    const el = row(u.id, () => goTo(u.id), count(t('health.unused.lines', { n: u.lines })));
-    el.children[1]!.className = 'wrap';
-    el.children[1]!.textContent = `${t(`health.why.${u.why}`)} · ${place(u.id)}`;
-    return el;
-  }), 20));
-  const loops = cycles(graph);
-  sect('health.cycles', loops.length, loops.length ? null : note('health.cycles.none'), ...long(loops.map((c) => {
-    const edges = c.loop.flatMap((f, i) => graph.uses(f).filter((e) => e.kind === 'import' && e.to === c.loop[(i + 1) % c.loop.length]));
-    const el = h('button', { class: 'row', onclick: () => {
-      select(null);
-      map.select(c.loop[0]!, { type: 'path', ids: c.loop, edges });
-      map.reveal(c.loop);
-    } }, h('b', {}, c.loop.map(nameOf).join(' → ')), h('small', {}, t('health.cycles.n', { n: c.files.length })));
-    el.title = c.loop.join('\n');
-    return el;
-  }), 20));
-  const heavy = [...graph.symbols.values()].filter((s) => (s.complexity ?? 0) >= 10).sort((a, b) => b.complexity! - a.complexity!);
-  sect('health.complex', heavy.length, note('health.complex.note'), ...long(heavy.map((s) => row(s.id, () => goTo(s.id), count(num(s.complexity!)))), 10));
-  if (!hasTests()) sect('health.untested', null, note('health.untested.noTests'));
-  else {
-    const bare = [...graph.symbols.values()].filter((s) => callable(s) && !isTest(s.file) && !tested().has(s.id)).sort((a, b) => (b.complexity ?? 0) - (a.complexity ?? 0));
-    sect('health.untested', bare.length, note(bare.length ? 'health.untested.note' : 'health.untested.none'), ...long(bare.map((s) => row(s.id, () => goTo(s.id), count(t('panel.complexity', { n: s.complexity ?? 1 })))), 10));
-  }
-  if (fixes.length) sect('fix.list', fixes.length, note('fix.note'), ...long(fixes.map(fixRow), 20));
-  side.replaceChildren(h('div', { class: 'scroll' }, parts));
+const day = (seconds: number): string => new Date(seconds * 1000).toLocaleDateString(langOf(settings), { day: 'numeric', month: 'short', year: 'numeric' });
+/** Bir yolu ya da birkaç yeri haritada gösterir. */
+function lightPlaces(ids: string[], edges: Edge[] = []): void {
+  if (!past.active()) select(null);
+  map.select(ids[0] ?? null, { type: 'path', ids, edges });
+  map.reveal(ids);
+}
+const health = healthTab({
+  graph: () => graph, row, tag, long, goTo, place, light: lightPlaces, hasTests, tested, day,
+  goLine: (file, line) => goPlace(`${file}:${line}`),
+  allowed: (certain) => settings.possible || certain,
+  again: () => renderLeft(),
+  scores: (run) => void bridge.invoke(run ? 'startScores' : 'stopScores'),
+  fixes: () => ({ n: fixes.length, rows: () => long(fixes.map(fixRow), 20) }),
+});
+let auditNow: HealthState['audit'] = null, auditRun = 0, scoresNow: HealthState['scores'] = null, scoring: HealthState['scoring'] = null;
+const AUDITED: readonly Layer[] = ['copies', 'rules', 'todos'];
+async function loadAudit(): Promise<void> {
+  if (!graph.results.size) return;
+  const run = ++auditRun, r = await bridge.invoke('query', 'audit');
+  if (run !== auditRun) return;
+  auditNow = 'ok' in r ? r.ok : 'error';
+  if (tab === 'health') renderLeft();
+  if (AUDITED.includes(layer)) paintLayer();
+}
+async function loadScores(): Promise<void> {
+  const g = graph, r = await bridge.invoke('query', 'scores');
+  if (g !== graph) return;
+  scoresNow = 'ok' in r ? r.ok : 'error'; // git yoksa geçmiş bölümü hiç görünmez
+  if (tab === 'health') renderLeft();
 }
 
+// ---- geçmiş ----
+let pastGraph: Graph | null = null, pastPaint: ((b: Box) => Tint | null) | null = null, today: { x: number; y: number; z: number; w: number; h: number } | null = null;
+const past: PastTab = pastTab({
+  bridge, graph: () => graph, row, flat, long, goTo, day, light: lightPlaces, again: () => {
+    if (tab === 'past') renderLeft();
+    else if (selected && !selected.includes('#')) renderPartners();
+  },
+  color: (n) => map.color(n),
+  fresh: () => evolving.clear(),
+  show(g) {
+    if (g && !pastGraph) today = map.camera;
+    pastGraph = g;
+    pastPaint = null;
+    $('layers').hidden = !!g;
+    map.light([], false);
+    map.setFocus(null);
+    map.select(null, { type: 'none' });
+    map.rebuild(false);
+    if (g) return;
+    if (today) map.restore(today);
+    paintLayer();
+  },
+  paint(f, present) {
+    pastPaint = f;
+    paintLayer();
+    map.setFocus(present);
+  },
+});
+const evolving = new Map<string, Revision[]>();
+async function showEvolution(id: string): Promise<void> {
+  const box = panel.querySelector<HTMLElement>('#evolution');
+  if (!box) return;
+  const head = h('h3', { class: 'sect' }, t('evo.title'));
+  box.replaceChildren(head, h('progress', { 'aria-label': t('risk.loading') }));
+  const g = graph, r = evolving.has(id) ? { ok: evolving.get(id)! } : await bridge.invoke('query', 'evolution', id);
+  if (g !== graph || !box.isConnected) return;
+  if ('ok' in r) evolving.set(id, r.ok);
+  box.replaceChildren(head, ...('ok' in r ? long(revisions(r.ok, day), 20) : [h('p', { class: 'note' }, t('evo.error'))]));
+}
+function renderPartners(): void {
+  const box = panel.querySelector<HTMLElement>('#partners'), list = selected && box ? past.partners(selected) : null;
+  if (!box || !list?.length) return;
+  box.replaceChildren(h('h3', { class: 'sect' }, t('pairs.panel'), h('span', {}, num(list.length))), ...long(list.map(({ file, pair }) => {
+    const el = row(file, () => goTo(file));
+    el.children[1]!.textContent = t('pairs.n', { n: pair.n, na: pair.a === file ? pair.nb : pair.na, nb: pair.a === file ? pair.na : pair.nb });
+    return el;
+  }), 5));
+}
+
+/** Son kayıtların uymadığı mimari kurallar: kayıt → ihlaller. */
+const broke = new Map<number, Violation[]>();
+function ruleRows(impact: Impact | null): HTMLElement[] {
+  const list = (impact && broke.get(impact.id))?.filter((v) => settings.possible || v.certain) ?? [];
+  if (!list.length) return [];
+  return [heading(t('rules.broke'), 'bad', list.length), ...long(list.map((v) => {
+    const el = row(v.from, () => goTo(v.from), tag(v.certain)), small = el.children[1]!;
+    small.className = 'wrap';
+    small.textContent = `${v.rule}: → ${v.to.startsWith('paket:') ? v.to.slice(6) : nameOf(v.to)} (${v.at}:${v.line})`;
+    return el;
+  }), 10)];
+}
 function renderImpact(): void {
   if (traceOpen) return renderTrace();
   const parts: (HTMLElement | null)[] = [];
@@ -751,7 +827,7 @@ function renderImpact(): void {
     const { removed, impact, broken } = shown, items = shown.items.filter(allowed), cut = shown.items.length - items.length;
     const maybe = items.filter((i) => !i.certain).length, checked = checklist(shown.key, shown.items);
     parts.push(h('div', { class: 'sum' }, h('strong', {}, shown.title), h('span', { class: 'muted' }, impact ? summary(impact) : t('impact.summary', { changed: items.filter((i) => i.depth === 0).length, n: items.filter((i) => i.depth > 0).length }), maybe ? ` (${t('impact.possible', { n: maybe })})` : ''), cut > 0 && h('p', { class: 'muted' }, t('impact.filtered', { n: cut }))), checked.bar);
-    parts.push(...brokenRows(broken));
+    parts.push(...brokenRows(broken), ...ruleRows(impact));
     const group = (key: Key, cls: string, list: ImpactItem[], gone: string[] = []): void => {
       if (!list.length && !gone.length) return;
       parts.push(h('div', { class: 'group' }, h('i', { class: 'dot ' + cls }), t(key), h('span', {}, num(list.length + gone.length))));
@@ -854,7 +930,7 @@ const openSettings = (query = ''): void => settingsDialog(bridge, () => settings
 
 // ---- renk katmanı ----
 let layer: Layer = settings.layer, churnNow: Record<string, number> | null = null, report: CoverageReport | null = null, reportAsked = false;
-const layerPick = h('select', { 'aria-label': t('layer.label'), onchange: () => setLayer(layerPick.value as Layer) }, (['none', 'churn', 'complexity', 'tests', 'coverage'] as const).map((v) => h('option', { value: v }, t(`layer.${v}`))));
+const layerPick = h('select', { 'aria-label': t('layer.label'), onchange: () => setLayer(layerPick.value as Layer) }, CHOICES.layer.map((v) => h('option', { value: v }, t(`layer.${v}`))));
 const layerKey = h('div', { class: 'keys' });
 $('layers').append(h('label', {}, t('layer.label'), layerPick), layerKey);
 function setLayer(next: Layer): void {
@@ -862,6 +938,7 @@ function setLayer(next: Layer): void {
   layerPick.value = next;
   paintLayer();
   if (next === 'coverage' && graph.results.size) void loadReport();
+  if (AUDITED.includes(next) && !auditNow) void loadAudit();
   if (next === 'churn' && !churnNow && graph.results.size) {
     const g = graph;
     void bridge.invoke('query', 'churn').then((r) => {
@@ -885,11 +962,19 @@ function reportKeys(): HTMLElement[] {
   const day = new Date(report.time).toLocaleString(langOf(settings), { dateStyle: 'medium', timeStyle: 'short' });
   return [h('span', {}, h('i', { class: 'tested' }), t('layer.coverage.yes')), h('span', {}, h('i', { class: 'untested' }), t('layer.coverage.no')), h('span', { title: report.paths.join('\n') }, t('layer.coverage.time', { day }) + (report.stale.length ? ` · ${t('layer.coverage.stale', { n: report.stale.length })}` : ''))];
 }
+function auditKeys(a: Audit | null, swatch: (cls: string, key: Key, n?: number) => HTMLElement): HTMLElement[] {
+  if (!a) return [];
+  if (layer === 'copies') return [swatch('complexity low', 'layer.copies.low'), swatch('complexity', 'layer.copies.high')];
+  if (layer === 'todos') return a.todos.length ? [swatch('churn', 'layer.todos.key', a.todos.length)] : [h('span', {}, t('todos.none'))];
+  return a.rules.exists ? [swatch('untested', 'layer.rules.from', a.rules.violations.length), swatch('churn', 'layer.rules.to')] : [h('span', {}, t('layer.rules.none'))];
+}
 function paintLayer(): void {
-  map.setLayer(painter(layer, graph, (n) => map.color(n), tested, churnNow ?? {}, report?.files ?? {}));
+  if (pastGraph) return map.setLayer(pastPaint);
+  const found = auditNow === 'error' ? null : auditNow;
+  map.setLayer(painter(layer, graph, (n) => map.color(n), tested, churnNow ?? {}, report?.files ?? {}, found));
   const swatch = (cls: string, key: Key, n = 0): HTMLElement => h('span', {}, h('i', { class: cls }), t(key, { n }));
   const most = Math.max(0, ...Object.values(churnNow ?? {}));
-  layerKey.replaceChildren(...(layer === 'none' ? [] : layer === 'coverage' ? reportKeys() : layer === 'churn' ? (churnNow && !most ? [h('span', {}, t('layer.churn.empty'))] : [swatch('churn low', 'layer.churn.low'), swatch('churn', 'layer.churn.high', most)]) : layer === 'complexity' ? [swatch('complexity low', 'layer.complexity.low'), swatch('complexity', 'layer.complexity.high')] : hasTests() ? [swatch('tested', 'layer.tests.yes'), swatch('tested low', 'layer.tests.maybe'), swatch('untested', 'layer.tests.no')] : [h('span', {}, t('health.untested.noTests'))]));
+  layerKey.replaceChildren(...(layer === 'none' ? [] : AUDITED.includes(layer) ? auditKeys(found, swatch) : layer === 'coverage' ? reportKeys() : layer === 'churn' ? (churnNow && !most ? [h('span', {}, t('layer.churn.empty'))] : [swatch('churn low', 'layer.churn.low'), swatch('churn', 'layer.churn.high', most)]) : layer === 'complexity' ? [swatch('complexity low', 'layer.complexity.low'), swatch('complexity', 'layer.complexity.high')] : hasTests() ? [swatch('tested', 'layer.tests.yes'), swatch('tested low', 'layer.tests.maybe'), swatch('untested', 'layer.tests.no')] : [h('span', {}, t('health.untested.noTests'))]));
 }
 
 /** `dosya`, `dosya:satır` ya da `dosya#ad`. */
@@ -914,7 +999,12 @@ function onEvent(e: AppEvent): void {
       stopPath();
       trail = [];
       at = -1;
-      testedCache = churnNow = riskNow = unusedNow = report = null;
+      testedCache = churnNow = riskNow = unusedNow = report = auditNow = scoresNow = scoring = null;
+      auditRun++;
+      evolving.clear();
+      broke.clear();
+      past.leave();
+      past.reset();
       reportAsked = traceOpen = false;
       traceText = '';
       dirtyNow = [];
@@ -964,12 +1054,15 @@ function onEvent(e: AppEvent): void {
         sources.delete(f.file.path);
       }
       testedCache = null;
+      if (tab !== 'health' && !AUDITED.includes(layer)) auditNow = null; // açılınca yeniden hesaplanır
       if (moved) map.rebuild(true);
       if (layer !== 'none') paintLayer();
       if (layer === 'coverage') void loadReport(); // değişen dosyanın satırları artık tutmuyor
       if (e.impact) {
         impacts = [e.impact, ...impacts].slice(0, 200);
-        showImpact(e.impact, true);
+        if (e.broke.length) broke.set(e.impact.id, e.broke);
+        // Geçmişe bakılırken harita bugüne atlamaz; kayıt Etki sekmesinde bekler.
+        if (!past.active()) showImpact(e.impact, true);
         say(summary(e.impact));
       }
       if (selected && panel.querySelector('.step') === null) {
@@ -981,7 +1074,7 @@ function onEvent(e: AppEvent): void {
       map.refresh();
       // Açık sekme kayıtlar durulunca kendini yeniler.
       clearTimeout(refreshTimer);
-      refreshTimer = window.setTimeout(() => (tab === 'risk' ? void loadRisk(false) : tab === 'health' ? void loadHealth() : tab === 'flow' ? (renderLeft(), flow.refresh()) : !shown && !traceOpen && void loadDirty()), 700);
+      refreshTimer = window.setTimeout(() => (tab === 'risk' ? void loadRisk(false) : tab === 'health' ? (void loadHealth(), void loadAudit()) : AUDITED.includes(layer) ? void loadAudit() : tab === 'flow' ? (renderLeft(), flow.refresh()) : !shown && !traceOpen && void loadDirty()), 700);
       break;
     }
     case 'failed':
@@ -1008,6 +1101,17 @@ function onEvent(e: AppEvent): void {
       }
       break;
     }
+    case 'score':
+      if (e.state === 'start') scoring = { done: 0, total: 0 };
+      else if (e.state === 'point') {
+        scoring = { done: e.done, total: e.total };
+        if (Array.isArray(scoresNow)) scoresNow = scoresNow.map((p) => (p.hash === e.hash ? { ...p, score: e.score, known: true } : p));
+      } else {
+        scoring = null;
+        if (e.state === 'failed') hint(t('score.failed'), 5000);
+      }
+      if (tab === 'health') renderLeft();
+      break;
     case 'mini':
       miniButton.setAttribute('aria-pressed', String(e.open));
       break;
@@ -1035,12 +1139,14 @@ function onEvent(e: AppEvent): void {
   }
 }
 map.onStep = (b) => {
+  if (past.active()) return map.select(b.id, { type: 'none' }), map.ensure(b.id), past.pick(b.id);
   select(b.id);
   map.ensure(b.id);
   const { by, uses } = linksOf(b.id);
   say(t('say.links', { kind: kindOf(b.id), name: title(b.id), by: by.length, uses: uses.length }));
 };
 map.onPick = (b) => {
+  if (past.active()) return map.select(b?.id ?? null, { type: 'none' }), past.pick(b?.id ?? null);
   if (pathFrom) return b && b.kind !== 'folder' ? picked(pathFrom, b.id) : undefined;
   select(b?.id ?? null);
 };
@@ -1061,7 +1167,7 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     openSettings(e.key === 'F1' ? t('settings.group.keys') : '');
   } else if (settingsOpen()) return;
-  else if (e.ctrlKey && '1234'.includes(e.key)) {
+  else if (e.ctrlKey && '12345'.includes(e.key)) {
     e.preventDefault();
     openTab(TABS[Number(e.key) - 1]!);
     tabs.querySelector<HTMLElement>('[aria-selected="true"]')?.focus();
@@ -1081,6 +1187,7 @@ document.addEventListener('keydown', (e) => {
   } else if (e.key === 'Escape' && !settingsOpen()) {
     if (!repoMenu.hidden) repoMenu.hidden = true;
     else if (pathFrom) stopPath();
+    else if (past.active()) past.leave(), renderLeft();
     else if (selected || flow.open()) select(null);
     else if (shown) show(null, false);
   }
@@ -1102,4 +1209,4 @@ ready = true;
 for (const e of early.splice(0)) onEvent(e);
 if (sessionStorage.getItem('settings')) (sessionStorage.removeItem('settings'), openSettings());
 // Uçtan uca test ve hız ölçümü için salt okunur erişim.
-(window as unknown as { __fnatlas: unknown }).__fnatlas = { map, openTrace, setFocus, startLink, flow, openTab, fixes: () => fixes, graph: () => graph, shown: () => shown, selected: () => selected, select, goTo, findPath, whatIf };
+(window as unknown as { __fnatlas: unknown }).__fnatlas = { map, openTrace, setFocus, startLink, flow, openTab, fixes: () => fixes, graph: () => graph, shown: () => shown, selected: () => selected, select, goTo, findPath, whatIf, past, audit: () => auditNow, scores: () => scoresNow };

@@ -2,7 +2,7 @@
   "name": "fnatlas-vscode",
   "displayName": "Fnatlas",
   "description": "%description%",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "publisher": "highlvmami",
   "private": true,
   "license": "MIT",
@@ -98,6 +98,7 @@
   "devDependencies": {
     "@fnatlas/cli": "*",
     "@types/vscode": "1.110.0",
-    "@vscode/vsce": "^4.1.1"
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2"
   }
 }

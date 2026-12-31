@@ -1,4 +1,4 @@
-import type { CoverageReport, Risk, Unused } from '@fnatlas/core';
+import type { Audit, Commit, CoverageReport, Pair, Revision, Risk, Score, Timeline, Unused, Violation } from '@fnatlas/core';
 import type { FileResult, Fix, Impact } from '@fnatlas/core/model';
 
 /** Arayüz ile ana süreç arasındaki sözleşme. */
@@ -19,10 +19,10 @@ export interface Settings {
   exclude: string[];
 }
 /** Kutuların neye göre boyandığı. */
-export type Layer = 'none' | 'churn' | 'complexity' | 'tests' | 'coverage';
+export type Layer = 'none' | 'churn' | 'complexity' | 'tests' | 'coverage' | 'copies' | 'rules' | 'todos';
 export const CHOICES = {
   language: ['system', 'tr', 'en'], theme: ['system', 'light', 'dark'], scale: [90, 100, 110, 125, 150], motion: ['system', 'on', 'off'],
-  layer: ['none', 'churn', 'complexity', 'tests', 'coverage'], depth: [0, 1, 2, 3], editor: ['vscode', 'vscode-insiders', 'vscodium', 'cursor', 'windsurf'],
+  layer: ['none', 'churn', 'complexity', 'tests', 'coverage', 'copies', 'rules', 'todos'], depth: [0, 1, 2, 3], editor: ['vscode', 'vscode-insiders', 'vscodium', 'cursor', 'windsurf'],
 } as const satisfies { [K in keyof Settings]?: readonly Settings[K][] };
 export const DEFAULT_SETTINGS: Settings = { language: 'system', theme: 'system', scale: 100, motion: 'system', layer: 'none', possible: true, depth: 0, editor: 'vscode', reopen: false, checkUpdates: true, exclude: [] };
 
@@ -32,6 +32,11 @@ export interface Queries {
   unused: { args: []; result: Unused[] };
   churn: { args: []; result: Record<string, number> };
   dirty: { args: []; result: string[] };
+  audit: { args: []; result: Audit };
+  timeline: { args: []; result: Timeline };
+  together: { args: []; result: Pair[] };
+  evolution: { args: [id: string]; result: Revision[] };
+  scores: { args: []; result: (Commit & { nth: number; score: Score | null; known: boolean })[] };
   coverage: { args: []; result: CoverageReport | null };
 }
 export type QueryResult<T> = { ok: T } | { error: string };
@@ -67,12 +72,16 @@ export type AppEvent =
   | { type: 'progress'; stage: 'list' | 'outline' | 'link' | 'save'; done: number; total: number }
   | { type: 'opened'; path: string; name: string; files: FileResult[]; impacts: Impact[]; fixes: Fix[]; kept: Kept | null; ms: number; cached: boolean }
   /** time: kaydın algılandığı an (Date.now) */
-  | { type: 'patch'; files: FileResult[]; deleted: string[]; impact: Impact | null; time: number }
+  | { type: 'patch'; files: FileResult[]; deleted: string[]; impact: Impact | null; /** Bu kayıttaki dosyaların uymadığı mimari kurallar. */ broke: Violation[]; time: number }
   | { type: 'failed'; message: string }
   /** Kullanıcının başlattığı test çalıştırması. code: null ise durduruldu. */
   | { type: 'test'; state: 'start'; files: number }
   | { type: 'test'; state: 'output'; text: string }
   | { type: 'test'; state: 'done'; code: number | null; unknown: string[] }
+  /** Kullanıcının başlattığı puan geçmişi hesabı. */
+  | { type: 'score'; state: 'start' | 'done' | 'stopped' }
+  | { type: 'score'; state: 'point'; hash: string; score: Score | null; done: number; total: number }
+  | { type: 'score'; state: 'failed'; message: string }
   /** Dışarıdan (terminal, VS Code) istenen yer. */
   | { type: 'goto'; place: string }
   | { type: 'mini'; open: boolean }
@@ -90,7 +99,7 @@ export interface Bridge {
     (method: 'saveSettings', settings: Settings): Promise<void>;
     <N extends keyof Queries>(method: 'query', name: N, ...args: Queries[N]['args']): Promise<QueryResult<Queries[N]['result']>>;
     (method: 'runTests', files: string[]): Promise<void>;
-    (method: 'stopTests'): Promise<void>;
+    (method: 'stopTests' | 'startScores' | 'stopScores'): Promise<void>;
     /** Dil değişince arayüzü yeniden kurar. */
     (method: 'reload'): Promise<void>;
     /** Terminal komutunun kurulu olup olmadığı; install verilirse kurar ya da kaldırır. */

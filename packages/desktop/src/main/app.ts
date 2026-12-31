@@ -6,7 +6,7 @@ import { autoUpdater } from 'electron-updater';
 import { CHOICES, DEFAULT_SETTINGS, type AppEvent, type Kept, type Last, type Recent, type Settings, type UpdateState } from '../api.ts';
 import { compilerPath, data, readJson, repoDb } from './places.ts';
 import type { Fix } from '@fnatlas/core/model';
-import type { FromWorker, ToWorker } from './worker.ts';
+import type { FromWorker, ScoreJob, ToWorker } from './worker.ts';
 
 const REPO = 'highlvmami/Fnatlas';
 const hidden = process.env.FNATLAS_HIDDEN === '1'; // testler pencereyi göstermeden çalışır
@@ -82,6 +82,32 @@ function startWorker(): UtilityProcess {
   });
   return w;
 }
+/** Puan geçmişi ayrı bir süreçte hesaplanır; harita ve kayıtlar beklemez. */
+let scorer: UtilityProcess | null = null;
+function stopScores(): void {
+  const s = scorer;
+  scorer = null;
+  s?.kill();
+}
+async function startScores(): Promise<void> {
+  if (scorer || !root) return;
+  const at = root, known = (await ask({ type: 'query', name: 'scores', args: [] })) as { ok?: { hash: string; score: unknown; known: boolean }[] } | null;
+  if (scorer || root !== at) return;
+  const w = (scorer = utilityProcess.fork(path.join(__dirname, 'worker.mjs'), [], { serviceName: 'Fnatlas puan geçmişi', stdio: hidden ? 'inherit' : 'ignore' }));
+  send({ type: 'score', state: 'start' });
+  w.on('message', (m: FromWorker) => {
+    if (scorer !== w || m.type !== 'score') return;
+    if (m.state === 'point') post({ type: 'keepScore', hash: m.hash, score: m.score });
+    if (m.state === 'done' || m.state === 'failed') stopScores();
+    send(m);
+  });
+  w.on('exit', () => {
+    if (scorer !== w) return;
+    scorer = null;
+    send({ type: 'score', state: 'failed', message: 'worker' });
+  });
+  w.postMessage({ type: 'scores', root, exclude: settings.exclude, compiler: compilerPath(), have: Object.fromEntries((known?.ok ?? []).filter((p) => p.known).map((p) => [p.hash, p.score])) } as ScoreJob);
+}
 const post = (m: ToWorker): void => startWorker().postMessage(m);
 
 function openRepo(dir: string): void {
@@ -91,6 +117,7 @@ function openRepo(dir: string): void {
   writeJson('recents.json', recents);
   win?.setTitle(`${name} · Fnatlas`);
   send({ type: 'opening', path: root, name });
+  stopScores();
   // Eski çözümleyici sürüyor olabilir; yeni repo temiz bir süreçte açılır.
   const old = worker;
   worker = null;
@@ -145,6 +172,10 @@ const api: Record<string, (...a: unknown[]) => unknown> = {
   },
   runTests(files) {
     if (worker && Array.isArray(files) && files.every((f) => typeof f === 'string')) post({ type: 'runTests', files });
+  },
+  startScores: () => startScores(),
+  stopScores() {
+    if (scorer) (stopScores(), send({ type: 'score', state: 'stopped' }));
   },
   stopTests: () => worker && post({ type: 'stopTests' }),
   terminal(install) {
@@ -353,5 +384,6 @@ app.on('before-quit', (e) => {
     return;
   }
   root = null;
+  stopScores();
   worker?.kill();
 });

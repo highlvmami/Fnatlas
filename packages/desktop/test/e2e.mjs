@@ -30,9 +30,9 @@ async function step(name, fn) {
     console.log(`✗ ${name}\n  ${e.message}`);
   }
 }
-const only = process.argv[2];
+const only = process.argv[2]; // --temel, --gecmis, --diller ya da hepsi
 try {
-  if (only !== '--diller') {
+  if (!only || only === '--temel') {
   ui = await launch();
   await step('karşılama ekranı', async () => until('başlık', async () => (await text('.welcome')).includes('Klasör aç')));
   await ui.close();
@@ -254,7 +254,78 @@ try {
     await until('uyarı', async () => { await ui.run(`__fnatlas.openTab('impact')`); return /PATCH \/api\/admin\/users\/…\/role isteğinin sunucudaki karşılığı kalmadı/.test(await text('#side')); });
   });
   }
-  if (only !== '--temel') for (const [dil, dosya, ad, kullanan, eski, yeni] of [
+  if (!only || only === '--gecmis') {
+    const kod = path.join(work, 'gecmis'), g = (...a) => execFileSync('git', ['-C', kod, '-c', 'user.name=deneme', '-c', 'user.email=deneme@example.com', '-c', 'core.autocrlf=false', ...a], { stdio: 'pipe' });
+    const yaz = (f, s) => (mkdirSync(path.dirname(path.join(kod, f)), { recursive: true }), writeFileSync(path.join(kod, f), s));
+    const topla = (ad, ek = 0) => `export function ${ad}(liste, oran) {\n  let toplam = ${ek};\n  for (const deger of liste) {\n    if (deger < 0) continue;\n    const vergi = deger * oran;\n    toplam += deger + vergi;\n    if (toplam > 1000) {\n      toplam = Math.min(toplam, 5000);\n    }\n  }\n  return Math.round(toplam * 100) / 100;\n}\n`;
+    mkdirSync(kod);
+    g('init', '-q');
+    const kaydet = (ad) => (g('add', '-A'), g('commit', '-qm', ad));
+    yaz('package.json', JSON.stringify({ name: 'gecmis', type: 'module', dependencies: { bos: '1.0.0' } }));
+    yaz('src/db/sorgu.js', topla('sorgu'));
+    kaydet('ilk sorgu');
+    for (const i of [1, 2, 3]) {
+      yaz('src/db/sorgu.js', topla('sorgu', i));
+      yaz('src/ui/ekran.js', `// TODO: böl\n${topla('ekran', i)}`);
+      if (i === 2) yaz('src/eski.js', 'export const eski = 1;\n');
+      if (i === 3) rmSync(path.join(kod, 'src/eski.js'));
+      kaydet(`adım ${i}`);
+    }
+    yaz('fnatlas.rules.json', JSON.stringify({ rules: [{ name: 'Arayüz veritabanına erişemez', from: 'src/ui/**', to: 'src/db/**' }] }));
+    await ui?.close();
+    ui = await launch({ args: [kod] });
+    await ui.ready();
+    const ac = (ad) => ui.run(`[...document.querySelectorAll('.sect.fold button')].find(x => x.innerText.startsWith('${ad}') && x.getAttribute('aria-expanded') === 'false')?.click()`);
+    await step('sağlık: puan, kopya kod, paketler, TODO', async () => {
+      await ui.key('4', 52, 2);
+      await until('puan', async () => /\/ 100/.test(await text('#side')));
+      for (const x of ['Kopyalanmış kod', 'npm paketleri', 'TODO ve FIXME']) await ac(x);
+      const all = await text('#side');
+      for (const x of [/12 satır, 2 yerde\s+benzer/, /bos/, /Kullanılmıyor görünen/, /böl/, /uyuluyor/]) assert.match(all, x);
+    });
+    await step('geçmiş puanlar ayrı süreçte hesaplanır, aynı commit aynı puanı alır', async () => {
+      await until('düğme', () => ui.run(`[...document.querySelectorAll('.run button')].some(x => /Geçmiş puanları/.test(x.innerText))`));
+      await ui.run(`[...document.querySelectorAll('.run button')].find(x => /Geçmiş puanları/.test(x.innerText)).click()`);
+      await until('grafik', () => ui.run(`document.querySelectorAll('.chart .dot').length === 4 && !document.querySelector('.run')`), 60000);
+      const [son, simdi] = await ui.run(`[__fnatlas.scores().at(-1).score, __fnatlas.audit().score]`);
+      assert.deepEqual(son, simdi);
+    });
+    await step('kaydederken bozulan mimari kural uyarılır', async () => {
+      yaz('src/ui/ekran.js', `import { sorgu } from '../db/sorgu.js';\n${topla('ekran', 3)}export const c = () => sorgu([], 1);\n`);
+      await until('uyarı', async () => { await ui.run(`__fnatlas.openTab('impact')`); return /Uyulmayan kurallar\s+1/.test(await text('#side')); });
+      await ui.run(`(() => { const s = document.querySelector('#layers select'); s.value = 'rules'; s.dispatchEvent(new Event('change')); })()`);
+      await until('katman', async () => /kurala uymayan \(1\)/.test(await text('#layers')));
+    });
+    await step('zaman çubuğu haritayı eski hâline götürür ve geri getirir', async () => {
+      await ui.key('5', 53, 2);
+      await until('çubuk', () => ui.run(`document.querySelector('.time input')?.max === '4'`));
+      const git = (n) => ui.run(`(() => { const r = document.querySelector('.time input'); r.value = '${n}'; r.dispatchEvent(new Event('input')); })()`);
+      await git(2);
+      assert.match(await text('#side'), /adım 2[^]*3\. commit \/ 4[^]*Önceki noktadan beri eklenen\s+1\s+eski\.js/);
+      assert.ok(await ui.run(`__fnatlas.map.layout.byId.has('src/eski.js') && __fnatlas.past.active()`));
+      await git(4);
+      assert.ok(await ui.run(`!__fnatlas.map.layout.byId.has('src/eski.js') && !__fnatlas.past.active()`));
+      await until('çift', async () => /ekran\.js ↔ sorgu\.js|sorgu\.js ↔ ekran\.js/.test(await text('#side')));
+      await git(1);
+      await ui.run(`__fnatlas.goTo('src/db/sorgu.js#sorgu')`);
+      assert.ok(await ui.run(`!__fnatlas.past.active()`));
+    });
+    await step('yeni commit yenileyince görünür', async () => {
+      kaydet('son adım');
+      await ui.key('5', 53, 2);
+      await ui.run(`document.querySelector('.past .bar button').click()`);
+      await until('yeni nokta', () => ui.run(`document.querySelector('.time input')?.max === '5'`));
+      await ui.run(`__fnatlas.goTo('src/db/sorgu.js#sorgu')`);
+    });
+    await step('fonksiyonun geçmişi', async () => {
+      await ui.run(`[...document.querySelectorAll('#panel .acts button')].find(x => x.innerText === 'Geçmişi').click()`);
+      await until('liste', async () => /adım 3[^]*adım 1[^]*ilk sorgu/.test(await text('#evolution')));
+      await ui.run(`document.querySelector('#evolution .row').click()`);
+      assert.match(await text('#evolution .diff'), /\+ {2}let toplam = 3;/);
+      assert.deepEqual(ui.errors, []);
+    });
+  }
+  if (!only || only === '--diller') for (const [dil, dosya, ad, kullanan, eski, yeni] of [
     ['python', 'app/servis/depo.py', 'Depo', 'test_depo.py', 'SINIR = 50', 'SINIR = 60'],
     ['go', 'internal/depo/depo.go', 'Depo', 'main.go', /$/, '\nfunc Ek() int { return 1 }\n'],
     ['csharp', 'Ui/Yardim.cs', 'Yardim.Yazdir', 'Pencere.cs', 'Console.WriteLine(s)', 'Console.WriteLine(s + "!")'],

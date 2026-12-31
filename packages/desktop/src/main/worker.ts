@@ -1,11 +1,13 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { watch, type FSWatcher } from 'node:fs';
 import path from 'node:path';
-import { churn, coverage, createCompiler7, dirty, Engine, isShown, isTest, risk, Store, testRuns, unused, type FileResult, type Fix } from '@fnatlas/core';
+import { audit, churn, coverage, createCompiler7, dirty, Engine, isShown, evolution, isTest, keepScores, keptScores, points, risk, rules, scoreHistory, Store, testRuns, timeline, together, unused, type FileResult, type Fix, type Score } from '@fnatlas/core';
 import type { AppEvent, Kept } from '../api.ts';
 
 /** Çözümleme arayüzden ayrı bir süreçte yapılır; büyük repoda bile pencere donmaz. */
-export type ToWorker = { type: 'open'; root: string; name: string; db: string; exclude: string[]; compiler: string } | { type: 'source'; id: number; file: string } | { type: 'clearImpacts' } | { type: 'query'; id: number; name: string; args: unknown[] } | { type: 'runTests'; files: string[] } | { type: 'stopTests' } | { type: 'keep'; kept: Kept } | { type: 'setFixes'; fixes: Fix[] };
+export type ToWorker = { type: 'open'; root: string; name: string; db: string; exclude: string[]; compiler: string } | { type: 'source'; id: number; file: string } | { type: 'clearImpacts' } | { type: 'query'; id: number; name: string; args: unknown[] } | { type: 'runTests'; files: string[] } | { type: 'stopTests' } | { type: 'keep'; kept: Kept } | { type: 'setFixes'; fixes: Fix[] } | { type: 'keepScore'; hash: string; score: Score | null };
+/** Ayrı süreçte: seçilmiş commit'lerin puanları. */
+export type ScoreJob = { type: 'scores'; root: string; exclude: string[]; compiler: string; have: Record<string, Score | null> };
 export type FromWorker = AppEvent | { type: 'reply'; id: number; value: unknown };
 
 const port = process.parentPort;
@@ -47,7 +49,9 @@ function touched(): void {
 function publish(r: { impact: Awaited<ReturnType<Engine['apply']>>['impact']; files: string[] }, time: number): void {
   if (!engine || (!r.files.length && !r.impact)) return;
   const files = r.files.flatMap((f) => (engine!.graph.results.has(f) ? [slim(engine!.graph.results.get(f)!)] : []));
-  send({ type: 'patch', files, deleted: r.files.filter((f) => !engine!.graph.results.has(f)), impact: r.impact, time });
+  // Kural dosyası yoksa hiçbir iş yapmaz.
+  const broke = r.impact ? rules(engine).violations.filter((v) => r.impact!.files.includes(v.at)) : [];
+  send({ type: 'patch', files, deleted: r.files.filter((f) => !engine!.graph.results.has(f)), impact: r.impact, broke, time });
 }
 /** Dolaylı dosyalar küçük parçalar hâlinde yenilenir; araya giren kayıt beklemez. */
 let settling: NodeJS.Timeout | undefined;
@@ -79,10 +83,24 @@ async function query(name: string, args: unknown[]): Promise<unknown> {
   if (name === 'risk') return risk(e, String(args[0] ?? 'HEAD'));
   if (name === 'unused') return unused(e.root, e.graph, (f) => e.source(f));
   if (name === 'churn') return churn(e.root);
+  if (name === 'audit') return audit(e);
   if (name === 'dirty') return dirty(e.root);
   if (name === 'coverage') return coverage(e.root, e.graph);
   throw new Error('bilinmeyen soru');
 }
+
+/** Yalnızca git geçmişine bakan sorular; kayıtların sırasını bekletmez. */
+const PAST: Record<string, (e: Engine, args: unknown[]) => Promise<unknown>> = {
+  timeline: (e) => timeline(e.root),
+  together: (e) => together(e.root, (f) => e.graph.has(f)),
+  evolution: (e, [id]) => evolution(e, String(id)),
+  scores: async (e) => {
+    const have = keptScores(store ?? undefined, exclude);
+    return (await points(e.root, SCORES)).list.map((p) => ({ ...p, score: have[p.hash] ?? null, known: p.hash in have }));
+  },
+};
+const SCORES = 10;
+let exclude: string[] = [];
 
 // ---- testler: yalnızca kullanıcı düğmeye basınca ----
 let testing: ChildProcess | null = null;
@@ -132,7 +150,18 @@ function follow(root: string): void {
   watcher.on('error', (e) => send({ type: 'failed', message: e.message }));
 }
 
-port.on('message', ({ data }: { data: ToWorker }) => {
+async function scoreAll(j: ScoreJob): Promise<void> {
+  try {
+    for await (const p of scoreHistory(j.root, SCORES, { createCompiler: (root, groups) => createCompiler7(root, groups, j.compiler), exclude: j.exclude }, j.have)) send({ type: 'score', state: 'point', hash: p.hash, score: p.score, done: p.done, total: p.total });
+    send({ type: 'score', state: 'done' });
+  } catch (e) {
+    send({ type: 'score', state: 'failed', message: e instanceof Error ? e.message.split('\n')[0]! : String(e) });
+  }
+}
+
+port.on('message', ({ data }: { data: ToWorker | ScoreJob }) => {
+  if (data.type === 'scores') return void scoreAll(data);
+  if (data.type === 'keepScore') return store && keepScores(store, exclude, { ...keptScores(store, exclude), [data.hash]: data.score });
   if (data.type === 'source') return send({ type: 'reply', id: data.id, value: engine?.source(data.file) ?? null });
   if (data.type === 'clearImpacts') return store?.clearImpacts();
   if (data.type === 'keep') return store?.setMeta('ui', JSON.stringify(data.kept));
@@ -144,7 +173,11 @@ port.on('message', ({ data }: { data: ToWorker }) => {
   if (data.type === 'stopTests') return stopTests();
   if (data.type === 'runTests') return void runTests(data.files);
   if (data.type === 'query') {
-    const { id, name, args } = data;
+    const { id, name, args } = data, past = PAST[name];
+    if (past && engine) {
+      const e = engine;
+      return void past(e, args).then((ok) => ({ ok }), (x: unknown) => ({ error: x instanceof Error ? x.message.split('\n')[0]! : String(x) })).then((value) => send({ type: 'reply', id, value }));
+    }
     // Kayıtla aynı sıraya girer; yarım kalmış bir harita sorgulanmaz.
     queue = queue.then(async () => send({ type: 'reply', id, value: await query(name, args).then((ok) => ({ ok }), (e: unknown) => ({ error: e instanceof Error ? e.message.split('\n')[0]! : String(e) })) }));
     return;
@@ -156,6 +189,7 @@ port.on('message', ({ data }: { data: ToWorker }) => {
     const t = performance.now();
     let scanned = false;
     store = new Store(data.db);
+    exclude = data.exclude;
     engine = await Engine.open(data.root, {
       createCompiler: (root, groups) => createCompiler7(root, groups, data.compiler),
       store,

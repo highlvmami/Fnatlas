@@ -25,6 +25,7 @@ const ICONS: Record<string, string> = {
   fit: 'M2.5 6V2.5H6m4 0h3.5V6m0 4v3.5H10m-4 0H2.5V10',
   refresh: 'M13.5 8a5.5 5.5 0 1 1-1.7-4M13.5 2v3h-3',
   play: 'M5 3.2v9.6L12.5 8Z',
+  pause: 'M5.500 3.500v9M10.500 3.500v9',
   plus: 'M8 3v10M3 8h10',
   minus: 'M3 8h10',
   bug: 'M5 6.5a3 3 0 0 1 6 0V10a3 3 0 0 1-6 0ZM5 8H2m12 0h-3M5.3 5.2 3 3.2m7.7 2L13 3.2M5.3 11.2 3 13.2m7.7-2 2.3 2',

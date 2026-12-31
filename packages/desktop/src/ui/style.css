@@ -247,3 +247,39 @@ body.mini { grid-template-rows: 34px minmax(0, 1fr); background: var(--panel); b
 .chips button { padding: 2px 7px; border: 1px solid var(--line); border-radius: 5px; font: 12px/1.5 "Cascadia Mono", Consolas, monospace; }
 .chips [aria-pressed="true"] { border-color: var(--select); color: var(--select); }
 .head .warn { color: var(--ink); font-weight: 600; }
+
+#impact .sect.fold { padding: 0; border-top: 1px solid var(--line); }
+.sect.fold:first-child { border-top: 0; }
+.sect.fold button { display: flex; align-items: center; gap: 7px; width: 100%; padding: 9px 14px; font-weight: 600; text-align: left; border-radius: 0; }
+.sect.fold button:hover { background: var(--hover); }
+.sect.fold .icon { width: 13px; height: 13px; color: var(--muted); rotate: -90deg; }
+.sect.fold [aria-expanded="true"] .icon { rotate: none; }
+.score { display: flex; align-items: baseline; gap: 6px; padding: 2px 14px 4px; }
+.score strong { font-size: 34px; line-height: 1.1; font-weight: 600; font-variant-numeric: tabular-nums; }
+.score .good { color: var(--layer-tested); } .score .mid { color: var(--accent-text); } .score .poor { color: var(--bad); }
+.parts { width: calc(100% - 28px); margin: 0 14px 6px; border-collapse: collapse; }
+.parts td { padding: 4px 0; vertical-align: top; border-bottom: 1px solid var(--line); }
+.parts td + td { text-align: right; white-space: nowrap; padding-left: 6px; font-variant-numeric: tabular-nums; }
+.parts small { display: block; color: var(--muted); font-size: 12px; }
+.parts .lost { font-weight: 600; }
+.how { padding: 2px 14px 6px; color: var(--muted); user-select: text; }
+.how summary { cursor: pointer; color: var(--accent-text); padding: 3px 0; }
+.how ul { padding-left: 16px; margin: 5px 0; }
+.sample { font: 12px/1.5 "Cascadia Mono", Consolas, monospace; background: var(--raise); border: 1px solid var(--line); border-radius: 7px; padding: 8px 10px; overflow-x: auto; color: var(--ink); }
+.chart, .growth { display: block; width: calc(100% - 28px); margin: 4px 14px; overflow: visible; }
+.chart text { font-size: 10.5px; fill: var(--muted); } .chart .now { fill: var(--ink); font-weight: 600; font-size: 12px; }
+.chart .grid { stroke: var(--line); }
+.chart .line, .growth .line { fill: none; stroke: var(--layer-tested); stroke-width: 2; stroke-linejoin: round; }
+.chart circle { fill: var(--layer-tested); stroke: var(--panel); stroke-width: 1.5; } .chart .hit { fill: transparent; stroke: none; }
+.growth { cursor: pointer; } .growth .area { fill: var(--layer-tested); opacity: 0.16; } .growth .here { stroke: var(--lit); stroke-width: 2; }
+.time { display: flex; align-items: center; gap: 4px; padding: 0 14px 6px 8px; }
+.time input { flex: 1; accent-color: var(--lit); min-width: 0; }
+.said { overflow-wrap: anywhere; }
+.rule { display: flex; justify-content: space-between; gap: 8px; padding: 7px 14px 2px; font-weight: 600; }
+.rule.bad, .note.bad { color: var(--bad); }
+.copy { margin: 4px 14px 8px; padding: 6px 0; border: 1px solid var(--line); border-radius: 7px; background: var(--raise); }
+.copy p { padding: 1px 10px; } .copy .row { padding-inline: 10px; } .copy > .text { margin-left: 6px; }
+.row b.plain { font: inherit; font-weight: 500; }
+.diff { font: 12px/1.5 "Cascadia Mono", Consolas, monospace; overflow-x: auto; max-height: 340px; margin: 2px 16px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--raise); user-select: text; }
+.diff span { display: block; min-width: max-content; padding: 0 8px; height: 1.5em; }
+.diff .plus { background: color-mix(in srgb, var(--layer-tested) 20%, transparent); } .diff .minus { background: color-mix(in srgb, var(--layer-untested) 18%, transparent); } .diff .at { color: var(--muted); }
