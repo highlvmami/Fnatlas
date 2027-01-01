@@ -4,9 +4,9 @@ import { shortName } from './names.ts';
 import { langOf } from './tree/ir.ts';
 
 type Params = NonNullable<SymbolNode['params']>;
-const fits = (p: Params, n: number): boolean => n >= p.min && (p.max === null || n <= p.max);
+export const fits = (p: Params, n: number): boolean => n >= p.min && (p.max === null || n <= p.max);
 // Vue ve Svelte bileşenleri TypeScript kullanmayabilir; orada da olası denir.
-const strict = (f: string): boolean => /\.(?:[cm]?tsx?|go|cs|py)$/i.test(f);
+export const strict = (f: string): boolean => /\.(?:[cm]?tsx?|go|cs|py)$/i.test(f);
 const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**

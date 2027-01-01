@@ -44,10 +44,22 @@ export async function risk(engine: Engine, base = 'HEAD', staged = false): Promi
   if (!staged) for (const f of await lines(['ls-files', '-z', '--others', '--exclude-standard'])) files.push({ status: 'added', path: f });
   const shown = files.filter((f) => isShown(f.path)).sort((a, b) => a.path.localeCompare(b.path));
 
-  const texts = new Map<string, string>();
-  const wanted = shown.filter((f) => f.status !== 'added' && isCode(f.path));
+  const texts = await oldTexts(root, base, shown);
+  const { old: _old, ...r } = assess(engine, shown, texts);
+  return { base, ...r };
+}
+
+/** Dosyaların base'teki hâli. */
+export async function oldTexts(root: string, base: string, files: Risk['files']): Promise<Map<string, string>> {
+  const texts = new Map<string, string>(), wanted = files.filter((f) => f.status !== 'added' && isCode(f.path));
   for (let i = 0; i < wanted.length; i += 8)
     await Promise.all(wanted.slice(i, i + 8).map(async (f) => texts.set(f.path, await git(root, ['cat-file', 'blob', `${base}:./${f.path}`]).catch(() => ''))));
+  return texts;
+}
+
+/** Değişen dosyaların eski metinlerine göre etkisi. */
+export function assess(engine: Engine, shown: Risk['files'], texts: Map<string, string>): Omit<Risk, 'base'> & { old: SymbolNode[] } {
+  const { graph } = engine;
   const before = engine.outlineTexts(texts);
 
   const changed: Risk['changed'] = [], removed: SymbolNode[] = [], kept: SymbolNode[] = [];
@@ -73,7 +85,7 @@ export async function risk(engine: Engine, base = 'HEAD', staged = false): Promi
   if (untested.length) why.push('untested');
   if (reached >= WIDE) why.push('wide');
   const level = !changed.length ? 'none' : why.includes('broken') || (why.includes('untested') && why.includes('wide')) ? 'high' : why.length ? 'medium' : 'low';
-  return { base, files: shown, changed, items, broken, untested, tests: affectedTests(graph, items, shown), level, why };
+  return { files: shown, changed, items, broken, untested, tests: affectedTests(graph, items, shown), level, why, old: kept };
 }
 
 /** Rota tanımları: `.get('/x'` ve `.route('/x').get(` */

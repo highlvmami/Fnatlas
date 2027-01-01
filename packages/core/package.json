@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./model": "./src/model.ts",
     "./graph": "./src/graph.ts",
+    "./drop": "./src/drop.ts",
     "./flow": "./src/flow.ts",
     "./reach": "./src/reach.ts",
     "./trace": "./src/trace.ts",

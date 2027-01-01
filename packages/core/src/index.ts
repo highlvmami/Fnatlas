@@ -9,6 +9,8 @@ export { isSecret, isShown, isCode, listFiles, git } from './files.ts';
 export { churn, coverage, dirty, testRuns, unused, type CoverageReport, type TestRun, type Unused } from './health.ts';
 export { affectedTests, cycles, isTest, testedBy, type Cycle } from './reach.ts';
 export { risk, type Risk } from './risk.ts';
+export { branches, compare, type Branches, type Clash, type Comparison, type Side } from './compare.ts';
+export { drop, insideOf, type Drop, type DropUse } from './drop.ts';
 export { trace, type Frame } from './trace.ts';
 export { covered, parseLcov, type Coverage } from './lcov.ts';
 export { audit, keepScores, keptScores, rules, scoreAt, scoreHistory, type Audit, type Scored } from './audit.ts';
