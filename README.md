@@ -136,7 +136,11 @@ Yol takibi ayrıca bir Express örneğinde ölçüldü: elle yazılmış 54 sat�
 | 4. Diller | 0.4 | Go, Svelte ve Vue, Python, C# | hazır, yayın bekliyor |
 | 5. Geçmiş ve sağlık | 0.5 | Zaman çubuğu, birlikte değişen dosyalar, fonksiyonun geçmişi, kopya kod, mimari kurallar, sağlık puanı, npm paketleri, TODO'lar | hazır, yayın bekliyor |
 | 6. İleri | 0.6 → 1.0 | Notlar, rehberli tur, "silsem ne olur?", branch karşılaştırma, çalışma anı kaydı, PR özeti, HTML paylaşımı, çoklu repo | planlanan |
-| Sonrası | 1.1 | React ve Next.js için yol takibi | planlanan |
+| Yol takibi | 1.1 | React ve Next.js, Prisma, Drizzle ve Entity Framework, Python, Go ve C# sunucuları; koda yazılmış anahtar uyarısı | planlanan |
+| Güvenlik ve test | 1.2 | Python, Go ve C# testleri, olay ve kuyruk bağlantıları, denetlenmeyen veri, paket lisansları, commit öncesi uyarı | planlanan |
+| Düzenleme | 1.3 | Taşıma denemesi, büyük dosyayı bölme önerisi, ad değiştirme listesi | planlanan |
+| Yeni diller | 1.4 | Java, Kotlin, PHP, Rust | planlanan |
+| Yeni ortamlar | 1.5 | JetBrains eklentisi, Linux ve macOS | planlanan |
 
 Bütün maddeler ve nasıl yapılacakları [PLAN.md](PLAN.md) dosyasında.
 

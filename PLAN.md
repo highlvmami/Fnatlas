@@ -98,7 +98,28 @@ Toplam 38 madde: 7 + 10 + 3 + 4 + 6 + 8.
 | EK19 | Karşılığı olmayan istek | 3 | Sunucuda bulunmayan adresler ve arayüzden hiç çağrılmayan rotalar | hazır (0.3.0) |
 | EK20 | README şeması | 6 | Klasör düzeyinde mimari şeması; SVG ya da Mermaid | planlanan |
 
-Toplam 38 madde ve 20 ek özellik.
+### 1.0.0'dan sonrası
+
+1.1'den başlayarak bu sırayla yapılacak. Kurallar aynı kalır: ücretli servis ve yapay zekâ yok, repodaki kod kendiliğinden çalıştırılmaz. Sınırları 8. bölümde.
+
+| ID | Özellik | Sürüm | Nasıl yapılacak | Durum |
+|---|---|---|---|---|
+| J1 | ORM'lerde tablo okuyan ve yazan kod | 1.1.0 | Prisma, Drizzle ve Entity Framework; şema dosyası ve çağrı adları okunur, C3 ve EK17'nin tablolarına eklenir | planlanan |
+| J2 | Python, Go ve C# sunucularında yol takibi | 1.1.0 | Önce FastAPI, Flask, Django; Go `net/http`, Gin, Chi; ASP.NET Core. Rota ve SQL olguları var olan akış katmanına verilir | planlanan |
+| M1 | Koda yazılmış şifre ve anahtar uyarısı | 1.1.0 | Bilinen anahtar biçimleri ve rastgelelik ölçüsü; yalnızca dosya ve satır yazılır, değer hiçbir yerde gösterilmez ve saklanmaz | planlanan |
+| J3 | WebSocket, olay ve kuyruk bağlantıları | 1.2.0 | Aynı adla gönderilen ve dinlenen olaylar eşlenir; adı değişkenden gelen "olası" | planlanan |
+| K1 | Python, Go ve C#'ta etkilenen testler | 1.2.0 | pytest, `go test`, `dotnet test`; B4 gibi yalnızca düğmeyle çalışır | planlanan |
+| M2 | Denetlenmeden SQL'e ya da dosyaya ulaşan veri | 1.2.0 | İstekten gelen değer, bağlantı grafiği üzerinde izlenir; sonuç her zaman "olası" | planlanan |
+| M3 | Paket lisansları | 1.2.0 | Kurulu paketlerin kendi dosyalarından okunur, internete çıkılmaz | planlanan |
+| N1 | Commit öncesi risk uyarısı | 1.2.0 | Yalnızca istenen repoda kurulan `pre-commit` kancası; `fnatlas risk --staged` çalıştırır, istenirse durdurur | planlanan |
+| L1 | Taşıma denemesi | 1.3.0 | Kutu başka klasöre sürüklenir, bozulacak içe aktarmalar listelenir; dosyaya dokunulmaz | planlanan |
+| L2 | Büyük dosyayı bölme önerisi | 1.3.0 | Dosya içi bağlantılardan, aralarında en az bağ olan kümeler | planlanan |
+| L3 | Ad değiştirme listesi | 1.3.0 | Adın geçtiği bütün satırlar, kesin ve olası ayrı; ad kendiliğinden değiştirilmez | planlanan |
+| N3 | Java, Kotlin, PHP ve Rust | 1.4.0 | tree-sitter ve kendi bağlantı çözücümüz; her dilin ayrı doğruluk test seti | planlanan |
+| N4 | JetBrains eklentisi | 1.5.0 | G1'in kullandığı yerel bağlantı üzerinden; ayrı bir Kotlin projesi | planlanan |
+| N5 | Linux ve macOS sürümü | 1.5.0 | AppImage ve dmg; yol, izleme ve terminal kurulumu uyarlanır | planlanan |
+
+Toplam 38 madde, 20 ek özellik ve 1.0.0 sonrası için 14 madde.
 
 ### Her aşamanın bitme ölçütü
 
@@ -359,6 +380,20 @@ LumoraSocial'daki kayıt süresi 0.2.1'deki 174 ms'den uzun; yükten mi yeni kod
 - Hatadan haritaya: küçültülmüş (minify) kodun kaynak haritası çözülmez. Yolu tam uymayan ya da adı satırıyla tutmayan yer "olası" gösterilir.
 - Elle eklenen bağlantı "elle" diye işaretlenir ve etki hesabında kesin sayılır. Bağlı fonksiyonun adı değişirse düzeltme beklemeye geçer.
 - Mini pencere, ana pencere kapanınca kapanır.
+
+**1.0.0'dan sonrası**
+- J1: Çalışırken kurulan sorgular ve ham SQL dışındaki özel uzantılar "olası" kalır ya da görünmez. Entity Framework'te tablo adı ayarla değiştirilmişse o ayar da kodda yazılı olmalıdır.
+- J2: Rotalarını çalışırken kuran ya da eklentiden alan sunucular eksik görünür.
+- J3: Yalnızca aynı haritadaki gönderen ve dinleyen eşlenebilir; dış kuyruk sunucusundaki yönlendirme görülmez.
+- K1: İlgili dilin araçları bilgisayarda kurulu olmalıdır. Go testleri bu bilgisayarda Go kurulu olmadığı için şimdilik denenemez.
+- L2: Bir öneridir; bölmeyi program yapmaz.
+- M1: Yalnızca haritadaki dosyalara bakar. `.env` ve `.gitignore` kapsamındakiler yine açılmaz, git geçmişindeki eski anahtarlar aranmaz. Yanlış uyarı verebilir.
+- M2: Güvenlik denetiminin yerini tutmaz. Hiç uyarı çıkmaması kodun güvenli olduğunu göstermez.
+- M3: Lisans hukuki olarak yorumlanmaz, yalnızca listelenir.
+- N1: Repo içine dosya yazdığı için yalnızca açıkça istenince kurulur; var olan kancanın üstüne yazılmaz.
+- N3: Dört dil ayrı ayrı büyük iş; hazır olan önce çıkar, hedefi tutmayan "deneysel" yazılır.
+- N4: JetBrains Marketplace'te yayımlamak için repo sahibinin hesap açması gerekir; öncesinde dosyadan kurulur.
+- N5: Apple'ın imzası ücretli olduğu için macOS sürümü imzasız olur ve ilk açılışta elle izin ister. Bu bilgisayarda Mac olmadığından derleme ve deneme GitHub Actions'ta yapılmalıdır.
 
 **Dağıtım**
 - Kurulum dosyası imzasız olacak, çünkü kod imzalama sertifikası ücretli. Windows SmartScreen ilk açılışta uyarı gösterebilir. Güncelleme dosyaları özetiyle doğrulanır, ama bu yayıncı imzasının yerini tutmaz. Açık kaynak projelere ücretsiz imza veren SignPath Foundation'a 1.0.0'a doğru başvurulabilir; kabulü garanti değil.

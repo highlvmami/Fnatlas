@@ -136,7 +136,11 @@ The samples are small on purpose, and results on real code can be lower. A real 
 | 4. Languages | 0.4 | Go, Svelte and Vue, Python, C# | done, awaiting release |
 | 5. History and health | 0.5 | Timeline, files that change together, function history, duplicate code, architecture rules, health score, npm packages, TODOs | done, awaiting release |
 | 6. Advanced | 0.6 → 1.0 | Notes, guided tours, "what if I delete this?", branch comparison, runtime recording, PR summary, HTML sharing, multiple repos | planned |
-| Later | 1.1 | Path tracing for React and Next.js | planned |
+| Path tracing | 1.1 | React and Next.js, Prisma, Drizzle and Entity Framework, Python, Go and C# servers; warnings for keys written in code | planned |
+| Security and tests | 1.2 | Python, Go and C# tests, event and queue links, unchecked input, package licences, pre-commit warning | planned |
+| Editing | 1.3 | Trial moves, suggestions for splitting large files, rename lists | planned |
+| New languages | 1.4 | Java, Kotlin, PHP, Rust | planned |
+| New environments | 1.5 | JetBrains plugin, Linux and macOS | planned |
 
 Every item and how it will be built is in [PLAN.md](PLAN.md) (Turkish).
 
