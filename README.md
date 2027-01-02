@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img alt="Sürüm: 0.7.0 adayı" src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-0.7.0%20aday%C4%B1-F08700" />
+  <img alt="Sürüm: 0.8.0 adayı" src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-0.8.0%20aday%C4%B1-F08700" />
   <img alt="Platform: Windows" src="https://img.shields.io/badge/platform-Windows%20x64-1C2129" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178C6" />
   <img alt="Kod bilgisayarda kalır" src="https://img.shields.io/badge/kod-bilgisayar%C4%B1nda%20kal%C4%B1r-2E7D5B" />
@@ -18,7 +18,7 @@
 Fnatlas, bir kod reposunu gezilebilir, canlı bir haritaya çevirir. Bir dosyayı kaydedersin; değişen fonksiyon ve onu kullanan her yer haritada yanar.
 
 > [!NOTE]
-> İlk beş aşama ve 6. aşamanın ilk iki sürümü tamamlandı, ama henüz sürüm yayımlanmadı. O zamana kadar [kaynaktan derleyebilirsin](#kurulum). Yapılmamış özellikler aşağıda **planlanan** diye işaretli.
+> İlk beş aşama ve 6. aşamanın ilk üç sürümü tamamlandı, ama henüz sürüm yayımlanmadı. O zamana kadar [kaynaktan derleyebilirsin](#kurulum). Yapılmamış özellikler aşağıda **planlanan** diye işaretli.
 
 ![Bir değişikliğin etkisi haritada yanıyor](docs/ekran-etki.png)
 
@@ -43,6 +43,7 @@ Fnatlas, bir kod reposunu gezilebilir, canlı bir haritaya çevirir. Bir dosyay�
 - **Elle yerleştirme:** Dosya ve klasör kutularını sürükleyip haritayı kendine göre düzenlersin.
 - **Notlar ve etiketler:** Haritadaki her yere not düşersin. Bilgisayarında kalır, istersen tek dosyaya aktarırsın.
 - **Rehberli tur:** Sıralı duraklarla projeyi yeni birine haritada anlatırsın.
+- **Çalışma kaydı:** Programını sen başlatınca çalıştırır, gerçekten çalışan fonksiyonları haritada oynatır. Değişken değerlerini okumaz. Kod analizinin bulamadığı çağrıları da gösterir.
 - **Paylaşma:** Haritayı tarayıcıda açılan tek bir HTML dosyası ya da görsel olarak kaydedersin. Kaynak kod yalnızca sen istersen girer.
 - **README şeması:** Klasörler arasındaki bağlantıları SVG ya da Mermaid olarak çizer.
 - **Mini pencere:** Üstte kalan küçük bir pencere son kaydın etkisini gösterir (`Ctrl M`).
@@ -72,6 +73,8 @@ Fnatlas, bir kod reposunu gezilebilir, canlı bir haritaya çevirir. Bir dosyay�
 ![Örnek bir projede iki branch birleşince kırılacak yerler](docs/ekran-branch.png)
 
 ![Rehberli tur, notlu yerler ve durak açıklaması](docs/ekran-tur.png)
+
+![Çalışma kaydı: gerçekten çalışan fonksiyonlar adım adım yanıyor](docs/ekran-kayit.png)
 
 Fnatlas'ın kendi kodu, `fnatlas diagram --svg` ile:
 
@@ -108,7 +111,7 @@ Hiçbir kod analizi her bağlantıyı bulamaz. Fnatlas emin olduğu ile tahmin e
 | **Olası** | kesikli çizgi | Birden çok aday var ya da ad çalışma anında kuruluyor |
 | **Çözülemeyen** | dosya başına sayı | Hedef bulunamadı; gizlenmez |
 
-### Ölçülen doğruluk (0.7.0)
+### Ölçülen doğruluk (0.8.0)
 
 18 küçük örnek projede, kod okunarak elle yazılmış 613 bağlantı:
 
@@ -152,7 +155,8 @@ Yol takibi ayrıca bir Express örneğinde ölçüldü: elle yazılmış 54 sat�
 | 5. Geçmiş ve sağlık | 0.5 | Zaman çubuğu, birlikte değişen dosyalar, fonksiyonun geçmişi, kopya kod, mimari kurallar, sağlık puanı, npm paketleri, TODO'lar | hazır, yayın bekliyor |
 | 6. İleri | 0.6 | "Silsem ne olur?", branch karşılaştırma, elle yerleştirme, notlar, rehberli tur | hazır, yayın bekliyor |
 | 6. aşamanın devamı | 0.7 | README şeması, tek HTML ve görsel olarak paylaşma | hazır, yayın bekliyor |
-| 6. aşamanın sonu | 0.8 → 1.0 | Çalışma anı kaydı, PR özeti, çoklu repo | planlanan |
+| 6. aşamanın devamı | 0.8 | Çalışma anı kaydı | hazır, yayın bekliyor |
+| 6. aşamanın sonu | 0.9 → 1.0 | PR özeti, çoklu repo | planlanan |
 | Yol takibi | 1.1 | React ve Next.js, Prisma, Drizzle ve Entity Framework, Python, Go ve C# sunucuları; koda yazılmış anahtar uyarısı | planlanan |
 | Güvenlik ve test | 1.2 | Python, Go ve C# testleri, olay ve kuyruk bağlantıları, denetlenmeyen veri, paket lisansları, commit öncesi uyarı | planlanan |
 | Düzenleme | 1.3 | Taşıma denemesi, büyük dosyayı bölme önerisi, ad değiştirme listesi | planlanan |

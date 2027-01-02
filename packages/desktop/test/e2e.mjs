@@ -477,7 +477,7 @@ try {
       await until('svg', () => existsSync(path.join(kayit, 'harita-sema.svg')));
       await bekle('svg');
       await ui.key('Escape', 27);
-      assert.equal(await ui.run(`!!document.querySelector('#share')`), false);
+      await until('pencere kapandı', () => ui.run(`!document.querySelector('#share')`));
     });
     await step('paylaşılan HTML tarayıcıda tek başına çalışır', async () => {
       const edge = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find(existsSync);
@@ -496,6 +496,47 @@ try {
       } finally {
         await s.close();
       }
+    });
+    await step('çalışma kaydı: yalnızca düğmeyle başlar, gerçek çağrılar haritada oynar', async () => {
+      yaz('package.json', JSON.stringify({ name: 'harita', type: 'module', scripts: { start: 'node calis/ana.js' } }));
+      yaz('calis/islem.js', `export const topla = (a, b) => a + b;\nexport const carp = (a, b) => {\n  let t = 0;\n  for (let i = 0; i < 3e5; i++) t += a * b;\n  return t;\n};\n`);
+      yaz('calis/ana.js', `import { carp, topla } from './islem.js';\nimport * as hepsi from './islem.js';\nimport { writeFileSync } from 'node:fs';\nconst islem = { carp, topla };\nwriteFileSync('calisti.txt', 'x');\nfunction yap(ad, a, b) {\n  return islem[ad](a, b);\n}\nfunction dolayli(ad) {\n  return hepsi[ad](1, 2);\n}\nlet n = 0;\nconst t = setInterval(() => {\n  yap(n % 2 ? 'topla' : 'carp', 'cok-gizli', 2);\n  dolayli('carp');\n  if (++n === 12) { clearInterval(t); console.log('program bitti'); }\n}, 70);\n`);
+      await until('dosyalar haritada', () => ui.run(`__fnatlas.graph().has('calis/ana.js#yap')`));
+      await ui.run(`__fnatlas.select(null)`);
+      await ui.key('7', 55, 2);
+      await until('betik listesi', async () => (await text('#side')).includes('node calis/ana.js'));
+      await sleep(300);
+      assert.ok(!existsSync(path.join(kod, 'calisti.txt')));
+      await bas('#side .btn', 'Kaydı başlat');
+      await until('canlı yanma', () => ui.run(`__fnatlas.runs.busy() && __fnatlas.map.items.length > 0`), 30000);
+      await until('kayıt bitti', () => ui.run(`!__fnatlas.runs.busy() && !!__fnatlas.runs.last()`), 30000);
+      assert.ok(existsSync(path.join(kod, 'calisti.txt')));
+      const k = await ui.run(`__fnatlas.runs.last()`);
+      assert.deepEqual([k.places['calis/ana.js#yap'].n, k.places['calis/islem.js#topla'].n, k.places['calis/islem.js#carp'].n], [12, 6, 18]);
+      assert.ok(!JSON.stringify(k).includes('gizli'));
+      const yan = await text('#side');
+      assert.match(yan, /npm run start[\s\S]*program bitti|program bitti[\s\S]*npm run start/);
+      assert.match(yan, /12 kez/);
+      assert.match(yan, /Çalıştığı görülen olası bağlantılar[\s\S]*yap → carp/);
+      assert.match(yan, /Haritada olmayan çağrılar[\s\S]*dolayli → carp/);
+      await ui.run(`__fnatlas.runs.move(3)`);
+      assert.match(await text('#side'), /Adım 4 \//);
+      await ui.run(`__fnatlas.map.fit(false)`);
+      await sleep(400);
+      if (process.env.FNATLAS_SHOT) await ui.shot(process.env.FNATLAS_SHOT + '/kayit.png');
+    });
+    await step('kayıt durdurulur, uzak adres reddedilir', async () => {
+      yaz('package.json', JSON.stringify({ name: 'harita', type: 'module', scripts: { start: 'node calis/sonsuz.js' } }));
+      yaz('calis/sonsuz.js', `import { topla } from './islem.js';\nsetInterval(() => topla(1, 2), 50);\n`);
+      await until('dosya', () => ui.run(`__fnatlas.graph().has('calis/sonsuz.js')`));
+      await bas('#side .btn', 'Kaydı başlat');
+      await until('çalışıyor', () => ui.run(`__fnatlas.runs.busy() && __fnatlas.map.items.length > 0`), 30000);
+      await bas('#side .btn', 'Kaydı durdur');
+      await until('durdu', () => ui.run(`!__fnatlas.runs.busy()`), 10000);
+      await ui.run(`[...document.querySelectorAll('.kinds input')].find(x => x.value === 'page').click()`);
+      await ui.run(`(() => { const i = document.querySelector('.recording input[type=text]'); i.value = 'https://example.com'; i.dispatchEvent(new Event('input')); })()`);
+      await bas('#side .btn', 'Kaydı başlat');
+      await until('uyarı', async () => (await text('#side')).includes('Yalnızca bu bilgisayardaki adresler açılır'));
     });
     await step('arayüzde hata yok', async () => assert.deepEqual(ui.errors, []));
   }

@@ -1,4 +1,4 @@
-import type { Audit, Branches, Commit, Comparison, CoverageReport, Pair, Revision, Risk, Score, Timeline, Unused, Violation } from '@fnatlas/core';
+import type { Audit, Branches, Commit, Comparison, CoverageReport, Pair, Revision, Risk, Score, Timeline, Unused, Violation, Recording, RecordJob } from '@fnatlas/core';
 import type { FileResult, Fix, Impact } from '@fnatlas/core/model';
 
 /** Arayüz ile ana süreç arasındaki sözleşme. */
@@ -39,6 +39,8 @@ export interface Queries {
   scores: { args: []; result: (Commit & { nth: number; score: Score | null; known: boolean })[] };
   coverage: { args: []; result: CoverageReport | null };
   branches: { args: []; result: Branches };
+  /** Kaydedilebilecek betikler ve son çalışma kaydı. */
+  recordings: { args: []; result: { scripts: { dir: string; name: string; command: string }[]; last: Recording | null } };
 }
 export type QueryResult<T> = { ok: T } | { error: string };
 
@@ -103,6 +105,12 @@ export type AppEvent =
   | { type: 'compare'; state: 'step'; done: number; total: number }
   | { type: 'compare'; state: 'done'; result: Comparison }
   | { type: 'compare'; state: 'failed'; message: string }
+  /** Kullanıcının başlattığı çalışma kaydı. */
+  | { type: 'record'; state: 'start'; what: string }
+  | { type: 'record'; state: 'step'; at: number; ids: string[] }
+  | { type: 'record'; state: 'output'; text: string }
+  | { type: 'record'; state: 'done'; recording: Recording; code: number | null }
+  | { type: 'record'; state: 'failed'; message: string }
   /** Dışarıdan (terminal, VS Code) istenen yer. */
   | { type: 'goto'; place: string }
   | { type: 'mini'; open: boolean }
@@ -127,6 +135,8 @@ export interface Bridge {
     /** Terminal komutunun kurulu olup olmadığı; install verilirse kurar ya da kaldırır. */
     (method: 'terminal', install?: boolean): Promise<boolean>;
     (method: 'installExtension'): Promise<boolean>;
+    (method: 'record', job: RecordJob): Promise<void>;
+    (method: 'stopRecord'): Promise<void>;
     (method: 'viewer'): Promise<{ js: string; css: string }>;
     /** Kullanıcının seçtiği yere kaydeder; vazgeçilirse null döner. */
     (method: 'saveFile', name: string, data: string | Uint8Array): Promise<string | null>;

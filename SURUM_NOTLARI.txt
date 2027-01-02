@@ -112,3 +112,10 @@ Hazırlık (30.12.2026)
 - Haritanın tamamı ya da ekrandaki yeri PNG olarak kaydedilir.
 - README için mimari şeması: klasörler ve aralarındaki bağlantılar. SVG olarak kaydedilir ya da Mermaid metni kopyalanır.
 - Yeni terminal komutu: fnatlas diagram.
+
+0.8.0 (hazırlanıyor)
+- Çalışma kaydı: programını çalıştırır, gerçekten çalışan fonksiyonları toplar ve haritada adım adım oynatır. Yalnızca düğmeye basınca başlar.
+- package.json'daki bir betik, seçili dosya ya da bu bilgisayarda açık bir sayfa kaydedilebilir.
+- En uzun süren ve en çok çalışan fonksiyonlar listelenir.
+- Çalıştığı görülen "olası" bağlantılar ve kod analizinin bulamadığı çağrılar ayrı ayrı gösterilir.
+- Değişken değerleri, adres parametreleri ve istek içerikleri kaydedilmez. Son kayıt bilgisayarında saklanır.

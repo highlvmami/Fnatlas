@@ -21,3 +21,4 @@ export type { Pack, PackReport } from './packages.ts';
 export { RULES_FILE, type RuleReport, type Violation } from './rules.ts';
 export { BIG, COMPLEX, type Score, type ScorePart } from './score.ts';
 export { diagram, mermaid, svg, type Diagram } from './diagram.ts';
+export { localUrl, record, scripts, type Live, type Recording, type RecordJob, type Step } from './record.ts';

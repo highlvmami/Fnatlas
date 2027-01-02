@@ -19,6 +19,7 @@ import { healthTab, type HealthState } from './health.ts';
 import type { Box } from './layout.ts';
 import { cleanBook, notesTab, type Notes } from './notes.ts';
 import { pastTab, revisions, type PastTab } from './past.ts';
+import { runView, type RunView } from './run.ts';
 import { search } from './search.ts';
 import { openShare, sharedPage, type ShareDeps } from './share.ts';
 import { EDITORS, openSettings as settingsDialog } from './settings.ts';
@@ -89,7 +90,7 @@ function showLeft(on: boolean): void {
   impactButton.setAttribute('aria-pressed', String(on));
 }
 const miniButton = flat('mini', t('top.mini'), () => void bridge.invoke('mini'), { 'aria-pressed': 'false' });
-$('top').append(h('div', { class: 'brand' }, logo(), repoButton, repoMenu), find, h('div', { class: 'right' }, updateSlot, flat('bug', t('trace.open'), () => openTrace()), flat('note', t('notes.title'), () => openTab('notes')), flat('share', t('share.title'), () => graph.results.size && openShare(sharing())), miniButton, impactButton, flat('gear', t('top.settings'), () => openSettings())));
+$('top').append(h('div', { class: 'brand' }, logo(), repoButton, repoMenu), find, h('div', { class: 'right' }, updateSlot, flat('bug', t('trace.open'), () => openTrace()), flat('record', t('run.title'), () => openTab('run')), flat('note', t('notes.title'), () => openTab('notes')), flat('share', t('share.title'), () => graph.results.size && openShare(sharing())), miniButton, impactButton, flat('gear', t('top.settings'), () => openSettings())));
 const arrangeButton = flat('move', t('arrange.title'), () => arrange(!map.arranging), { 'aria-pressed': 'false' });
 $('tools').append(arrangeButton, flat('plus', t('map.zoomIn'), () => map.zoom(1.4)), flat('minus', t('map.zoomOut'), () => map.zoom(1 / 1.4)), flat('fit', t('map.fit'), () => map.fit()));
 $('over').setAttribute('aria-label', t('map.label'));
@@ -271,7 +272,7 @@ function select(id: string | null, keep = true): void {
   map.setFocus(near?.ids ?? null);
   map.select(selected, { type: 'links', edges: near?.edges ?? [...by, ...uses] });
   void renderPanel(selected, by, uses);
-  if (tab === 'notes' && !document.activeElement?.closest('.notes textarea, .notes input')) renderLeft();
+  if ((tab === 'notes' || (tab === 'run' && !runs.busy())) && !document.activeElement?.closest('.notes textarea, .notes input')) renderLeft();
 }
 function goTo(id: string, keep = true): void {
   select(id, keep);
@@ -683,7 +684,7 @@ const flow: FlowTab = flowTab({
 });
 
 // ---- sol panel: etki, yollar, commit riski, sağlık ----
-type Tab = 'impact' | 'flow' | 'risk' | 'health' | 'past' | 'notes';
+type Tab = 'impact' | 'flow' | 'risk' | 'health' | 'past' | 'notes' | 'run';
 const TABS: readonly Tab[] = ['impact', 'flow', 'risk', 'health', 'past'];
 let tab: Tab = 'impact';
 const tabs = h('div', { class: 'tabs', role: 'tablist' }), side = h('div', { class: 'body', role: 'tabpanel', id: 'side' });
@@ -702,9 +703,11 @@ function openTab(next: Tab): void {
     if (!scoring) void loadScores(); // arada yeni commit atılmış olabilir
   }
   if (next === 'past' && opened) past.open();
+  if (next === 'run') opened && runs.open();
+  else runs.leave();
 }
 function renderLeft(): void {
-  tabs.replaceChildren(...TABS.map((x) => h('button', { role: 'tab', 'aria-selected': String(tab === x), 'aria-controls': 'side', tabindex: tab === x || (tab === 'notes' && x === 'impact') ? 0 : -1, onclick: () => openTab(x) }, t(`tab.${x}`))));
+  tabs.replaceChildren(...TABS.map((x) => h('button', { role: 'tab', 'aria-selected': String(tab === x), 'aria-controls': 'side', tabindex: tab === x || ((tab === 'notes' || tab === 'run') && x === 'impact') ? 0 : -1, onclick: () => openTab(x) }, t(`tab.${x}`))));
   left.setAttribute('aria-label', t(`tab.${tab}`));
   const top = side.dataset.tab === tab ? (side.querySelector('.scroll')?.scrollTop ?? 0) : 0;
   side.dataset.tab = tab;
@@ -713,6 +716,7 @@ function renderLeft(): void {
   else if (tab === 'flow') flow.render(side);
   else if (tab === 'past') past.render(side);
   else if (tab === 'notes') notes.render(side);
+  else if (tab === 'run') runs.render(side);
   else health(side, { unused: unusedNow, audit: auditNow, scores: scoresNow, scoring });
   side.querySelector('.scroll')?.scrollTo(0, top);
 }
@@ -826,6 +830,11 @@ const notes: Notes = notesTab({
 const sharing = (): ShareDeps => ({
   bridge, graph, map, fixes, source, say, title: repo?.name ?? 'repo', lang: langOf(settings),
   book: { notes: notes.notes(), tours: notes.tours(), moves: map.moves as Record<string, [number, number]> },
+});
+const runs: RunView = runView({
+  bridge, graph: () => graph, selected: () => selected, row, title, flat, long, goTo, say, findPath,
+  light: (items) => past.active() || map.light(items, false),
+  again: () => tab === 'run' && renderLeft(),
 });
 function loadBook(k: Kept | null): void {
   notes.load(k);
@@ -1086,6 +1095,7 @@ function onEvent(e: AppEvent): void {
       opened = false;
       arrange(false);
       notes.stop();
+      runs.reset();
       repo = { path: e.path, name: e.name };
       repoButton.firstElementChild!.textContent = e.name;
       stopPath();
@@ -1217,6 +1227,8 @@ function onEvent(e: AppEvent): void {
     case 'goto':
       goPlace(e.place);
       break;
+    case 'record':
+      return runs.on(e);
     case 'test':
       if (e.state === 'start') {
         testRun = { state: 'running', text: '', unknown: [] };
@@ -1266,9 +1278,9 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     openSettings(e.key === 'F1' ? t('settings.group.keys') : '');
   } else if (settingsOpen()) return;
-  else if (e.ctrlKey && '123456'.includes(e.key)) {
+  else if (e.ctrlKey && '1234567'.includes(e.key)) {
     e.preventDefault();
-    openTab(TABS[Number(e.key) - 1] ?? 'notes');
+    openTab(TABS[Number(e.key) - 1] ?? (e.key === '6' ? 'notes' : 'run'));
     tabs.querySelector<HTMLElement>('[aria-selected="true"]')?.focus();
   } else if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
     e.preventDefault();
@@ -1317,4 +1329,4 @@ ready = true;
 for (const e of early.splice(0)) onEvent(e);
 if (sessionStorage.getItem('settings')) (sessionStorage.removeItem('settings'), openSettings());
 // Uçtan uca test ve hız ölçümü için salt okunur erişim.
-(window as unknown as { __fnatlas: unknown }).__fnatlas = { map, notes, sharedPage: (o: { code: boolean; notes: boolean }) => sharedPage(sharing(), o), openTrace, setFocus, startLink, flow, openTab, fixes: () => fixes, graph: () => graph, shown: () => shown, selected: () => selected, select, goTo, findPath, whatIf, past, audit: () => auditNow, scores: () => scoresNow };
+(window as unknown as { __fnatlas: unknown }).__fnatlas = { map, runs, notes, sharedPage: (o: { code: boolean; notes: boolean }) => sharedPage(sharing(), o), openTrace, setFocus, startLink, flow, openTab, fixes: () => fixes, graph: () => graph, shown: () => shown, selected: () => selected, select, goTo, findPath, whatIf, past, audit: () => auditNow, scores: () => scoresNow };

@@ -1,11 +1,11 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { watch, type FSWatcher } from 'node:fs';
 import path from 'node:path';
-import { audit, branches, churn, compare, coverage, createCompiler7, dirty, Engine, isShown, evolution, isTest, keepScores, keptScores, points, risk, rules, scoreHistory, Store, testRuns, timeline, together, unused, type FileResult, type Fix, type Score } from '@fnatlas/core';
+import { audit, branches, churn, compare, coverage, createCompiler7, dirty, Engine, isShown, evolution, isTest, keepScores, keptScores, points, record, risk, rules, scoreHistory, scripts, Store, testRuns, timeline, together, unused, type FileResult, type Fix, type Live, type Recording, type RecordJob, type Score } from '@fnatlas/core';
 import type { AppEvent, Kept } from '../api.ts';
 
 /** Çözümleme arayüzden ayrı bir süreçte yapılır; büyük repoda bile pencere donmaz. */
-export type ToWorker = { type: 'open'; root: string; name: string; db: string; exclude: string[]; compiler: string } | { type: 'source'; id: number; file: string } | { type: 'clearImpacts' } | { type: 'query'; id: number; name: string; args: unknown[] } | { type: 'runTests'; files: string[] } | { type: 'stopTests' } | { type: 'keep'; kept: Kept } | { type: 'setFixes'; fixes: Fix[] } | { type: 'keepScore'; hash: string; score: Score | null };
+export type ToWorker = { type: 'open'; root: string; name: string; db: string; exclude: string[]; compiler: string } | { type: 'source'; id: number; file: string } | { type: 'clearImpacts' } | { type: 'query'; id: number; name: string; args: unknown[] } | { type: 'runTests'; files: string[] } | { type: 'stopTests' } | { type: 'record'; job: RecordJob; recorder: string; hidden: boolean } | { type: 'stopRecord' } | { type: 'keep'; kept: Kept } | { type: 'setFixes'; fixes: Fix[] } | { type: 'keepScore'; hash: string; score: Score | null };
 /** Ayrı süreçte: seçilmiş commit'lerin puanları. */
 export type ScoreJob = { type: 'scores'; root: string; exclude: string[]; compiler: string; have: Record<string, Score | null> };
 /** Ayrı süreçte: iki branch'in karşılaştırılması. */
@@ -87,6 +87,7 @@ async function query(name: string, args: unknown[]): Promise<unknown> {
   if (name === 'churn') return churn(e.root);
   if (name === 'audit') return audit(e);
   if (name === 'dirty') return dirty(e.root);
+  if (name === 'recordings') return { scripts: scripts(e.root, e.graph), last: lastRecording() };
   if (name === 'coverage') return coverage(e.root, e.graph);
   throw new Error('bilinmeyen soru');
 }
@@ -137,6 +138,39 @@ async function runTests(files: string[]): Promise<void> {
   send({ type: 'test', state: 'done', code: stopped ? null : code || (unknown.length ? 1 : 0), unknown });
 }
 
+// ---- çalışma kaydı: yalnızca kullanıcı düğmeye basınca ----
+let live: Live | 'starting' | null = null;
+function lastRecording(): Recording | null {
+  try {
+    return JSON.parse(store?.meta('recording') ?? 'null') as Recording | null;
+  } catch {
+    return null;
+  }
+}
+async function startRecord(job: RecordJob, recorder: string, headless: boolean): Promise<void> {
+  if (live || !engine) return;
+  const e = engine, s = store;
+  live = 'starting';
+  send({ type: 'record', state: 'start', what: job.kind === 'script' ? `npm run ${job.name}` : job.kind === 'file' ? job.file : job.url.replace(/[?#].*$/, '') });
+  try {
+    const l = await record({
+      root: e.root, graph: e.graph, job, recorder, headless, source: (f) => e.source(f),
+      onStep: ({ at, ids }) => send({ type: 'record', state: 'step', at, ids }),
+      onOutput: (text) => send({ type: 'record', state: 'output', text }),
+      onDone: (recording, code) => {
+        live = null;
+        s?.setMeta('recording', JSON.stringify(recording));
+        send({ type: 'record', state: 'done', recording, code });
+      },
+    });
+    if (live) live = l;
+  } catch (x) {
+    live = null;
+    send({ type: 'record', state: 'failed', message: x instanceof Error ? x.message.split('\n')[0]! : String(x) });
+  }
+}
+const stopRecord = (): void => void (live && live !== 'starting' && live.stop());
+
 function follow(root: string): void {
   watcher = watch(root, { recursive: true }, (event, name) => {
     if (name === null) rescan = true; // bildirim kuyruğu taştı
@@ -183,7 +217,9 @@ port.on('message', ({ data }: { data: ToWorker | ScoreJob | CompareJob }) => {
     // Kayıtlarla aynı sıraya girer; süren hesap yarıda değişmez.
     return run(async () => engine?.graph.fix(data.fixes));
   }
-  if (data.type === 'stopTests') return stopTests();
+  if (data.type === 'stopTests') return stopTests(), stopRecord();
+  if (data.type === 'stopRecord') return stopRecord();
+  if (data.type === 'record') return void startRecord(data.job, data.recorder, data.hidden);
   if (data.type === 'runTests') return void runTests(data.files);
   if (data.type === 'query') {
     const { id, name, args } = data, past = PAST[name];

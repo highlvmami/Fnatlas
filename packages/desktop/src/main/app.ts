@@ -5,6 +5,7 @@ import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, net,
 import { autoUpdater } from 'electron-updater';
 import { CHOICES, DEFAULT_SETTINGS, type AppEvent, type Kept, type Last, type Recent, type Settings, type UpdateState } from '../api.ts';
 import { compilerPath, data, readJson, repoDb } from './places.ts';
+import type { RecordJob } from '@fnatlas/core';
 import type { Fix } from '@fnatlas/core/model';
 import type { CompareJob, FromWorker, ScoreJob, ToWorker } from './worker.ts';
 
@@ -39,6 +40,8 @@ let worker: UtilityProcess | null = null;
 const replies = new Map<number, (v: unknown) => void>();
 /** Kullanıcının başlattığı testler sürüyor. */
 let testing = false;
+/** Kullanıcının başlattığı çalışma kaydı sürüyor. */
+let recording = false;
 /** Repo açılınca gidilecek yer. */
 let goal: string | null = null;
 let nextId = 1;
@@ -69,6 +72,7 @@ function startWorker(): UtilityProcess {
       replies.delete(m.id);
     } else {
       if (m.type === 'test' && m.state !== 'output') testing = m.state === 'start';
+      if (m.type === 'record' && m.state !== 'output' && m.state !== 'step') recording = m.state === 'start';
       send(m);
       if (m.type === 'opened' && goal) (send({ type: 'goto', place: goal }), (goal = null));
     }
@@ -147,8 +151,8 @@ function openRepo(dir: string): void {
   worker = null;
   // Süren test varsa alt süreçleriyle birlikte kapansın.
   old?.postMessage({ type: 'stopTests' } satisfies ToWorker);
-  if (old) setTimeout(() => old.kill(), testing ? 600 : 0);
-  testing = false;
+  if (old) setTimeout(() => old.kill(), testing || recording ? 600 : 0);
+  testing = recording = false;
   post({ type: 'open', root, name, db: repoDb(root), exclude: settings.exclude, compiler: compilerPath() });
 }
 /** Çözümleyiciye sorar ve cevabını bekler. */
@@ -205,6 +209,13 @@ const api: Record<string, (...a: unknown[]) => unknown> = {
     if ([a, b].every((x) => typeof x === 'string' && x.length > 0 && x.length < 200)) startCompare(a as string, b as string);
   },
   stopCompare: () => stopCompare(),
+  async record(job) {
+    const j = job as Record<string, unknown> | null, text = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length < 500;
+    if (!worker || !j) return;
+    const clean: RecordJob | null = j.kind === 'script' && text(j.dir) && text(j.name) ? { kind: 'script', dir: j.dir, name: j.name } : j.kind === 'file' && text(j.file) ? { kind: 'file', file: j.file } : j.kind === 'page' && text(j.url) ? { kind: 'page', url: j.url } : null;
+    if (clean) post({ type: 'record', job: clean, recorder: app.isPackaged ? path.join(process.resourcesPath, 'recorder.mjs') : path.join(__dirname, 'recorder.mjs'), hidden });
+  },
+  stopRecord: () => worker && post({ type: 'stopRecord' }),
   stopTests: () => worker && post({ type: 'stopTests' }),
   terminal(install) {
     if (install === true && app.isPackaged) writeFileSync(shim(), shimText());

@@ -1,7 +1,7 @@
 {
   "name": "fnatlas",
   "productName": "Fnatlas",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "description": "Kod reposunu canlı ve gezilebilir bir 2B haritaya çevirir.",
@@ -30,6 +30,7 @@
     "files": [
       "dist/**",
       "!dist/THIRD_PARTY_LICENSES.txt",
+      "!dist/recorder.mjs",
       "package.json",
       "!**/node_modules/**"
     ],
@@ -37,6 +38,10 @@
       {
         "from": "dist/THIRD_PARTY_LICENSES.txt",
         "to": "THIRD_PARTY_LICENSES.txt"
+      },
+      {
+        "from": "dist/recorder.mjs",
+        "to": "recorder.mjs"
       },
       {
         "from": "../../LICENSE",

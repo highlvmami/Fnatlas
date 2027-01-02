@@ -2,7 +2,7 @@
 
 > See what your change touches.
 
-**Durum:** onaylandı. 0.1.0, 0.2.0, 0.2.1, 0.3.0, 0.4.0, 0.5.0, 0.6.0 ve 0.7.0 hazır, yayın onayı bekliyor; 6. aşama sürüyor (02.01.2027).
+**Durum:** onaylandı. 0.1.0, 0.2.0, 0.2.1, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0 ve 0.8.0 hazır, yayın onayı bekliyor; 6. aşama sürüyor (02.01.2027).
 
 Fnatlas bir kod reposunu gezilebilir, canlı bir 2B haritaya çeviren ücretsiz bir Windows programıdır. Bir dosya kaydedildiğinde değişikliğin dokunduğu yerler haritada yanar; bir düğmeden veritabanı tablosuna kadar giden yol izlenebilir.
 
@@ -47,7 +47,7 @@ Her aşama çalışan, test edilmiş ve kurulabilir bir sürümle biter. GitHub'
 | C1 | Düğme → API → servis → tablo | 3 | Bkz. bölüm 5 | hazır (0.3.0) |
 | C2 | API adresleri ve kullanıldıkları yerler | 3 | Express rotaları ile `fetch` ve sarmalayıcı çağrıları eşlenir | hazır (0.3.0) |
 | C3 | Tabloyu okuyan ve yazan kod | 3 | Koddaki SQL metni ayrıştırılır; veritabanına bağlanılmaz | hazır (0.3.0) |
-| C4 | Çalışma anı kaydı | 6 | Kullanıcı başlatır; yalnızca fonksiyon kimliği, sıra ve süre | planlanan |
+| C4 | Çalışma anı kaydı | 6 | Kullanıcı başlatır; yalnızca fonksiyon kimliği, sıra, sayı ve süre | hazır (0.8.0) |
 | D1 | Kullanılmayan kod ve dosyalar | 2 | Giriş noktalarından ulaşılamayanlar; yalnızca öneri | hazır (0.2.0) |
 | D2 | Döngüsel bağımlılıklar | 2 | Güçlü bağlı bileşenler (Tarjan) | hazır (0.2.0) |
 | D3 | Kopyalanmış kod | 5 | Sözcük dizisi parmak izleri (winnowing) | hazır (0.5.0) |
@@ -303,6 +303,14 @@ Kurallar düzeltilirken aynı projelere bakıldığı için bu sayılar başka p
 - **Görsel:** Ekrandaki yer ya da bütün harita, iki kat çözünürlükte PNG.
 - **README şeması (EK20):** En kalabalık klasör, 12 kutu sınırına kadar alt klasörlerine açılır. Aynı kod her zaman aynı şemayı verir. 24'ten fazla bağlantı varsa zayıf olanlar çizilmez ve sayıları şemaya yazılır.
 
+### Çalışma kaydı (0.8.0)
+
+- **Başlatma (C4):** Yalnızca düğmeyle. Seçenekler: package.json'daki bir betik, haritada seçili dosya ya da bu bilgisayardaki bir sayfa. Serbest komut ve uzak adres kabul edilmez.
+- **Toplama:** Programın kaynağı değiştirilmez. Node programına küçük bir kaydedici eklenir ve V8'in çalışma sayaçları 60 ms'de bir okunur. Sayfa, boş profilli bir Edge ya da Chrome penceresinde açılır ve sayaçlar 120 ms'de bir okunur; profil kayıt bitince silinir.
+- **Ne kaydedilir:** Fonksiyonun yeri, kaç kez çalıştığı, hangi adımda çalıştığı ve tahmini süresi. Sayaçlar değişken değeri vermediği için değerler hiç okunmaz; adres parametreleri de saklanmaz. Programın çıktısı ekranda görünür ama saklanmaz.
+- **Haritaya bağlama:** TypeScript ve derlenmiş dosyalar kaynak haritasıyla asıl satıra götürülür. Tarayıcıdaki betik, içeriği repodaki dosyayla aynıysa bağlanır.
+- **Ne işe yarar:** Oynatmanın yanında iki liste verir: çalıştığı görülen "olası" bağlantılar ve kod analizinin bulamadığı gerçek çağrılar. Haritadaki "kesin" ve "olası" işaretleri kendiliğinden değişmez.
+
 ## 7. Hız hedefleri
 
 Ölçüm bilgisayarı: i5-1235U, 8 GB RAM, Intel UHD, 1920×1080, 60 Hz. Gerçek ölçümler her sürümde bu tabloya eklenir.
@@ -396,7 +404,7 @@ LumoraSocial'daki kayıt süresi 0.2.1'deki 174 ms'den uzun; yükten mi yeni kod
 - EK19'da dışarıdan (mobil uygulama, webhook) çağrılan rotalar "çağrılmıyor" görünebilir.
 - EK2'de commit karşılaştırması eski rotanın bağlandığı ön eki bilmez; bu yüzden commit riskindeki adres uyarısı "olası"dır. Kayıt anındaki uyarı eski hâli bildiği için kesin olabilir.
 - C3 yalnızca kodda görünen SQL'i okur. ORM desteği ilk sürümde yok.
-- C4 yalnızca Node.js ve tarayıcı JavaScript'inde çalışır, kaydedilen programı yavaşlatır. Değişken değeri, adres parametresi ve istek içeriği kaydedilmez.
+- C4 yalnızca Node.js (20 ve üstü) ve tarayıcı JavaScript'inde çalışır, kaydedilen programı yavaşlatır: saniyede yüz binlerce küçük çağrı yapan bir denemede 0,6 sn'lik program 2,7 sn sürdü. Sayılar tamdır; bir adımın içindeki sıra bilinmez, süreler ve kimin kimi çağırdığı örneklemeden gelir, çok kısa çağrılar kaçabilir. Zorla kapatılan programın son anı kaydedilmeyebilir. Değişken değeri, adres parametresi ve istek içeriği kaydedilmez.
 
 **Diller**
 - F2: Derleme etiketleri (`//go:build`) değerlendirilmez; aynı adın birden çok platform dosyası varsa hepsi haritada durur. Dışarıdaki bir arayüzü (ör. `io.Reader`) karşılayan yöntemler çağrılıyor görünmez.
