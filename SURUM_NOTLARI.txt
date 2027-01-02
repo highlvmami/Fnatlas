@@ -95,3 +95,13 @@ Hazırlık (30.12.2026)
 - Sağlık sekmesindeki başlıklar artık tek tek açılıp kapanıyor.
 - Kurulum dosyası hazır (117 MB). 0.4.0'dan kendini güncelleme, yeniden açılma ve kaldırma denendi.
 - Hız: Tidebar'da kayıttan sonra harita ortanca 142 ms'de yandı, ilk açılış 14 saniye sürdü. Bilgisayarın belleği azdı; boş bilgisayarda yeniden ölçülecek.
+
+0.6.0 (hazırlanıyor)
+- "Silsem ne olur?": bir fonksiyon, dosya ya da klasör silinse hangi satırların bozulacağını ve hangi kodun boşa çıkacağını gösterir. Hiçbir dosyaya dokunmaz.
+- İki branch karşılaştırılabilir (Commit riski sekmesinde). Birleşince çıkacak sorunları bulur: birinin sildiğini öbürünün kullanması, artık uymayan çağrılar, ikisinin de değiştirdiği yerler. Açık olan branch değişmez.
+- Kutular elle yerleştirilebilir: sağ alttaki taşıma düğmesine bas, dosya ve klasörleri sürükle. Geri alınabilir, sıfırlanabilir ve saklanır.
+- Haritadaki her yere not ve etiket yazılabilir. Notlar bilgisayarında kalır; istenirse dosyaya aktarılıp başka bilgisayarda açılır.
+- Rehberli tur: haritada sıralı duraklar hazırlanıp oynatılır.
+- Yeni terminal komutları: fnatlas without ve fnatlas compare.
+- Başka bir repo açılırken eski reponun saklanan yerinin yenisine yazılabilmesi engellendi.
+- 1.0.0'dan sonrası için 14 yeni madde plana eklendi.

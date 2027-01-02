@@ -159,7 +159,7 @@ export function notesTab(d: Deps): Notes {
       h('h3', { class: 'sect' }, t('notes.list'), h('span', {}, num(list.length))),
       tags.size ? h('div', { class: 'chips pad' }, [...tags].sort(([a], [b]) => a.localeCompare(b)).map(([x, n]) => h('button', { 'aria-pressed': String(filter === x), onclick: () => ((filter = filter === x ? null : x), d.again()) }, `${x} ${n}`))) : null,
       ...(list.length ? d.long(list.map(([id, n]) => {
-        const el = d.row(id, () => d.goTo(id), gone(id), ...n.tags.slice(0, 2).map((x) => h('span', { class: 'tag' }, x))), small = el.children[1]!;
+        const el = d.row(id, () => d.goTo(id), d.has(id) ? (n.tags.length ? h('span', { class: 'tag' }, n.tags.slice(0, 2).join(', ')) : null) : gone(id)), small = el.children[1]!;
         if (n.text) (small.textContent = n.text), (small.className = 'wrap cut');
         // Yeri kaybolan nota haritadan ulaşılamaz; buradan silinebilsin.
         return d.has(id) ? el : h('div', { class: 'item' }, el, d.flat('close', t('notes.delete'), () => (delete notes[id], d.changed(), d.again()), { class: 'flat why' }));

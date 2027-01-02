@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img alt="Sürüm: 0.5.0 adayı" src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-0.5.0%20aday%C4%B1-F08700" />
+  <img alt="Sürüm: 0.6.0 adayı" src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-0.6.0%20aday%C4%B1-F08700" />
   <img alt="Platform: Windows" src="https://img.shields.io/badge/platform-Windows%20x64-1C2129" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178C6" />
   <img alt="Kod bilgisayarda kalır" src="https://img.shields.io/badge/kod-bilgisayar%C4%B1nda%20kal%C4%B1r-2E7D5B" />
@@ -18,7 +18,7 @@
 Fnatlas, bir kod reposunu gezilebilir, canlı bir haritaya çevirir. Bir dosyayı kaydedersin; değişen fonksiyon ve onu kullanan her yer haritada yanar.
 
 > [!NOTE]
-> İlk beş aşama tamamlandı, ama henüz sürüm yayımlanmadı. O zamana kadar [kaynaktan derleyebilirsin](#kurulum). Yapılmamış özellikler aşağıda **planlanan** diye işaretli.
+> İlk beş aşama ve 6. aşamanın ilk sürümü tamamlandı, ama henüz sürüm yayımlanmadı. O zamana kadar [kaynaktan derleyebilirsin](#kurulum). Yapılmamış özellikler aşağıda **planlanan** diye işaretli.
 
 ![Bir değişikliğin etkisi haritada yanıyor](docs/ekran-etki.png)
 
@@ -30,14 +30,19 @@ Fnatlas, bir kod reposunu gezilebilir, canlı bir haritaya çevirir. Bir dosyay�
 - **Canlı etki:** Dosyayı kaydettiğinde etkilenen yerler yanar. Yalnızca yorum ya da boşluk değiştiyse hiçbir şey yanmaz.
 - **Etki geçmişi:** Her kaydın etkisi saklanır, sonradan yeniden gösterilir.
 - **Değişse ne etkilenir?** Koda dokunmadan önce etkiyi gösterir.
+- **Silsem ne olur?** Bir fonksiyon, dosya ya da klasör silinse bozulacak satırları ve boşa çıkacak kodu gösterir. Dosyaya dokunmaz.
 - **Neden bağlı?** Her bağlantının kanıt satırını ve gerekçesini gösterir.
 - **İki yer arasındaki yol:** Bir fonksiyondan diğerine en kısa bağlantı zincirini çizer.
 - **Commit riski:** Commit'ten önce ne değişti, nereler etkilenir, neyin testi yok ve hangi çağrılar kırıldı, tek listede.
+- **Branch karşılaştırma:** İki branch birleşince Git'in haber vermeyeceği kırılmaları bulur: birinin sildiğini öbürünün kullanması ya da artık uymayan çağrılar.
 - **Etkilenen testler:** Yalnızca değişikliğe dokunan testleri bulur; düğmeye basınca çalıştırır.
 - **Hatadan haritaya:** Terminaldeki ya da tarayıcıdaki hata çıktısını yapıştırırsın; geçtiği fonksiyonlar haritada sırayla yanar.
 - **Kontrol listesi:** Etkilenen yerleri baktıkça işaretlersin. Commit riskinde, değişiklik yeniden değişirse ona bağlı işaretler düşer.
 - **Odak görünümü:** Seçtiğin yerin 1-3 adım çevresi kalır, gerisi silikleşir.
 - **Bağlantı düzeltme:** Yanlış bağlantıyı gizler, bulunamayanı eklersin. Yalnızca bilgisayarında saklanır.
+- **Elle yerleştirme:** Dosya ve klasör kutularını sürükleyip haritayı kendine göre düzenlersin.
+- **Notlar ve etiketler:** Haritadaki her yere not düşersin. Bilgisayarında kalır, istersen tek dosyaya aktarırsın.
+- **Rehberli tur:** Sıralı duraklarla projeyi yeni birine haritada anlatırsın.
 - **Mini pencere:** Üstte kalan küçük bir pencere son kaydın etkisini gösterir (`Ctrl M`).
 - **Kaldığın yerden devam:** Repo yeniden açılınca kamera, seçim, son baktığın yerler ve commit'lenmemiş dosyalar gelir.
 - **Sağlık:** Kullanılmıyor görünen ve kopyalanmış kod, döngüsel içe aktarmalar, en karmaşık fonksiyonlar, testten ulaşılamayan yerler, npm paketleri ve TODO'lar. Yalnızca öneridir, hiçbir şey silinmez.
@@ -61,6 +66,10 @@ Fnatlas, bir kod reposunu gezilebilir, canlı bir haritaya çevirir. Bir dosyay�
 ![Sağlık puanı, kırılımı ve geçmiş commit'lerdeki seyri](docs/ekran-saglik.png)
 
 ![Zaman çubuğu haritayı eski bir commit'e götürüyor](docs/ekran-gecmis.png)
+
+![Örnek bir projede iki branch birleşince kırılacak yerler](docs/ekran-branch.png)
+
+![Rehberli tur, notlu yerler ve durak açıklaması](docs/ekran-tur.png)
 
 ## Düğmeden tabloya
 
@@ -93,7 +102,7 @@ Hiçbir kod analizi her bağlantıyı bulamaz. Fnatlas emin olduğu ile tahmin e
 | **Olası** | kesikli çizgi | Birden çok aday var ya da ad çalışma anında kuruluyor |
 | **Çözülemeyen** | dosya başına sayı | Hedef bulunamadı; gizlenmez |
 
-### Ölçülen doğruluk (0.5.0)
+### Ölçülen doğruluk (0.6.0)
 
 18 küçük örnek projede, kod okunarak elle yazılmış 613 bağlantı:
 
@@ -135,7 +144,8 @@ Yol takibi ayrıca bir Express örneğinde ölçüldü: elle yazılmış 54 sat�
 | 3. Yol takibi | 0.3 | Düğmeden tabloya yol, API listesi, sütun etkisi, korumasız adresler, döngüde sorgu | hazır, yayın bekliyor |
 | 4. Diller | 0.4 | Go, Svelte ve Vue, Python, C# | hazır, yayın bekliyor |
 | 5. Geçmiş ve sağlık | 0.5 | Zaman çubuğu, birlikte değişen dosyalar, fonksiyonun geçmişi, kopya kod, mimari kurallar, sağlık puanı, npm paketleri, TODO'lar | hazır, yayın bekliyor |
-| 6. İleri | 0.6 → 1.0 | Notlar, rehberli tur, "silsem ne olur?", branch karşılaştırma, çalışma anı kaydı, PR özeti, HTML paylaşımı, çoklu repo | planlanan |
+| 6. İleri | 0.6 | "Silsem ne olur?", branch karşılaştırma, elle yerleştirme, notlar, rehberli tur | hazır, yayın bekliyor |
+| 6. aşamanın devamı | 0.7 → 1.0 | Çalışma anı kaydı, README şeması, PR özeti, HTML paylaşımı, çoklu repo | planlanan |
 | Yol takibi | 1.1 | React ve Next.js, Prisma, Drizzle ve Entity Framework, Python, Go ve C# sunucuları; koda yazılmış anahtar uyarısı | planlanan |
 | Güvenlik ve test | 1.2 | Python, Go ve C# testleri, olay ve kuyruk bağlantıları, denetlenmeyen veri, paket lisansları, commit öncesi uyarı | planlanan |
 | Düzenleme | 1.3 | Taşıma denemesi, büyük dosyayı bölme önerisi, ad değiştirme listesi | planlanan |
@@ -180,7 +190,7 @@ Kayıt süreleri 20 kaydın sonucudur. Sonuçlar bilgisayarın o anki yüküne b
 
 0.4.0'da bir C# projesi (Tidebar, 435 dosya) yoğun bilgisayarda, 0,8 GB boş bellekle ölçüldü: ilk tarama dahil açılış 10,3 sn, yeniden açma 1,5 sn, kayıttan yanmaya ortanca 279 ms, %95 436 ms, bellek 550 MB.
 
-0.5.0, 0,7 GB boş bellekle: Tidebar'da ilk açılış 14,0 sn, yeniden açma 1,1 sn, kayıttan yanmaya ortanca 142 ms, bellek 731 MB. LumoraSocial'da (başka işler sürerken) ilk açılış 3,5 sn, yeniden açma 1,0 sn, ortanca 401 ms, %95 1.815 ms, bellek 213 MB.
+0.6.0, 0,9 GB boş bellekle: Tidebar'da (443 dosya) ilk açılış 9,7 sn, yeniden açma 1,3 sn, kayıttan yanmaya ortanca 139 ms, bellek 725 MB. LumoraSocial'da ilk açılış 4,5 sn, yeniden açma 0,8 sn, ortanca 247 ms, %95 772 ms, bellek 313 MB.
 
 Kare hızı ekranın 60 Hz sınırında kaldı. Kurulum dosyası 117 MB. Hedefler [PLAN.md, bölüm 7](PLAN.md#7-hız-hedefleri)'de.
 
@@ -214,6 +224,8 @@ Ayarlar > Terminal komutu > Kur dedikten sonra yeni açtığın terminalde:
 | `fnatlas risk` | Son commit'ten beri değişenlerin risk özeti |
 | `fnatlas risk --base main --fail-on high` | Branch'i `main` ile karşılaştırır, risk yüksekse çıkış kodu 1 olur |
 | `fnatlas impact <yer>` | Bu yer değişse nereler etkilenir? |
+| `fnatlas without <yer>` | Bu yer silinse neler bozulur? |
+| `fnatlas compare <a> [b]` | İki branch birleşince çıkacak sorunlar; kesin olan varsa çıkış kodu 1 olur |
 | `fnatlas path <yer> <yer>` | İki yer arasındaki en kısa yol |
 | `fnatlas api <adres>` | Bir API adresinin düğmeden tabloya yolu; adres yazılmazsa bütün liste |
 | `fnatlas table <tablo.sütun>` | Bu tabloyu ya da sütunu okuyan ve yazan yerler |

@@ -51,6 +51,15 @@ test('etki, yol, kullanılmayan', async () => {
   expect((await cli('unused')).out).toContain('bos  b.js:2  hiç kullanılmıyor');
   expect((await cli('cycles')).out).toBe('Bulunamadı.\n');
 });
+test('silinse ne olur, branch karşılaştırma', async () => {
+  expect((await cli('without', 'b')).out).toContain('a.js:2  a → b');
+  expect((await cli('without', 'bos')).out).toContain('Bunu kullanan başka yer bulunmadı');
+  const same = await cli('compare', 'HEAD');
+  expect(same).toMatchObject({ code: 0 });
+  expect(same.out).toContain('Çakışan yer bulunmadı.');
+  expect((await cli('compare')).code).toBe(2);
+  expect((await cli('compare', 'olmayan')).err).toContain('olmayan bulunamadı');
+});
 test('hatalar', async () => {
   expect(await cli('yok')).toMatchObject({ code: 2 });
   expect((await cli('impact', 'olmayan')).err).toContain('Haritada bulunamadı: olmayan');

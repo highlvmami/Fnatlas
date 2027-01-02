@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version: 0.5.0 candidate" src="https://img.shields.io/badge/version-0.5.0%20candidate-F08700" />
+  <img alt="Version: 0.6.0 candidate" src="https://img.shields.io/badge/version-0.6.0%20candidate-F08700" />
   <img alt="Platform: Windows" src="https://img.shields.io/badge/platform-Windows%20x64-1C2129" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178C6" />
   <img alt="Code stays on your machine" src="https://img.shields.io/badge/code-stays%20on%20your%20machine-2E7D5B" />
@@ -18,7 +18,7 @@
 Fnatlas turns a code repository into a live map you can explore. Save a file, and the function you changed lights up along with everything that uses it.
 
 > [!NOTE]
-> The first five stages are finished, but no version has been released yet. Until then you can [build it from source](#installation). Anything not built yet is marked **planned** below. The interface is available in English and Turkish; the screenshots show Turkish.
+> The first five stages and the first release of stage 6 are finished, but no version has been released yet. Until then you can [build it from source](#installation). Anything not built yet is marked **planned** below. The interface is available in English and Turkish; the screenshots show Turkish.
 
 ![The impact of a change lighting up on the map](docs/ekran-etki.png)
 
@@ -30,14 +30,19 @@ Fnatlas turns a code repository into a live map you can explore. Save a file, an
 - **Live impact:** Affected places light up when you save. If only comments or whitespace changed, nothing does.
 - **Impact history:** The impact of every save is kept and can be shown again.
 - **What would this affect?** See the impact before you touch the code.
+- **What if I delete this?** Shows the lines that would break and the code left without users if a function, file or folder were gone. It touches no file.
 - **Why connected?** Every connection shows its evidence line and the reason behind it.
 - **Path between two places:** Draws the shortest chain of connections from one function to another.
 - **Commit risk:** Before you commit, one list shows what changed, what it affects, what has no test and which calls broke.
+- **Branch comparison:** Finds breakage Git won't report when two branches merge: one uses what the other deleted, or a call no longer fits.
 - **Affected tests:** Finds only the tests your change touches and runs them when you press the button.
 - **Error to map:** Paste a stack trace from the terminal or browser; the functions it passes light up in order.
 - **Checklist:** Tick off affected places as you review them. In commit risk, ticks are cleared when the change behind them changes again.
 - **Focus view:** Keep the 1-3 step neighbourhood of the selection and fade the rest.
 - **Link corrections:** Hide a wrong link or add a missing one. Kept on your computer only.
+- **Arrange by hand:** Drag files and folders to lay the map out your way.
+- **Notes and tags:** Attach a note to any place on the map. Notes stay on your computer, and you can export them to a single file.
+- **Guided tours:** Walk someone new through the project, stop by stop on the map.
 - **Mini window:** A small always-on-top window shows the impact of the last save (`Ctrl M`).
 - **Resume:** Reopening a repository restores the camera, the selection, the last places you viewed and your uncommitted files.
 - **Health:** Code that looks unused, duplicated code, import cycles, the most complex functions, places no test reaches, npm packages and TODOs. These are suggestions; nothing is deleted.
@@ -61,6 +66,10 @@ Fnatlas turns a code repository into a live map you can explore. Save a file, an
 ![Health score, its breakdown and past commits](docs/ekran-saglik.png)
 
 ![The timeline takes the map back to an older commit](docs/ekran-gecmis.png)
+
+![Places that would break when two branches merge, in a sample project](docs/ekran-branch.png)
+
+![A guided tour with notes on the map](docs/ekran-tur.png)
 
 ## From button to table
 
@@ -93,7 +102,7 @@ No code analysis finds every connection. Fnatlas separates what it is sure of fr
 | **Possible** | dashed line | There are several candidates, or the name is built at run time |
 | **Unresolved** | a count per file | No target was found, and that is not hidden |
 
-### Measured accuracy (0.5.0)
+### Measured accuracy (0.6.0)
 
 613 connections, written down by hand from reading the code of 18 small sample projects:
 
@@ -135,7 +144,8 @@ The samples are small on purpose, and results on real code can be lower. A real 
 | 3. Path tracing | 0.3 | Button-to-table paths, API list, column impact, unprotected endpoints, queries in loops | done, awaiting release |
 | 4. Languages | 0.4 | Go, Svelte and Vue, Python, C# | done, awaiting release |
 | 5. History and health | 0.5 | Timeline, files that change together, function history, duplicate code, architecture rules, health score, npm packages, TODOs | done, awaiting release |
-| 6. Advanced | 0.6 → 1.0 | Notes, guided tours, "what if I delete this?", branch comparison, runtime recording, PR summary, HTML sharing, multiple repos | planned |
+| 6. Advanced | 0.6 | "What if I delete this?", branch comparison, arranging by hand, notes, guided tours | ready, awaiting release |
+| Stage 6, continued | 0.7 → 1.0 | Runtime recording, README diagram, PR summary, HTML sharing, multiple repos | planned |
 | Path tracing | 1.1 | React and Next.js, Prisma, Drizzle and Entity Framework, Python, Go and C# servers; warnings for keys written in code | planned |
 | Security and tests | 1.2 | Python, Go and C# tests, event and queue links, unchecked input, package licences, pre-commit warning | planned |
 | Editing | 1.3 | Trial moves, suggestions for splitting large files, rename lists | planned |
@@ -180,7 +190,7 @@ Save times come from 20 saves. Results depend on how busy the computer is: in tw
 
 With 0.4.0, a C# project (Tidebar, 435 files) was measured on a busy computer with 0.8 GB of free memory: 10.3 s to open including the first scan, 1.5 s to reopen, a median of 279 ms and a 95th percentile of 436 ms from save to map, 550 MB of memory.
 
-0.5.0, with 0.7 GB of free memory: Tidebar opened in 14.0 s including the first scan and reopened in 1.1 s, with a median of 142 ms from save to map and 731 MB of memory. LumoraSocial, measured while other work was running: 3.5 s to open, 1.0 s to reopen, a median of 401 ms, a 95th percentile of 1,815 ms, 213 MB.
+0.6.0, with 0.9 GB of free memory: Tidebar (443 files) opened in 9.7 s including the first scan and reopened in 1.3 s, with a median of 139 ms from save to map and 725 MB of memory. LumoraSocial: 4.5 s to open, 0.8 s to reopen, a median of 247 ms, a 95th percentile of 772 ms, 313 MB.
 
 The frame rate stayed at the display's 60 Hz limit. The installer is 117 MB. Targets are in [PLAN.md, section 7](PLAN.md#7-hız-hedefleri) (Turkish).
 
@@ -214,6 +224,8 @@ Choose Settings > Terminal command > Install, then open a new terminal:
 | `fnatlas risk` | Risk summary of everything since the last commit |
 | `fnatlas risk --base main --fail-on high` | Compares the branch with `main`; exits with code 1 when the risk is high |
 | `fnatlas impact <place>` | What would a change here affect? |
+| `fnatlas without <place>` | What would break if this were deleted? |
+| `fnatlas compare <a> [b]` | Trouble when two branches merge; exit code 1 if any is certain |
 | `fnatlas path <place> <place>` | Shortest path between two places |
 | `fnatlas api <address>` | A route's path from button to table; without an address, the full list |
 | `fnatlas table <table.column>` | Code that reads and writes this table or column |

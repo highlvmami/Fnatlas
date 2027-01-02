@@ -2,7 +2,7 @@
 
 > See what your change touches.
 
-**Durum:** onaylandı. 0.1.0, 0.2.0, 0.2.1, 0.3.0, 0.4.0 ve 0.5.0 hazır, yayın onayı bekliyor; sırada 6. aşama (0.6.0) var (30.12.2026).
+**Durum:** onaylandı. 0.1.0, 0.2.0, 0.2.1, 0.3.0, 0.4.0, 0.5.0 ve 0.6.0 hazır, yayın onayı bekliyor; 6. aşama sürüyor (02.01.2027).
 
 Fnatlas bir kod reposunu gezilebilir, canlı bir 2B haritaya çeviren ücretsiz bir Windows programıdır. Bir dosya kaydedildiğinde değişikliğin dokunduğu yerler haritada yanar; bir düğmeden veritabanı tablosuna kadar giden yol izlenebilir.
 
@@ -36,14 +36,14 @@ Her aşama çalışan, test edilmiş ve kurulabilir bir sürümle biter. GitHub'
 | A2 | Kod önizleme, VS Code'da satırı açma | 1 | Yan panel, salt okunur; `vscode://file/...:satır` | hazır (0.1.0) |
 | A3 | Arama ve haritada oraya uçma | 1 | Adlar arayüz belleğinde taranır, bulanık eşleşme | hazır (0.1.0) |
 | A4 | Renk katmanları | 2 | Değişim sıklığı git'ten, karmaşıklık koddan, test durumu bağlantılardan | hazır (0.2.0) |
-| A5 | Elle yerleştirme | 6 | Kutunun üst kutuya göre konumu saklanır | planlanan |
-| A6 | Not ve etiket | 6 | Yerel veritabanında; istenirse dosyaya aktarma | planlanan |
+| A5 | Elle yerleştirme | 6 | Dosya ve klasör kutularının üst kutuya göre konumu saklanır | hazır (0.6.0) |
+| A6 | Not ve etiket | 6 | Yerel veritabanında; istenirse dosyaya aktarma | hazır (0.6.0) |
 | B1 | Kim kullanıyor, kimi kullanıyor | 1 | Bağlantı grafiğinde iki yönlü sorgu | hazır (0.1.0) |
 | B2 | Kaydedince canlı yanma | 1 | Bkz. bölüm 4 | hazır (0.1.0) |
 | B3 | Commit öncesi risk özeti | 2 | `git diff` ile değişen fonksiyonlar, etkilenenler, testi olmayanlar | hazır (0.2.0) |
 | B4 | Yalnızca etkilenen testler | 2 | Düğmeyle başlar; önce `node --test`, Vitest, Jest | hazır (0.2.0) |
-| B5 | "Silsem ne olur?" | 6 | Grafiğin bellekteki kopyasında deneme; dosyaya dokunmaz | planlanan |
-| B6 | İki branch'i karşılaştırma | 6 | Dosyalar git nesnelerinden okunur, branch değiştirilmez | planlanan |
+| B5 | "Silsem ne olur?" | 6 | Grafiğin bellekteki kopyasında deneme; dosyaya dokunmaz | hazır (0.6.0) |
+| B6 | İki branch'i karşılaştırma | 6 | Dosyalar git nesnelerinden okunur, branch değiştirilmez | hazır (0.6.0) |
 | C1 | Düğme → API → servis → tablo | 3 | Bkz. bölüm 5 | hazır (0.3.0) |
 | C2 | API adresleri ve kullanıldıkları yerler | 3 | Express rotaları ile `fetch` ve sarmalayıcı çağrıları eşlenir | hazır (0.3.0) |
 | C3 | Tabloyu okuyan ve yazan kod | 3 | Koddaki SQL metni ayrıştırılır; veritabanına bağlanılmaz | hazır (0.3.0) |
@@ -80,7 +80,7 @@ Toplam 38 madde: 7 + 10 + 3 + 4 + 6 + 8.
 | EK1 | Etki geçmişi | 1 | Her kaydın etki sonucu yerelde saklanır; seçilince haritada yeniden yanar | hazır (0.1.0) |
 | EK2 | Kırılan sözleşme uyarısı | 2 ve 3 | Eski ve yeni imza (3. aşamada API adresi ve yöntemi) karşılaştırılır; eski hâliyle çağıranlar ayrı renk ve simgeyle gösterilir | fonksiyonlar hazır (0.2.0), API'ler hazır (0.3.0) |
 | EK3 | Korumasız adres kontrolü | 3 | Giriş kontrolü ara katmanından geçmeden tabloya yazan rotalar; sonuç her zaman "olası" | hazır (0.3.0) |
-| EK4 | Rehberli tur | 6 | Haritada sıralı duraklar ve notlar; G4'ün HTML çıktısına da girer | planlanan |
+| EK4 | Rehberli tur | 6 | Haritada sıralı duraklar ve notlar; G4'ün HTML çıktısına da girer | hazır (0.6.0), HTML çıktısı G4 ile |
 | EK5 | Ortam değişkeni haritası | 3 | `process.env.X` gibi kullanımlar koddan okunur; yalnızca adlar, `.env` açılmaz | hazır (0.3.0) |
 | EK6 | npm paket haritası | 5 | `package.json` ile içe aktarmalar karşılaştırılır; hiç kullanılmayan "olası" | hazır (0.5.0) |
 | EK7 | TODO ve FIXME | 5 | Yorumlardan toplanır, haritada katman olarak açılır | hazır (0.5.0) |
@@ -290,6 +290,13 @@ Kurallar düzeltilirken aynı projelere bakıldığı için bu sayılar başka p
 - **Kopya kod:** LumoraSocial'da bulunan 11 parçanın hepsine, Tidebar'da 31 parçanın 8'ine elle bakıldı: 19 örneğin 17'si gerçek kopya, 2'si birbirine benzeyen satırlardan oluşan liste. Kaçırılan kopyaların oranı ölçülmedi. Aranan en küçük parça 50 sözcük ve 6 satırdır.
 - **Fonksiyonun geçmişi:** Satır kayması, ad değişimi ve başka dosyaya taşıma testle doğrulandı. Taşıma tahmini her zaman "olası" gösterilir.
 
+### Harita üzerinde çalışma (0.6.0)
+
+- **Silsem ne olur? (B5):** Seçilen yer ve içindekiler bellekteki grafikten çıkarılmış sayılır. Dışarıdan kullananlar satırıyla listelenir; başka kullananı kalmayan tanımlar zincirin sonuna kadar bulunur ve hep "olası" gösterilir.
+- **Branch karşılaştırma (B6):** İki branch'in dosyaları git nesnelerinden geçici bir klasöre okunur, ayrı bir süreçte çözümlenir ve klasör silinir. Her branch ortak ataya göre değerlendirilir, sonra dört soru sorulur: birinin sildiğini öbürü kullanıyor mu, birinin değiştirdiği tanıma öbüründeki çağrı uyuyor mu, ikisi aynı yeri farklı mı değiştirmiş, birinin değişen kodu öbürünün değiştirdiğini kullanıyor mu? Sonuncusu yalnızca "göz at" listesidir.
+- **Yerleşim (A5):** Taşınan kutu yerinde durur, üstüne denk gelen öbür kutular aşağı kayar. Kutular hiçbir zaman üst üste binmez.
+- **Notlar ve turlar (A6, EK4):** Programın veri klasöründe saklanır, repoya yazılmaz. İstenirse tek bir JSON dosyasına aktarılır ve başka bilgisayarda geri alınır.
+
 ## 7. Hız hedefleri
 
 Ölçüm bilgisayarı: i5-1235U, 8 GB RAM, Intel UHD, 1920×1080, 60 Hz. Gerçek ölçümler her sürümde bu tabloya eklenir.
@@ -345,6 +352,18 @@ LumoraSocial'da son 0.2.1 paketi: ilk açılış 2,8 sn, yeniden açma 1,2 sn, o
 
 LumoraSocial'daki kayıt süresi 0.2.1'deki 174 ms'den uzun; yükten mi yeni koddan mı geldiği ayrılmadı, boş bilgisayarda yeniden ölçülmesi gerekiyor. Tidebar'da ilk açılış 0.4.0'daki 10,3 sn'den 14,0 sn'ye, bellek 550 MB'tan 731 MB'a çıktı. 10 commit'in puanı Fnatlas'ın kendi reposunda 39 sn'de hesaplandı; ayrı süreçte çalıştığı için harita beklemez.
 
+0.6.0, 0,9 GB boş bellekle ölçüldü:
+
+| 0.6.0 | LumoraSocial (71 dosya) | Tidebar (443 dosya) |
+|---|---|---|
+| İlk açılış | 4,5 sn | 9,7 sn |
+| Yeniden açma | 0,8 sn | 1,3 sn |
+| Kayıttan yanmaya, ortanca | 247 ms | 139 ms |
+| Kayıttan yanmaya, %95 | 772 ms | 190 ms |
+| Bellek | 313 MB | 725 MB |
+
+0.5.0'daki uzun LumoraSocial süresi (401 ms) büyük ölçüde o anki yüktenmiş. 0.2.1'deki 174 ms'ye boş bilgisayarda yeniden bakılacak.
+
 ## 8. Yapılamayacak ya da sınırlı kalacaklar
 
 **Analiz**
@@ -357,6 +376,10 @@ LumoraSocial'daki kayıt süresi 0.2.1'deki 174 ms'den uzun; yükten mi yeni kod
 - D3 küçük parçaları (50 sözcükten az) ve araya satır eklenmiş kopyaları bir bütün olarak görmez. Tekdüze listeler "benzer" çıkabilir.
 - D4 yalnızca doğrudan bağlantıya bakar; araya giren bir dosya üzerinden dolaylı erişim ihlal sayılmaz.
 - D5 bir ölçü değil, bir özettir. Farklı projelerin puanı birbiriyle karşılaştırılmamalı; aynı projenin zaman içindeki değişimi anlamlıdır.
+- B5 yalnızca haritadaki bağlantıları bilir. Dinamik kullanım, ayar dosyaları ve repo dışındaki kullananlar görünmez.
+- B6 yalnızca commit edilmiş kodu karşılaştırır ve Git'in satır çakışması denetiminin yerini tutmaz. Tür uyuşmazlığını değil, silinen tanımları ve değer sayısını denetler.
+- A5 dosya ve klasörler içindir; fonksiyonlar dosyadaki sırasında kalır. Bir dosya çok büyürse yanındaki kutular yine kayabilir.
+- A6'da notun bağlı olduğu fonksiyonun adı ya da dosyası değişirse not silinmez, "artık yok" diye listede bekler.
 - EK6 yalnızca npm içindir. Adı çalışırken oluşan paketler "kullanılmıyor görünen" listesine düşebilir.
 
 **Yol takibi**
