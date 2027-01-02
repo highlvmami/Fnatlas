@@ -20,6 +20,7 @@ import type { Box } from './layout.ts';
 import { cleanBook, notesTab, type Notes } from './notes.ts';
 import { pastTab, revisions, type PastTab } from './past.ts';
 import { search } from './search.ts';
+import { openShare, sharedPage, type ShareDeps } from './share.ts';
 import { EDITORS, openSettings as settingsDialog } from './settings.ts';
 
 const bridge = (window as unknown as { fnatlas: Bridge }).fnatlas;
@@ -88,7 +89,7 @@ function showLeft(on: boolean): void {
   impactButton.setAttribute('aria-pressed', String(on));
 }
 const miniButton = flat('mini', t('top.mini'), () => void bridge.invoke('mini'), { 'aria-pressed': 'false' });
-$('top').append(h('div', { class: 'brand' }, logo(), repoButton, repoMenu), find, h('div', { class: 'right' }, updateSlot, flat('bug', t('trace.open'), () => openTrace()), flat('note', t('notes.title'), () => openTab('notes')), miniButton, impactButton, flat('gear', t('top.settings'), () => openSettings())));
+$('top').append(h('div', { class: 'brand' }, logo(), repoButton, repoMenu), find, h('div', { class: 'right' }, updateSlot, flat('bug', t('trace.open'), () => openTrace()), flat('note', t('notes.title'), () => openTab('notes')), flat('share', t('share.title'), () => graph.results.size && openShare(sharing())), miniButton, impactButton, flat('gear', t('top.settings'), () => openSettings())));
 const arrangeButton = flat('move', t('arrange.title'), () => arrange(!map.arranging), { 'aria-pressed': 'false' });
 $('tools').append(arrangeButton, flat('plus', t('map.zoomIn'), () => map.zoom(1.4)), flat('minus', t('map.zoomOut'), () => map.zoom(1 / 1.4)), flat('fit', t('map.fit'), () => map.fit()));
 $('over').setAttribute('aria-label', t('map.label'));
@@ -818,9 +819,13 @@ async function loadScores(): Promise<void> {
 // ---- notlar ve turlar ----
 const notes: Notes = notesTab({
   stage: $('stage'), has: (id) => graph.has(id) || map.layout.byId.has(id), selected: () => selected, title, row, flat, long, goTo, hint, say,
-  repo: () => repo?.name ?? 'repo', moves: () => map.moves as Record<string, [number, number]>, setMoves,
+  repo: () => repo?.name ?? 'repo', save: (name, text) => bridge.invoke('saveFile', name, text), moves: () => map.moves as Record<string, [number, number]>, setMoves,
   again: () => tab === 'notes' && renderLeft(),
   changed: () => map.setPins(new Map(Object.entries(notes.notes()).map(([id, n]) => [id, n.tags]))),
+});
+const sharing = (): ShareDeps => ({
+  bridge, graph, map, fixes, source, say, title: repo?.name ?? 'repo', lang: langOf(settings),
+  book: { notes: notes.notes(), tours: notes.tours(), moves: map.moves as Record<string, [number, number]> },
 });
 function loadBook(k: Kept | null): void {
   notes.load(k);
@@ -1312,4 +1317,4 @@ ready = true;
 for (const e of early.splice(0)) onEvent(e);
 if (sessionStorage.getItem('settings')) (sessionStorage.removeItem('settings'), openSettings());
 // Uçtan uca test ve hız ölçümü için salt okunur erişim.
-(window as unknown as { __fnatlas: unknown }).__fnatlas = { map, notes, openTrace, setFocus, startLink, flow, openTab, fixes: () => fixes, graph: () => graph, shown: () => shown, selected: () => selected, select, goTo, findPath, whatIf, past, audit: () => auditNow, scores: () => scoresNow };
+(window as unknown as { __fnatlas: unknown }).__fnatlas = { map, notes, sharedPage: (o: { code: boolean; notes: boolean }) => sharedPage(sharing(), o), openTrace, setFocus, startLink, flow, openTab, fixes: () => fixes, graph: () => graph, shown: () => shown, selected: () => selected, select, goTo, findPath, whatIf, past, audit: () => auditNow, scores: () => scoresNow };

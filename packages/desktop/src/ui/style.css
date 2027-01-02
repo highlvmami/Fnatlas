@@ -310,3 +310,27 @@ body.mini { grid-template-rows: 34px minmax(0, 1fr); background: var(--panel); b
 #tour .acts { justify-content: flex-end; }
 #arrange { position: absolute; top: 12px; left: 50%; translate: -50%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: max-content; max-width: calc(100% - 24px); padding: 7px 8px 7px 13px; background: var(--raise); border: 1px solid var(--line); border-radius: 9px; box-shadow: var(--shadow); }
 .notes .bar h2 { flex: 1; }
+
+/* Paylaşma */
+#share { width: min(660px, 94vw); height: auto; max-height: 90vh; }
+#share section { padding: 0 22px 18px; display: grid; gap: 10px; justify-items: start; }
+#share h3 { padding: 18px 0 0; color: var(--ink); font-size: 14px; }
+#share section > p { color: var(--muted); max-width: 62ch; }
+#share .note { padding: 0; }
+#share fieldset { border: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; } #share legend { padding: 0 0 4px; }
+#share fieldset label, #share .check { display: inline-flex; align-items: center; gap: 7px; }
+#share input { accent-color: var(--lit); width: 16px; height: 16px; margin: 0; }
+#share img { width: 100%; border: 1px solid var(--line); border-radius: 8px; }
+#share .acts { display: flex; flex-wrap: wrap; gap: 8px; }
+#share .state { min-height: 38px; padding: 9px 22px; border-top: 1px solid var(--line); overflow-wrap: anywhere; user-select: text; }
+
+/* Paylaşılan HTML sayfası */
+.page #main { grid-template-columns: minmax(0, 1fr) auto; }
+.page #name { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.page .right { min-width: 0; overflow-x: auto; }
+.noted { padding: 10px 14px; border-bottom: 1px solid var(--line); white-space: pre-line; overflow-wrap: anywhere; user-select: text; }
+@media (max-width: 760px) {
+  .page #top { grid-template-columns: auto minmax(0, 1fr); } .page #top .right, .page kbd { display: none; }
+  .page #panel { position: fixed; inset: auto 0 26px; width: auto; max-height: 48vh; border: 0; border-top: 1px solid var(--line); z-index: 5; }
+  .page #status .push { display: none; }
+}

@@ -1,7 +1,7 @@
 {
   "name": "fnatlas",
   "productName": "Fnatlas",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "description": "Kod reposunu canlı ve gezilebilir bir 2B haritaya çevirir.",

@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, renameSync, unlinkSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, net, protocol, screen, session, shell, utilityProcess, type UtilityProcess } from 'electron';
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, net, protocol, screen, session, shell, utilityProcess, type UtilityProcess } from 'electron';
 import { autoUpdater } from 'electron-updater';
 import { CHOICES, DEFAULT_SETTINGS, type AppEvent, type Kept, type Last, type Recent, type Settings, type UpdateState } from '../api.ts';
 import { compilerPath, data, readJson, repoDb } from './places.ts';
@@ -225,6 +225,18 @@ const api: Record<string, (...a: unknown[]) => unknown> = {
     await shell.openExternal(`${settings.editor}://file/${full.replace(/\\/g, '/').split('/').map(encodeURIComponent).join('/').replace('%3A', ':')}:${line}`);
     return true;
   },
+  viewer: () => ({ js: readFileSync(path.join(__dirname, 'ui', 'page.js'), 'utf8'), css: readFileSync(path.join(__dirname, 'ui', 'style.css'), 'utf8') }),
+  async saveFile(name, body) {
+    const ext = typeof name === 'string' ? /^[^<>:"/\\|?*]{1,150}\.(html|png|svg|json)$/.exec(name)?.[1] : undefined;
+    if (!ext || !(typeof body === 'string' || body instanceof Uint8Array)) return null;
+    // Testler kaydetme penceresini açmadan bir klasöre yazar.
+    const test = hidden && process.env.FNATLAS_SAVE;
+    const file = test ? path.join(test, name as string) : (await dialog.showSaveDialog(win!, { defaultPath: path.join(app.getPath('downloads'), name as string), filters: [{ name: ext.toUpperCase(), extensions: [ext] }] })).filePath;
+    if (!file) return null;
+    writeFileSync(file, body);
+    return file;
+  },
+  copy: (text) => typeof text === 'string' && text.length < 1_000_000 && clipboard.writeText(text),
   clearImpacts: () => post({ type: 'clearImpacts' }),
   saveSettings(s) {
     const old = settings;

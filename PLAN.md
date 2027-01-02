@@ -2,7 +2,7 @@
 
 > See what your change touches.
 
-**Durum:** onaylandı. 0.1.0, 0.2.0, 0.2.1, 0.3.0, 0.4.0, 0.5.0 ve 0.6.0 hazır, yayın onayı bekliyor; 6. aşama sürüyor (02.01.2027).
+**Durum:** onaylandı. 0.1.0, 0.2.0, 0.2.1, 0.3.0, 0.4.0, 0.5.0, 0.6.0 ve 0.7.0 hazır, yayın onayı bekliyor; 6. aşama sürüyor (02.01.2027).
 
 Fnatlas bir kod reposunu gezilebilir, canlı bir 2B haritaya çeviren ücretsiz bir Windows programıdır. Bir dosya kaydedildiğinde değişikliğin dokunduğu yerler haritada yanar; bir düğmeden veritabanı tablosuna kadar giden yol izlenebilir.
 
@@ -64,7 +64,7 @@ Her aşama çalışan, test edilmiş ve kurulabilir bir sürümle biter. GitHub'
 | G1 | VS Code eklentisi | 2 | Fonksiyon üstünde etki sayısı; "haritada göster" | hazır (0.2.0) |
 | G2 | `fnatlas` terminal komutu | 2 | Aynı çekirdek; programla birlikte kurulur | hazır (0.2.0) |
 | G3 | PR'a etki özeti | 6 | GitHub Action; yalnızca elle eklenen repoda | planlanan |
-| G4 | Görsel ya da tek HTML paylaşımı | 6 | PNG/SVG/HTML; kaynak kod sorusu varsayılan "hayır" | planlanan |
+| G4 | Görsel ya da tek HTML paylaşımı | 6 | Harita PNG ya da HTML, şema SVG; kaynak kod sorusu varsayılan "hayır" | hazır (0.7.0) |
 | G5 | Çoklu repo | 6 | Repo en üst kutu olur; paket adları ve API adresleriyle bağlanır | planlanan |
 | H1 | Sürüm kontrolü ve güncelleme | 1 | electron-updater ve GitHub Releases; erişilemiyorsa uyarı | hazır (0.1.0) |
 | H2 | Tema ve ayrıntılı ayarlar | 2 | Ayarlarda arama; iskelet ve açık/koyu tema 1. aşamada | hazır (0.2.0) |
@@ -80,7 +80,7 @@ Toplam 38 madde: 7 + 10 + 3 + 4 + 6 + 8.
 | EK1 | Etki geçmişi | 1 | Her kaydın etki sonucu yerelde saklanır; seçilince haritada yeniden yanar | hazır (0.1.0) |
 | EK2 | Kırılan sözleşme uyarısı | 2 ve 3 | Eski ve yeni imza (3. aşamada API adresi ve yöntemi) karşılaştırılır; eski hâliyle çağıranlar ayrı renk ve simgeyle gösterilir | fonksiyonlar hazır (0.2.0), API'ler hazır (0.3.0) |
 | EK3 | Korumasız adres kontrolü | 3 | Giriş kontrolü ara katmanından geçmeden tabloya yazan rotalar; sonuç her zaman "olası" | hazır (0.3.0) |
-| EK4 | Rehberli tur | 6 | Haritada sıralı duraklar ve notlar; G4'ün HTML çıktısına da girer | hazır (0.6.0), HTML çıktısı G4 ile |
+| EK4 | Rehberli tur | 6 | Haritada sıralı duraklar ve notlar; G4'ün HTML çıktısına da girer | hazır (0.6.0), HTML çıktısı 0.7.0 |
 | EK5 | Ortam değişkeni haritası | 3 | `process.env.X` gibi kullanımlar koddan okunur; yalnızca adlar, `.env` açılmaz | hazır (0.3.0) |
 | EK6 | npm paket haritası | 5 | `package.json` ile içe aktarmalar karşılaştırılır; hiç kullanılmayan "olası" | hazır (0.5.0) |
 | EK7 | TODO ve FIXME | 5 | Yorumlardan toplanır, haritada katman olarak açılır | hazır (0.5.0) |
@@ -96,7 +96,7 @@ Toplam 38 madde: 7 + 10 + 3 + 4 + 6 + 8.
 | EK17 | Sütun etkisi | 3 | C1'in tersi: tablo ya da sütundan koda, API'ye ve düğmeye; `SELECT *` "olası" | hazır (0.3.0) |
 | EK18 | Döngüde sorgu | 3 | Döngü içinden doğrudan ya da dolaylı veritabanı çağrısı; dolaylı olanlar "olası" | hazır (0.3.0) |
 | EK19 | Karşılığı olmayan istek | 3 | Sunucuda bulunmayan adresler ve arayüzden hiç çağrılmayan rotalar | hazır (0.3.0) |
-| EK20 | README şeması | 6 | Klasör düzeyinde mimari şeması; SVG ya da Mermaid | planlanan |
+| EK20 | README şeması | 6 | Klasör düzeyinde mimari şeması; SVG ya da Mermaid | hazır (0.7.0) |
 
 ### 1.0.0'dan sonrası
 
@@ -297,6 +297,12 @@ Kurallar düzeltilirken aynı projelere bakıldığı için bu sayılar başka p
 - **Yerleşim (A5):** Taşınan kutu yerinde durur, üstüne denk gelen öbür kutular aşağı kayar. Kutular hiçbir zaman üst üste binmez.
 - **Notlar ve turlar (A6, EK4):** Programın veri klasöründe saklanır, repoya yazılmaz. İstenirse tek bir JSON dosyasına aktarılır ve başka bilgisayarda geri alınır.
 
+### Paylaşma (0.7.0)
+
+- **Tek HTML (G4):** Haritayı çizen kod ve veriler tek dosyaya yazılır. Sayfanın içerik politikası dışarıdan hiçbir şey yüklemesine ve hiçbir yere bağlanmasına izin vermez. Varsayılan olarak yalnızca dosya, klasör ve fonksiyon adları, satır numaraları ve bağlantılar girer; kaynak kod ile notlar ayrı ayrı sorulur. Bilgisayardaki tam yol, SQL metni ve istek adresleri hiç girmez.
+- **Görsel:** Ekrandaki yer ya da bütün harita, iki kat çözünürlükte PNG.
+- **README şeması (EK20):** En kalabalık klasör, 12 kutu sınırına kadar alt klasörlerine açılır. Aynı kod her zaman aynı şemayı verir. 24'ten fazla bağlantı varsa zayıf olanlar çizilmez ve sayıları şemaya yazılır.
+
 ## 7. Hız hedefleri
 
 Ölçüm bilgisayarı: i5-1235U, 8 GB RAM, Intel UHD, 1920×1080, 60 Hz. Gerçek ölçümler her sürümde bu tabloya eklenir.
@@ -380,6 +386,8 @@ LumoraSocial'daki kayıt süresi 0.2.1'deki 174 ms'den uzun; yükten mi yeni kod
 - B6 yalnızca commit edilmiş kodu karşılaştırır ve Git'in satır çakışması denetiminin yerini tutmaz. Tür uyuşmazlığını değil, silinen tanımları ve değer sayısını denetler.
 - A5 dosya ve klasörler içindir; fonksiyonlar dosyadaki sırasında kalır. Bir dosya çok büyürse yanındaki kutular yine kayabilir.
 - A6'da notun bağlı olduğu fonksiyonun adı ya da dosyası değişirse not silinmez, "artık yok" diye listede bekler.
+- G4'te HTML dosyası salt okunurdur; canlı etki, yollar ve sağlık sekmesi içinde yoktur. Kod eklenirse, kodun içine yazılmış anahtarlar da girer; bunları bulan uyarı (EK9) 1.1.0'da.
+- EK20 yalnızca kod dosyalarını sayar; ayar ve belge dosyaları şemada görünmez.
 - EK6 yalnızca npm içindir. Adı çalışırken oluşan paketler "kullanılmıyor görünen" listesine düşebilir.
 
 **Yol takibi**

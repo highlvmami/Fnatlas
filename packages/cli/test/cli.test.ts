@@ -60,6 +60,10 @@ test('silinse ne olur, branch karşılaştırma', async () => {
   expect((await cli('compare')).code).toBe(2);
   expect((await cli('compare', 'olmayan')).err).toContain('olmayan bulunamadı');
 });
+test('README şeması', async () => {
+  expect((await cli('diagram')).out).toMatch(/^flowchart TD\n/);
+  expect((await cli('diagram', '--svg', '--lang=en')).out).toMatch(/^<svg [\s\S]*2 files[\s\S]*<\/svg>\n$/);
+});
 test('hatalar', async () => {
   expect(await cli('yok')).toMatchObject({ code: 2 });
   expect((await cli('impact', 'olmayan')).err).toContain('Haritada bulunamadı: olmayan');

@@ -16,6 +16,7 @@ interface Deps {
   hint: (text: string, ms: number) => void;
   say: (text: string) => void;
   repo: () => string;
+  save: (name: string, text: string) => Promise<string | null>;
   moves: () => Notebook['moves'];
   setMoves: (m: Notebook['moves']) => void;
   /** Liste yeniden çizilsin. */
@@ -117,9 +118,7 @@ export function notesTab(d: Deps): Notes {
     return true;
   }
   function save(): void {
-    const url = URL.createObjectURL(new Blob([text()], { type: 'application/json' }));
-    h('a', { href: url, download: `${d.repo()}-fnatlas.json` }).click();
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    void d.save(`${d.repo()}-fnatlas.json`, text()).then((file) => file && d.hint(t('share.saved', { file }), 5000));
   }
   const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: () => {
     const f = file.files?.[0];

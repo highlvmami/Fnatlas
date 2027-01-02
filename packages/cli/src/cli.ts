@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { statSync } from 'node:fs';
 import path from 'node:path';
-import { audit, compare, createCompiler7, cycles, drop, Engine, evolution, fileOf, git, keepScores, keptScores, nameOf, risk, rules, RULES_FILE, scoreAt, scoreHistory, Store, testRuns, together, unused, type Risk, type Score } from '@fnatlas/core';
+import { audit, compare, createCompiler7, cycles, diagram, drop, Engine, evolution, fileOf, git, keepScores, keptScores, mermaid, nameOf, risk, rules, RULES_FILE, scoreAt, scoreHistory, Store, svg, testRuns, together, unused, type Risk, type Score } from '@fnatlas/core';
 import { serve } from './serve.ts';
 import { TEXT, type Lang } from './text.ts';
 
@@ -22,7 +22,7 @@ export interface Host {
 class Stop extends Error {}
 
 const VALUES = new Set(['--base', '--fail-on', '--lang', '-C']);
-const FLAGS = new Set(['--staged', '--json', '--all', '--run', '--history', '--diff', '--help', '-h', '--version']);
+const FLAGS = new Set(['--staged', '--json', '--all', '--run', '--history', '--diff', '--svg', '--tests', '--help', '-h', '--version']);
 
 /** Terminal komutu. Çıkış kodu: 0 tamam, 1 risk eşiği aşıldı ya da test geçmedi, 2 hata. */
 export async function run(argv: string[], host: Host): Promise<number> {
@@ -50,7 +50,7 @@ export async function run(argv: string[], host: Host): Promise<number> {
     const cwd = path.resolve(host.cwd, opt.get('-C') ?? '.');
     if (!statSync(cwd, { throwIfNoEntry: false })?.isDirectory()) throw new Stop(T.noPlace(cwd));
     if (command === 'open') return host.open?.(path.resolve(cwd, rest[0] ?? '.')), 0;
-    if (!['risk', 'impact', 'path', 'unused', 'cycles', 'api', 'table', 'alerts', 'tests', 'serve', 'score', 'copies', 'rules', 'packages', 'todos', 'together', 'history', 'without', 'compare'].includes(command)) throw new Stop(T.unknown(command));
+    if (!['risk', 'impact', 'path', 'unused', 'cycles', 'api', 'table', 'alerts', 'tests', 'serve', 'score', 'copies', 'rules', 'packages', 'todos', 'together', 'history', 'without', 'compare', 'diagram'].includes(command)) throw new Stop(T.unknown(command));
     const fail = opt.get('--fail-on');
     if (fail !== undefined && fail !== 'medium' && fail !== 'high') throw new Stop(T.badOption(`--fail-on ${fail}`));
 
@@ -126,6 +126,12 @@ async function commands(command: string, args: string[], opt: Map<string, string
     host.out(label(id));
     affected(items);
     if (items.length < 2) host.out(T.none);
+    return 0;
+  }
+  if (command === 'diagram') {
+    const d = diagram(graph, { title: path.basename(root), tests: opt.has('--tests') });
+    if (json) return print(d);
+    host.out((opt.has('--svg') ? svg(d, { files: T.files, hidden: T.weak }) : mermaid(d, T.files)).trimEnd());
     return 0;
   }
   if (command === 'without') {

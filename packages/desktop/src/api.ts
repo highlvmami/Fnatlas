@@ -127,6 +127,10 @@ export interface Bridge {
     /** Terminal komutunun kurulu olup olmadığı; install verilirse kurar ya da kaldırır. */
     (method: 'terminal', install?: boolean): Promise<boolean>;
     (method: 'installExtension'): Promise<boolean>;
+    (method: 'viewer'): Promise<{ js: string; css: string }>;
+    /** Kullanıcının seçtiği yere kaydeder; vazgeçilirse null döner. */
+    (method: 'saveFile', name: string, data: string | Uint8Array): Promise<string | null>;
+    (method: 'copy', text: string): Promise<void>;
     (method: 'keep', repo: string, kept: Kept): Promise<void>;
     (method: 'setFixes', fixes: Fix[]): Promise<void>;
     /** Mini pencereyi açar ya da kapatır. */

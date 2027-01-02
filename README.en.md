@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version: 0.6.0 candidate" src="https://img.shields.io/badge/version-0.6.0%20candidate-F08700" />
+  <img alt="Version: 0.7.0 candidate" src="https://img.shields.io/badge/version-0.7.0%20candidate-F08700" />
   <img alt="Platform: Windows" src="https://img.shields.io/badge/platform-Windows%20x64-1C2129" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178C6" />
   <img alt="Code stays on your machine" src="https://img.shields.io/badge/code-stays%20on%20your%20machine-2E7D5B" />
@@ -18,7 +18,7 @@
 Fnatlas turns a code repository into a live map you can explore. Save a file, and the function you changed lights up along with everything that uses it.
 
 > [!NOTE]
-> The first five stages and the first release of stage 6 are finished, but no version has been released yet. Until then you can [build it from source](#installation). Anything not built yet is marked **planned** below. The interface is available in English and Turkish; the screenshots show Turkish.
+> The first five stages and the first two releases of stage 6 are finished, but no version has been released yet. Until then you can [build it from source](#installation). Anything not built yet is marked **planned** below. The interface is available in English and Turkish; the screenshots show Turkish.
 
 ![The impact of a change lighting up on the map](docs/ekran-etki.png)
 
@@ -43,6 +43,8 @@ Fnatlas turns a code repository into a live map you can explore. Save a file, an
 - **Arrange by hand:** Drag files and folders to lay the map out your way.
 - **Notes and tags:** Attach a note to any place on the map. Notes stay on your computer, and you can export them to a single file.
 - **Guided tours:** Walk someone new through the project, stop by stop on the map.
+- **Sharing:** Save the map as one HTML file that opens in any browser, or as an image. Source code goes in only if you ask for it.
+- **README diagram:** Draws the connections between folders as SVG or Mermaid.
 - **Mini window:** A small always-on-top window shows the impact of the last save (`Ctrl M`).
 - **Resume:** Reopening a repository restores the camera, the selection, the last places you viewed and your uncommitted files.
 - **Health:** Code that looks unused, duplicated code, import cycles, the most complex functions, places no test reaches, npm packages and TODOs. These are suggestions; nothing is deleted.
@@ -70,6 +72,10 @@ Fnatlas turns a code repository into a live map you can explore. Save a file, an
 ![Places that would break when two branches merge, in a sample project](docs/ekran-branch.png)
 
 ![A guided tour with notes on the map](docs/ekran-tur.png)
+
+Fnatlas's own code, drawn with `fnatlas diagram --svg`:
+
+![The folders of Fnatlas and the connections between them](docs/sema.svg)
 
 ## From button to table
 
@@ -102,7 +108,7 @@ No code analysis finds every connection. Fnatlas separates what it is sure of fr
 | **Possible** | dashed line | There are several candidates, or the name is built at run time |
 | **Unresolved** | a count per file | No target was found, and that is not hidden |
 
-### Measured accuracy (0.6.0)
+### Measured accuracy (0.7.0)
 
 613 connections, written down by hand from reading the code of 18 small sample projects:
 
@@ -145,7 +151,8 @@ The samples are small on purpose, and results on real code can be lower. A real 
 | 4. Languages | 0.4 | Go, Svelte and Vue, Python, C# | done, awaiting release |
 | 5. History and health | 0.5 | Timeline, files that change together, function history, duplicate code, architecture rules, health score, npm packages, TODOs | done, awaiting release |
 | 6. Advanced | 0.6 | "What if I delete this?", branch comparison, arranging by hand, notes, guided tours | ready, awaiting release |
-| Stage 6, continued | 0.7 → 1.0 | Runtime recording, README diagram, PR summary, HTML sharing, multiple repos | planned |
+| Stage 6, continued | 0.7 | README diagram, sharing as one HTML file or an image | ready, awaiting release |
+| Stage 6, final part | 0.8 → 1.0 | Runtime recording, PR summary, multiple repos | planned |
 | Path tracing | 1.1 | React and Next.js, Prisma, Drizzle and Entity Framework, Python, Go and C# servers; warnings for keys written in code | planned |
 | Security and tests | 1.2 | Python, Go and C# tests, event and queue links, unchecked input, package licences, pre-commit warning | planned |
 | Editing | 1.3 | Trial moves, suggestions for splitting large files, rename lists | planned |
@@ -225,6 +232,7 @@ Choose Settings > Terminal command > Install, then open a new terminal:
 | `fnatlas risk --base main --fail-on high` | Compares the branch with `main`; exits with code 1 when the risk is high |
 | `fnatlas impact <place>` | What would a change here affect? |
 | `fnatlas without <place>` | What would break if this were deleted? |
+| `fnatlas diagram`, `fnatlas diagram --svg` | Architecture diagram for a README, as Mermaid or SVG |
 | `fnatlas compare <a> [b]` | Trouble when two branches merge; exit code 1 if any is certain |
 | `fnatlas path <place> <place>` | Shortest path between two places |
 | `fnatlas api <address>` | A route's path from button to table; without an address, the full list |

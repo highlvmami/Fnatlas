@@ -85,3 +85,40 @@ export async function launch({ args = [], data = mkdtempSync(path.join(os.tmpdir
     },
   };
 }
+
+/** Dosyayı görünmeyen gerçek bir tarayıcıda, boş bir profille açar. */
+export async function browse(bin, url, port = 9377) {
+  const data = mkdtempSync(path.join(os.tmpdir(), 'fnatlas-tarayici-'));
+  const app = spawn(bin, ['--headless=new', '--no-first-run', '--window-size=1280,820', `--remote-debugging-port=${port}`, `--user-data-dir=${data}`, 'about:blank'], { stdio: 'ignore' });
+  const target = await until('tarayıcı', async () => (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((p) => p.type === 'page'), 30000);
+  const ws = new WebSocket(target.webSocketDebuggerUrl), waiting = new Map(), errors = [];
+  await new Promise((ok, no) => ((ws.onopen = ok), (ws.onerror = no)));
+  let id = 0;
+  ws.onmessage = (m) => {
+    const d = JSON.parse(m.data);
+    if (d.id) (waiting.get(d.id)?.(d), waiting.delete(d.id));
+    else if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.exception?.description ?? d.params.exceptionDetails.text);
+    else if (d.method === 'Log.entryAdded' && d.params.entry.level === 'error') errors.push(d.params.entry.text);
+  };
+  const cdp = (method, params = {}) => new Promise((ok) => (waiting.set(++id, (d) => ok(d.result)), ws.send(JSON.stringify({ id, method, params }))));
+  await cdp('Runtime.enable');
+  await cdp('Log.enable');
+  await cdp('Page.navigate', { url });
+  return {
+    errors,
+    run: async (expression) => {
+      const r = await cdp('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+      if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
+      return r.result.value;
+    },
+    shot: async (file) => writeFileSync(file, Buffer.from((await cdp('Page.captureScreenshot', { format: 'png' })).data, 'base64')),
+    close: async () => {
+      const gone = new Promise((r) => app.once('exit', r));
+      void cdp('Browser.close');
+      await Promise.race([gone, sleep(4000)]);
+      if (app.exitCode === null) app.kill();
+      await sleep(300);
+      rmSync(data, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    },
+  };
+}

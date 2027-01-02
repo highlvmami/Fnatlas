@@ -23,6 +23,7 @@ export const TEXT = {
   packages             npm paketleri: kullanılan, kullanılmayan görünen, bildirilmemiş
   todos                Koddaki TODO, FIXME, HACK ve XXX notları
   together [dosya]     Hep birlikte değişen dosyalar
+  diagram [--svg]      README için mimari şeması (Mermaid ya da SVG); --tests testleri de sayar
   history <yer>        Fonksiyonun geçmişi; --diff değişen satırları da yazar
   open [klasör]        Haritayı aç
 
@@ -53,6 +54,7 @@ Ortak seçenekler: --json, --all (listeleri kısaltma), -C <klasör>, --lang tr|
     noPath: 'Aralarında bağlantı yolu bulunamadı.',
     unusedHead: (n: number) => `Kullanılmıyor görünen ${n} yer. Öneridir; dinamik kullanım görülemez.`,
     unusedWhy: { file: 'hiçbir yerden içe aktarılmıyor', never: 'hiç kullanılmıyor', dead: 'yalnızca kullanılmayan koddan çağrılıyor' },
+    weak: (n: number) => `${n} zayıf bağlantı çizilmedi`,
     none: 'Bulunamadı.', files: (n: number) => `${n} dosya`, lines: (n: number) => `${n} satır`,
     noRunner: 'Nasıl çalıştırılacağı bulunamadı (Vitest, Jest ve node --test desteklenir):',
     running: (r: string, d: string, n: number) => `${r}, ${d === '.' ? 'ana klasör' : d}, ${n} test dosyası`,
@@ -87,6 +89,7 @@ Ortak seçenekler: --json, --all (listeleri kısaltma), -C <klasör>, --lang tr|
   packages             npm packages: used, seemingly unused, undeclared
   todos                TODO, FIXME, HACK and XXX notes in the code
   together [file]      Files that keep changing together
+  diagram [--svg]      Architecture diagram for a README (Mermaid or SVG); --tests counts tests too
   history <place>      History of a function; --diff prints the changed lines
   open [folder]        Open the map
 
@@ -117,6 +120,7 @@ Common options: --json, --all (don't shorten lists), -C <folder>, --lang tr|en, 
     noPath: 'No chain of connections between them.',
     unusedHead: (n: number) => `${n} places look unused. These are suggestions; dynamic use can't be seen.`,
     unusedWhy: { file: 'not imported anywhere', never: 'never used', dead: 'only called from unused code' },
+    weak: (n: number) => `${n} weaker connections not drawn`,
     none: 'None found.', files: (n: number) => `${n} files`, lines: (n: number) => `${n} lines`,
     noRunner: "Couldn't tell how to run these (Vitest, Jest and node --test are supported):",
     running: (r: string, d: string, n: number) => `${r}, ${d === '.' ? 'root folder' : d}, ${n} test files`,

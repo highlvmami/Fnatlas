@@ -391,6 +391,32 @@ export class MapView {
     });
   }
 
+  /** Haritanın görseli: ekrandaki yer ya da bütün harita, iki kat çözünürlükte. */
+  picture(whole: boolean): Promise<Blob> {
+    const { w, h, ratio, view, flight, motion, hover } = this, r = this.layout.root;
+    this.flight = this.hover = null;
+    this.motion = false;
+    this.ratio = 2;
+    if (whole) {
+      this.w = 2000;
+      this.h = Math.round(Math.max(700, Math.min(2000, (2000 * r.h) / r.w)));
+      this.view = this.target(r, 1.03);
+    }
+    const all = [this.canvas, this.over];
+    for (const c of all) (c.width = Math.round(this.w * 2)), (c.height = Math.round(this.h * 2));
+    this.draw(performance.now());
+    const out = document.createElement('canvas'), x = out.getContext('2d')!;
+    out.width = this.canvas.width;
+    out.height = this.canvas.height;
+    x.fillStyle = this.css['map-bg']!;
+    x.fillRect(0, 0, out.width, out.height);
+    for (const c of all) x.drawImage(c, 0, 0);
+    Object.assign(this, { w, h, ratio, view, flight, motion, hover });
+    for (const c of all) (c.width = Math.round(w * ratio)), (c.height = Math.round(h * ratio));
+    this.draw(performance.now());
+    return new Promise((ok, no) => out.toBlob((b) => (b ? ok(b) : no(new Error('png'))), 'image/png'));
+  }
+
   // ---- çizim ----
   redraw(): void {
     this.raf ||= requestAnimationFrame((t) => {

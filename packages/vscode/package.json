@@ -2,7 +2,7 @@
   "name": "fnatlas-vscode",
   "displayName": "Fnatlas",
   "description": "%description%",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "publisher": "highlvmami",
   "private": true,
   "license": "MIT",

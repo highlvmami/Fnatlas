@@ -105,3 +105,10 @@ Hazırlık (30.12.2026)
 - Yeni terminal komutları: fnatlas without ve fnatlas compare.
 - Başka bir repo açılırken eski reponun saklanan yerinin yenisine yazılabilmesi engellendi.
 - 1.0.0'dan sonrası için 14 yeni madde plana eklendi.
+
+0.7.0 (hazırlanıyor)
+- Paylaş düğmesi eklendi. Harita, tarayıcıda açılan tek bir HTML dosyası olarak kaydedilir; Fnatlas kurulu olması gerekmez. Kaynak kodun ve notların eklenip eklenmeyeceğini sorar, ikisi de baştan kapalıdır.
+- Rehberli turlar paylaşılan HTML dosyasında da oynatılabilir.
+- Haritanın tamamı ya da ekrandaki yeri PNG olarak kaydedilir.
+- README için mimari şeması: klasörler ve aralarındaki bağlantılar. SVG olarak kaydedilir ya da Mermaid metni kopyalanır.
+- Yeni terminal komutu: fnatlas diagram.

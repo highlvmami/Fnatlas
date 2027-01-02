@@ -20,3 +20,4 @@ export type { Todo } from './lex.ts';
 export type { Pack, PackReport } from './packages.ts';
 export { RULES_FILE, type RuleReport, type Violation } from './rules.ts';
 export { BIG, COMPLEX, type Score, type ScorePart } from './score.ts';
+export { diagram, mermaid, svg, type Diagram } from './diagram.ts';

@@ -4,7 +4,8 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { launch, sleep, until } from './drive.mjs';
+import { pathToFileURL } from 'node:url';
+import { browse, launch, sleep, until } from './drive.mjs';
 
 const work = mkdtempSync(path.join(os.tmpdir(), 'fnatlas-repo-')), repo = path.join(work, 'deneme');
 cpSync(path.resolve(import.meta.dirname, '../../../fixtures/express'), repo, { recursive: true });
@@ -345,6 +346,8 @@ try {
     yaz('src/ekran/c.ts', `import { eski, topla } from '../hesap/a';\nexport function c() {\n  return topla(5) + eski();\n}\n`);
     kaydet('yeni ekran');
     await ui?.close();
+    const kayit = (process.env.FNATLAS_SAVE = path.join(work, 'kayit'));
+    mkdirSync(kayit);
     ui = await launch({ args: [kod] });
     await ui.ready();
     const bas = (sel, ad) => ui.run(`(() => { const x = [...document.querySelectorAll(${JSON.stringify(sel)})].find(x => (x.innerText || x.title).includes(${JSON.stringify(ad)})); if (!x) throw new Error('düğme yok'); x.click(); })()`);
@@ -449,6 +452,50 @@ try {
       assert.ok(Math.abs(simdi.x - yeni.x) < 1 && Math.abs(simdi.y - yeni.y) < 1);
       assert.equal(await ui.run(`__fnatlas.notes.notes()['src/hesap/a.ts#topla'].tags.length`), 2);
       assert.deepEqual(await ui.run(`__fnatlas.notes.tours().map(x => x.stops.length)`), [2, 0]);
+    });
+    await step('paylaşma: HTML, görsel ve şema kaydedilir; kod ve notlar sorulmadan girmez', async () => {
+      const ac = () => bas('#top .flat[aria-label="Paylaş"]', '');
+      const bekle = (ad) => until(ad, async () => (await text('#share .state')).includes('Kaydedildi'));
+      await ac();
+      assert.match(await ui.run(`document.querySelector('#share img').src`), /^data:image\/svg/);
+      await until('şema çizildi', () => ui.run(`document.querySelector('#share img').naturalWidth > 0`));
+      if (process.env.FNATLAS_SHOT) await ui.shot(process.env.FNATLAS_SHOT + '/paylas.png');
+      await bas('#share .btn', 'HTML olarak kaydet');
+      await bekle('html');
+      const sade = readFileSync(path.join(kayit, 'harita-harita.html'), 'utf8');
+      for (const x of ['return', 'Toplamayı burada yap', 'Ekran buradan başlar', kod, kod.replaceAll('\\', '\\\\')]) assert.ok(!sade.slice(sade.indexOf('id="data"'), sade.indexOf('</script>', sade.indexOf('id="data"'))).includes(x), x);
+      await ui.run(`document.querySelector('#share input[value="yes"]').click(); document.querySelector('#share .check input').click()`);
+      assert.match(await text('#share'), /anahtar ya da şifre/);
+      await bas('#share .btn', 'HTML olarak kaydet');
+      await until('kodlu html', async () => readFileSync(path.join(kayit, 'harita-harita.html'), 'utf8').includes('Toplamayı burada yap'));
+      await until('yazıldı', async () => (await text('#share .state')).includes('Kaydedildi'));
+      await bas('#share .btn', 'Bütün haritayı kaydet');
+      await until('png', () => existsSync(path.join(kayit, 'harita-harita.png')));
+      await bekle('png');
+      assert.equal(readFileSync(path.join(kayit, 'harita-harita.png')).readUInt32BE(16), 4000);
+      await bas('#share .btn', 'SVG olarak kaydet');
+      await until('svg', () => existsSync(path.join(kayit, 'harita-sema.svg')));
+      await bekle('svg');
+      await ui.key('Escape', 27);
+      assert.equal(await ui.run(`!!document.querySelector('#share')`), false);
+    });
+    await step('paylaşılan HTML tarayıcıda tek başına çalışır', async () => {
+      const edge = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find(existsSync);
+      if (!edge) return console.log('  Edge bulunamadı, atlandı');
+      const s = await browse(edge, pathToFileURL(path.join(kayit, 'harita-harita.html')).href);
+      try {
+        await until('sayfa', () => s.run(`!!document.querySelector('#status span')`));
+        assert.match(await s.run(`document.querySelector('#status').innerText`), /5 dosya/);
+        await s.run(`(() => { const i = document.querySelector('#top input'); i.focus(); i.value = 'topla'; i.dispatchEvent(new Event('input')); i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); })()`);
+        assert.match(await s.run(`document.querySelector('#panel').innerText`), /Toplamayı burada yap[\s\S]*Kullananlar[\s\S]*Kod[\s\S]*return/);
+        await s.run(`document.querySelector('#top .right button').click()`);
+        assert.match(await s.run(`document.querySelector('#tour').innerText`), /1 \/ 2/);
+        await sleep(900);
+        if (process.env.FNATLAS_SHOT) await s.shot(process.env.FNATLAS_SHOT + '/sayfa.png');
+        assert.deepEqual(s.errors, []);
+      } finally {
+        await s.close();
+      }
     });
     await step('arayüzde hata yok', async () => assert.deepEqual(ui.errors, []));
   }
