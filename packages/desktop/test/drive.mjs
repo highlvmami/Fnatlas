@@ -33,6 +33,8 @@ export async function launch({ args = [], data = mkdtempSync(path.join(os.tmpdir
   await new Promise((ok, no) => ((ws.onopen = ok), (ws.onerror = no)));
   let id = 0;
   const waiting = new Map(), errors = [];
+  // Program kapanırsa bekleyen cevaplar sonsuza dek beklemesin.
+  ws.onclose = () => { for (const f of waiting.values()) f({ error: { message: 'pencere kapandı' } }); waiting.clear(); };
   ws.onmessage = (m) => {
     const d = JSON.parse(m.data);
     if (d.id) (waiting.get(d.id)?.(d), waiting.delete(d.id));
