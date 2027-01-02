@@ -370,6 +370,86 @@ try {
       await ui.key('Escape', 27);
       await until('kapandı', () => ui.run(`!document.querySelector('.pair')`));
     });
+    const kutu = (id) => ui.run(`(() => { const b = __fnatlas.map.layout.byId.get(${JSON.stringify(id)}); return { x: b.x, y: b.y, w: b.w, h: b.h }; })()`);
+    /** Haritadaki noktanın penceredeki yeri; bütün harita ekrandayken. */
+    const ekranda = (x, y) => ui.run(`(() => { const m = __fnatlas.map, c = m.camera, r = document.querySelector('#over').getBoundingClientRect(); return [r.x + r.width / 2 + (${x} - c.x) * c.z, r.y + r.height / 2 + (${y} - c.y) * c.z]; })()`);
+    const fare = (type, [x, y], buttons = 1) => ui.cdp('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' && !buttons ? 'none' : 'left', buttons, clickCount: 1 });
+    const ortusen = () => ui.run(`(() => { let n = 0; for (const p of __fnatlas.map.layout.boxes) for (const a of p.children) { if (a.x < p.x || a.y < p.y || a.x + a.w > p.x + p.w + 0.01 || a.y + a.h > p.y + p.h + 0.01) n++; for (const b of p.children) if (a !== b && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) n++; } return n; })()`);
+    let yeni;
+    await step('kutu elle sürüklenir, kutular üst üste binmez, geri alınır', async () => {
+      await ui.run(`__fnatlas.select(null); document.querySelector('#tools button').click(); __fnatlas.map.fit(false)`);
+      await sleep(200);
+      const once = await kutu('lib/'), tut = await ekranda(once.x + once.w / 2, once.y + 12), birak = await ekranda(once.x + once.w / 2 + 60, once.y + 212);
+      await fare('mouseMoved', tut, 0);
+      await fare('mousePressed', tut);
+      for (const k of [0.3, 0.7, 1]) await fare('mouseMoved', [tut[0] + (birak[0] - tut[0]) * k, tut[1] + (birak[1] - tut[1]) * k]);
+      await fare('mouseReleased', birak, 0);
+      await until('taşındı', async () => (await kutu('lib/')).y > once.y + 150);
+      yeni = await kutu('lib/');
+      assert.ok(Math.abs(yeni.x - once.x - 60) < 4 && Math.abs(yeni.y - once.y - 200) < 4, JSON.stringify([once, yeni]));
+      assert.equal(await ortusen(), 0);
+      // Başka bir kutunun üstüne bırakınca öbürü aşağı kayar.
+      await ui.run(`(() => { const m = __fnatlas.map, b = m.layout.byId.get('src/ekran/d.ts'); m.onMove(b, [0, 0]); })()`);
+      assert.equal(await ortusen(), 0);
+      await ui.run(`document.querySelector('#over').focus()`);
+      await ui.key('z', 90, 2);
+      assert.deepEqual(await ui.run(`Object.keys(__fnatlas.map.moves)`), ['lib/']);
+      if (process.env.FNATLAS_SHOT) await ui.shot(process.env.FNATLAS_SHOT + '/yerlesim.png');
+      await ui.key('Escape', 27);
+      assert.equal(await ui.run(`document.querySelector('#arrange').hidden`), true);
+    });
+    await step('not ve etiket yazılır, kayıt sırasında imleç kaybolmaz', async () => {
+      await ui.run(`__fnatlas.goTo('src/hesap/a.ts#topla')`);
+      await bas('#panel .btn', 'Not');
+      await ui.type('Toplamayı burada yap');
+      yaz('src/ekran/d.ts', 'export const d = 2;\n');
+      await until('kayıt', () => ui.run(`__fnatlas.shown()?.impact?.files?.includes('src/ekran/d.ts')`));
+      await ui.type(', başka yerde değil');
+      await ui.run(`(() => { const i = document.querySelector('.notebox input'); i.value = 'önemli, para'; i.dispatchEvent(new Event('change')); })()`);
+      assert.deepEqual(await ui.run(`__fnatlas.notes.notes()`), { 'src/hesap/a.ts#topla': { text: 'Toplamayı burada yap, başka yerde değil', tags: ['önemli', 'para'] } });
+    });
+    await step('rehberli tur hazırlanır ve oynatılır', async () => {
+      await ui.key('6', 54, 2);
+      await bas('#side .btn', 'Yeni tur hazırla');
+      await bas('#side .btn', 'Seçili yeri durak yap');
+      await ui.run(`__fnatlas.select('src/ekran/b.ts')`);
+      await bas('#side .btn', 'Seçili yeri durak yap');
+      await ui.run(`document.querySelectorAll('.stop textarea')[1].focus()`);
+      await ui.type('Ekran buradan başlar');
+      await bas('#side .btn', 'Oynat');
+      assert.match(await text('#tour'), /1 \/ 2[\s\S]*topla[\s\S]*Toplamayı burada yap/); // durak metni boşsa yerin notu okunur
+      await ui.key('PageDown', 34);
+      await until('ikinci durak', async () => /2 \/ 2[\s\S]*b\.ts[\s\S]*Ekran buradan başlar/.test(await text('#tour')));
+      assert.equal(await ui.run(`__fnatlas.selected()`), 'src/ekran/b.ts');
+      await sleep(700);
+      if (process.env.FNATLAS_SHOT) await ui.shot(process.env.FNATLAS_SHOT + '/tur.png');
+      await ui.key('Escape', 27);
+      assert.equal(await ui.run(`document.querySelector('#tour').hidden`), true);
+    });
+    await step('notlar dosyaya aktarılır, bozuk dosya reddedilir', async () => {
+      const dosya = await ui.run(`__fnatlas.notes.text()`);
+      assert.deepEqual(Object.keys(JSON.parse(dosya)), ['fnatlas', 'notes', 'tours', 'moves']);
+      for (const x of ['{', '[]', '{"notes":{}}', 'null']) assert.equal(await ui.run(`__fnatlas.notes.merge(${JSON.stringify(x)})`), false);
+      const ek = JSON.stringify({ fnatlas: 1, notes: { 'yok.ts#x': { text: 'eski', tags: [1, 'a'] }, 'b': 5 }, moves: { 'lib/': [-5, 'x'] }, tours: [null, { name: 'Boş' }] });
+      assert.equal(await ui.run(`__fnatlas.notes.merge(${JSON.stringify(ek)})`), true);
+      assert.deepEqual(await ui.run(`Object.keys(__fnatlas.notes.notes())`), ['src/hesap/a.ts#topla', 'yok.ts#x']);
+      await ui.run(`__fnatlas.openTab('notes')`);
+      if (await ui.run(`!!document.querySelector('.stop')`)) await bas('#side .btn', 'Bitti');
+      assert.match(await text('#side'), /artık yok/);
+    });
+    await step('notlar, tur ve yerleşim yeniden açılınca durur, repoya yazılmaz', async () => {
+      await sleep(1800);
+      const data = ui.data, hata = ui.errors;
+      await ui.close(true);
+      assert.deepEqual(hata, []);
+      assert.equal(g('status', '--porcelain').trim(), 'M src/ekran/d.ts');
+      ui = await launch({ args: [kod], data });
+      await ui.ready();
+      const simdi = await kutu('lib/');
+      assert.ok(Math.abs(simdi.x - yeni.x) < 1 && Math.abs(simdi.y - yeni.y) < 1);
+      assert.equal(await ui.run(`__fnatlas.notes.notes()['src/hesap/a.ts#topla'].tags.length`), 2);
+      assert.deepEqual(await ui.run(`__fnatlas.notes.tours().map(x => x.stops.length)`), [2, 0]);
+    });
     await step('arayüzde hata yok', async () => assert.deepEqual(ui.errors, []));
   }
   if (!only || only === '--diller') for (const [dil, dosya, ad, kullanan, eski, yeni] of [

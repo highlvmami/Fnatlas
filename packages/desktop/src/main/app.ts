@@ -235,8 +235,9 @@ const api: Record<string, (...a: unknown[]) => unknown> = {
     send({ type: 'settings', settings });
     if (root && old.exclude.join('\n') !== settings.exclude.join('\n')) openRepo(root);
   },
-  keep(kept) {
-    if (worker && kept && typeof kept === 'object' && JSON.stringify(kept).length < 2_000_000) post({ type: 'keep', kept: kept as Kept });
+  keep(repo, kept) {
+    // Repo değişirken gelen eski kayıt yenisinin üstüne yazılmasın.
+    if (worker && repo === root && kept && typeof kept === 'object' && JSON.stringify(kept).length < 20_000_000) post({ type: 'keep', kept: kept as Kept });
   },
   setFixes(fixes) {
     const ok = (f: unknown): f is Fix => !!f && typeof (f as Fix).from === 'string' && typeof (f as Fix).to === 'string' && ['add', 'hide'].includes((f as Fix).do);

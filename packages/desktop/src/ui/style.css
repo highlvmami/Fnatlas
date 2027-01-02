@@ -291,3 +291,21 @@ body.mini { grid-template-rows: 34px minmax(0, 1fr); background: var(--panel); b
 .pair .btn { justify-self: start; }
 .sect .swatch { width: 11px; height: 11px; border-radius: 3px; }
 .sect .swatch.churn { background: var(--layer-churn); } .sect .swatch.complexity { background: var(--layer-complexity); }
+
+/* Notlar, turlar, elle yerleştirme */
+.notes input[type="text"], .notes textarea, .notebox input, .notebox textarea { display: block; width: 100%; padding: 6px 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--raise); color: var(--ink); user-select: text; }
+.notes textarea, .notebox textarea { resize: vertical; }
+.notebox { display: grid; gap: 6px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.pad { padding: 4px 14px 8px; display: grid; gap: 8px; }
+.chips.pad { display: flex; margin: 0; }
+.cut { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; }
+.stop { padding: 6px 14px 8px; border-top: 1px solid var(--line); }
+.stop .line { display: flex; align-items: center; gap: 2px; }
+.stop .line .row { flex: 1; min-width: 0; padding-inline: 6px; }
+.stop .n { min-width: 16px; color: var(--muted); font-variant-numeric: tabular-nums; }
+#tour { position: absolute; left: 50%; bottom: 60px; translate: -50%; width: min(440px, calc(100% - 100px)); padding: 10px 14px 12px; background: var(--raise); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); }
+#tour .bar { display: flex; align-items: center; gap: 8px; padding: 0; } #tour h2 { flex: 1; font-size: 13px; color: var(--muted); font-weight: 500; }
+#tour strong { font: 600 14px "Cascadia Mono", Consolas, monospace; overflow-wrap: anywhere; }
+#tour p { max-height: 180px; overflow: auto; margin: 6px 0 10px; white-space: pre-line; user-select: text; overflow-wrap: anywhere; }
+#tour .acts { justify-content: flex-end; }
+#arrange { position: absolute; top: 12px; left: 50%; translate: -50%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: max-content; max-width: calc(100% - 24px); padding: 7px 8px 7px 13px; background: var(--raise); border: 1px solid var(--line); border-radius: 9px; box-shadow: var(--shadow); }

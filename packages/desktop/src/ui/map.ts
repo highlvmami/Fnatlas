@@ -1,7 +1,7 @@
 import type { Graph } from '@fnatlas/core/graph';
 import type { Edge, ImpactItem } from '@fnatlas/core/model';
 import { Renderer, type Mark, type Palette, type Tint } from './gl.ts';
-import { buildLayout, type Box, type Layout } from './layout.ts';
+import { buildLayout, spotOf, type Box, type Layout, type Moves } from './layout.ts';
 
 interface Link {
   a: Box;
@@ -40,6 +40,13 @@ export class MapView {
   private readonly over: HTMLCanvasElement;
   private readonly graph: () => Graph;
   motion = true;
+  /** Elle yerleştirilen kutular ve yerleştirme kipi. */
+  moves: Moves = {};
+  arranging = false;
+  onMove: (b: Box, to: [number, number]) => void = () => {};
+  private ghost: { box: Box; dx: number; dy: number } | null = null;
+  /** Notlu yerler: yer → haritada yazacak etiketler. */
+  private pins = new Map<string, string[]>();
   onPick: (b: Box | null) => void = () => {};
   onOpen: (b: Box) => void = () => {};
   /** Klavyeyle bir kutuya geçildi. */
@@ -93,7 +100,8 @@ export class MapView {
     // Haritaya bakan kişi için sabit nokta: ekranın ortasındaki dosya.
     const anchor = keepView ? this.at(this.w / 2, this.h / 2, (b) => b.kind === 'file') : null;
     const old = anchor && { id: anchor.id, x: anchor.x, y: anchor.y };
-    this.layout = buildLayout(this.graph().results.values());
+    this.layout = buildLayout(this.graph().results.values(), this.moves);
+    this.ghost = null;
     this.focus = null; // eski kutulara bakıyordu; seçim yenilenince geri kurulur
     this.gl.setBoxes(this.layout.boxes);
     this.overview.key = '';
@@ -148,6 +156,20 @@ export class MapView {
       return c ? [c[0], c[1], c[2], c[3] * soft] : null;
     });
     this.redraw();
+  }
+  setPins(pins: Map<string, string[]>): void {
+    this.pins = pins;
+    this.redraw();
+  }
+  /** Seçili dosya ya da klasörü klavyeyle kaydırır. */
+  private nudge(dx: number, dy: number): void {
+    let b = this.selected ? this.boxOf(this.selected) : null;
+    while (b && b.kind !== 'file' && b.kind !== 'folder') b = b.parent;
+    if (b?.parent) this.drop(b, dx, dy);
+  }
+  private drop(b: Box, dx: number, dy: number): void {
+    const [x, y] = spotOf(b);
+    this.onMove(b, [Math.max(0, Math.round(x + dx)), Math.max(0, Math.round(y + dy))]);
   }
   setLayer(f: ((b: Box) => Tint | null) | null): void {
     this.layer = f;
@@ -305,16 +327,23 @@ export class MapView {
   }
   private bind(): void {
     const el = this.over;
-    let drag: { x: number; y: number; moved: boolean } | null = null;
+    let drag: { x: number; y: number; moved: boolean; box?: Box | null } | null = null;
     el.addEventListener('pointerdown', (e) => {
       if (e.button > 1) return;
       el.setPointerCapture(e.pointerId);
-      drag = { x: e.clientX, y: e.clientY, moved: false };
+      const grabbed = this.arranging && e.button === 0 ? this.at(e.offsetX, e.offsetY, (b) => b.kind === 'file') : null;
+      drag = { x: e.clientX, y: e.clientY, moved: false, box: grabbed };
     });
     el.addEventListener('pointermove', (e) => {
       if (drag) {
         const dx = drag.x - e.clientX, dy = drag.y - e.clientY;
         if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+        if (drag.box) {
+          drag.moved = true;
+          el.classList.add('dragging');
+          this.ghost = { box: drag.box, dx: -dx / this.view.z, dy: -dy / this.view.z };
+          return this.redraw();
+        }
         drag = { x: e.clientX, y: e.clientY, moved: true };
         el.classList.add('dragging');
         this.pan(dx, dy);
@@ -323,12 +352,15 @@ export class MapView {
       const b = this.at(e.offsetX, e.offsetY);
       if (b !== this.hover) {
         this.hover = b;
-        el.style.cursor = b ? 'pointer' : 'grab';
+        el.style.cursor = b ? (this.arranging ? 'move' : 'pointer') : 'grab';
         this.redraw();
       }
     });
     const end = (e: PointerEvent): void => {
       el.classList.remove('dragging');
+      const g = this.ghost;
+      this.ghost = null;
+      if (g) (e.type === 'pointerup' && this.drop(g.box, g.dx, g.dy), this.redraw());
       if (drag && !drag.moved && e.type === 'pointerup' && e.button === 0) this.onPick(this.at(e.offsetX, e.offsetY));
       drag = null;
     };
@@ -352,7 +384,7 @@ export class MapView {
     );
     el.addEventListener('keydown', (e) => {
       const step = 90;
-      const go = (x: number, y: number) => () => (e.shiftKey ? this.pan(x * step, y * step) : this.step(x, y));
+      const go = (x: number, y: number) => () => (!e.shiftKey ? this.step(x, y) : this.arranging ? this.nudge(x * 24, y * 24) : this.pan(x * step, y * step));
       const keys: Record<string, () => void> = { ArrowLeft: go(-1, 0), ArrowRight: go(1, 0), ArrowUp: go(0, -1), ArrowDown: go(0, 1), Enter: () => this.inward(1), Backspace: () => this.inward(-1), '+': () => this.zoom(1.3), '=': () => this.zoom(1.3), '-': () => this.zoom(1 / 1.3), '0': () => this.fit() };
       const f = !e.ctrlKey && !e.altKey && keys[e.key];
       if (f) (e.preventDefault(), f());
@@ -383,6 +415,8 @@ export class MapView {
     if (this.focus) this.drawVeil(this.focus);
     this.drawLinks(now);
     this.drawLabels();
+    this.drawPins();
+    this.drawGhost();
     this.onDrawn?.();
     if (this.flight || now < this.litUntil) this.redraw();
   }
@@ -445,6 +479,50 @@ export class MapView {
       this.curve(l, this.css[this.mode.type === 'path' ? 'select' : out ? 'uses' : into ? 'used-by' : 'link']!, out || into ? 0.85 : 0.5, Math.min(4, 1.3 + Math.log2(l.count) * 0.5), true);
     }
     c.globalAlpha = 1;
+  }
+  /** Notlu kutuların sağ üstünde etiketi ya da küçük bir işaret. */
+  private drawPins(): void {
+    if (!this.pins.size) return;
+    const c = this.ctx, { x, y, z } = this.view, by = new Map<Box, Set<string>>();
+    for (const [id, tags] of this.pins) {
+      const b = this.layout.byId.get(id);
+      if (!b) continue;
+      const v = this.visible(b), set = by.get(v) ?? new Set<string>();
+      for (const s of tags) set.add(s);
+      by.set(v, set);
+    }
+    for (const [b, tags] of by) {
+      const px = (b.x - x) * z, py = (b.y - y) * z, pw = b.w * z, ph = b.h * z;
+      if (px > this.w || py > this.h || px + pw < 0 || py + ph < 0 || pw < 8 || ph < 6) continue;
+      const first = [...tags][0], font = '600 10.5px "Segoe UI Variable Text","Segoe UI",sans-serif';
+      const s = first && pw > 76 && ph > 22 ? this.text(first + (tags.size > 1 ? ` +${tags.size - 1}` : ''), font, pw * 0.55) : '';
+      c.fillStyle = this.css.select!;
+      c.beginPath();
+      if (!s) {
+        c.arc(px + pw - 4, py + 4, Math.min(5, ph * 0.3), 0, Math.PI * 2);
+        c.fill();
+        continue;
+      }
+      const w = this.widths.get(font + s) ?? c.measureText(s).width;
+      c.roundRect(px + pw - w - 12, py - 5, w + 12, 16, 4);
+      c.fill();
+      c.font = font;
+      c.textAlign = 'left';
+      c.fillStyle = this.css['map-bg']!;
+      c.fillText(s, px + pw - w - 6, py + 3.5);
+    }
+  }
+  private drawGhost(): void {
+    if (!this.ghost) return;
+    const { box: b, dx, dy } = this.ghost, { x, y, z } = this.view, c = this.ctx;
+    c.beginPath();
+    c.roundRect((b.x + dx - x) * z, (b.y + dy - y) * z, b.w * z, b.h * z, 6);
+    c.fillStyle = c.strokeStyle = this.css.select!;
+    c.globalAlpha = 0.18;
+    c.fill();
+    c.globalAlpha = 1;
+    c.lineWidth = 2;
+    c.stroke();
   }
   private curve(l: Link, color: string, alpha: number, width: number, arrow: boolean): void {
     const { x, y, z } = this.view, c = this.ctx;

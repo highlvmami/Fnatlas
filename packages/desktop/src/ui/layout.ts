@@ -26,8 +26,16 @@ export interface Layout {
 const GRID = 4;
 const snap = (v: number): number => Math.ceil(v / GRID) * GRID;
 
+export type Moves = Readonly<Record<string, readonly [x: number, y: number]>>;
+/** Elle yerleştirilen kutular. Yalnızca en son ölçüde uygulanır; otomatik yerleşimin seçimini değiştirmez. */
+let moved: Moves = {};
+/** Kutunun üst kutu içindeki yeri; moves bu değerlerle tutulur. */
+export const spotOf = (b: Box): [number, number] => (b.parent ? [b.x - b.parent.x - PAD, b.y - b.parent.y - b.parent.head - PAD / 2] : [0, 0]);
+const PAD = 18;
+
 /** Klasör → dosya → sembol kutuları. Aynı girdi her zaman aynı haritayı verir. */
-export function buildLayout(files: Iterable<FileResult>): Layout {
+export function buildLayout(files: Iterable<FileResult>, moves: Moves = {}): Layout {
+  moved = {};
   const root = make('', 'folder', '', null);
   const folders = new Map<string, Box>([['', root]]);
   const folder = (dir: string): Box => {
@@ -55,6 +63,7 @@ export function buildLayout(files: Iterable<FileResult>): Layout {
   };
   const ideals = [0.7, 0.9, 1.15, 1.45, 1.9];
   const costs = ideals.map(fit);
+  moved = moves;
   fit(ideals[costs.indexOf(Math.min(...costs))]!);
   const boxes: Box[] = [], byId = new Map<string, Box>();
   const place = (b: Box, x: number, y: number): void => {
@@ -120,7 +129,7 @@ function measure(b: Box, ideal: number): void {
 }
 function pack(b: Box, ideal: number): void {
   if (!b.children.length) return;
-  const [gap, pad] = b.kind === 'folder' ? [18, 18] : b.kind === 'file' ? [6, 10] : [5, 7];
+  const [gap, pad] = b.kind === 'folder' ? [18, PAD] : b.kind === 'file' ? [6, 10] : [5, 7];
   const area = b.children.reduce((n, c) => n + (c.w + gap) * (c.h + gap), 0);
   const label = b.kind === 'folder' ? 0 : b.label.length * (b.kind === 'file' ? 8 : 6.6) + 30;
   const widest = Math.max(...b.children.map((c) => c.w));
@@ -135,7 +144,7 @@ function pack(b: Box, ideal: number): void {
     const cost = s.w * s.h * shape ** 0.9;
     if (cost < best - 0.5) (best = cost), (chosen = width);
   }
-  const size = skyline(b.children, chosen, gap);
+  const auto = skyline(b.children, chosen, gap), size = b.kind === 'folder' && b.children.some((c) => moved[c.id]) ? settle(b.children, gap) : auto;
   // Büyük klasörün başlığı uzaktan da okunsun diye onunla birlikte büyür.
   b.head = b.kind === 'folder' ? Math.min(220, Math.max(26, Math.sqrt(size.w * size.h) * 0.06)) : b.kind === 'file' ? 26 : 21;
   if (!b.parent) b.head = 0;
@@ -146,6 +155,17 @@ function pack(b: Box, ideal: number): void {
   const roomy = b.kind === 'file' ? 24 : GRID; // küçük eklemeler komşuları oynatmasın
   b.w = Math.ceil((size.w + pad * 2) / roomy) * roomy;
   b.h = Math.ceil((size.h + b.head + pad * (b.kind === 'folder' ? 1.5 : 1)) / roomy) * roomy;
+}
+
+/** Elle yerleştirilenler yerinde durur; üstüne denk gelen öbür kutular aşağı kayar. */
+function settle(items: Box[], gap: number): { w: number; h: number } {
+  for (const b of items) if (moved[b.id]) [b.x, b.y] = moved[b.id]!;
+  const order = [...items].sort((a, b) => Number(!!moved[b.id]) - Number(!!moved[a.id]) || a.y - b.y || a.x - b.x), done: Box[] = [];
+  for (const b of order) {
+    for (let hit: Box | undefined; (hit = done.find((o) => b.x < o.x + o.w + gap && o.x < b.x + b.w + gap && b.y < o.y + o.h + gap && o.y < b.y + b.h + gap)); ) b.y = hit.y + hit.h + gap;
+    done.push(b);
+  }
+  return { w: Math.max(...items.map((b) => b.x + b.w)), h: Math.max(...items.map((b) => b.y + b.h)) };
 }
 
 /** Kutuları sırasıyla, en alçak boşluğa yerleştirir. */

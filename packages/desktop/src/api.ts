@@ -42,8 +42,24 @@ export interface Queries {
 }
 export type QueryResult<T> = { ok: T } | { error: string };
 
+/** Bir yere yazılan not ve etiketleri. */
+export interface Note {
+  text: string;
+  tags: string[];
+}
+/** Haritada sırayla gezilen duraklar. */
+export interface Tour {
+  name: string;
+  stops: { id: string; text: string }[];
+}
+export interface Notebook {
+  notes: Record<string, Note>;
+  tours: Tour[];
+  /** Elle yerleştirilen kutuların üst kutu içindeki yeri. */
+  moves: Record<string, [x: number, y: number]>;
+}
 /** Repo başına saklanan yer: yeniden açılınca kalınan yerden sürer. */
-export interface Kept {
+export interface Kept extends Partial<Notebook> {
   trail: string[];
   selected: string | null;
   /** Kamera ve o andaki haritanın boyu; boy değiştiyse kamera geri yüklenmez. */
@@ -111,7 +127,7 @@ export interface Bridge {
     /** Terminal komutunun kurulu olup olmadığı; install verilirse kurar ya da kaldırır. */
     (method: 'terminal', install?: boolean): Promise<boolean>;
     (method: 'installExtension'): Promise<boolean>;
-    (method: 'keep', kept: Kept): Promise<void>;
+    (method: 'keep', repo: string, kept: Kept): Promise<void>;
     (method: 'setFixes', fixes: Fix[]): Promise<void>;
     /** Mini pencereyi açar ya da kapatır. */
     (method: 'mini'): Promise<void>;

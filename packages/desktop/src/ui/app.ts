@@ -17,6 +17,7 @@ import { flowTab, type FlowTab } from './flow.ts';
 import type { Tint } from './gl.ts';
 import { healthTab, type HealthState } from './health.ts';
 import type { Box } from './layout.ts';
+import { cleanBook, notesTab, type Notes } from './notes.ts';
 import { pastTab, revisions, type PastTab } from './past.ts';
 import { search } from './search.ts';
 import { EDITORS, openSettings as settingsDialog } from './settings.ts';
@@ -87,8 +88,9 @@ function showLeft(on: boolean): void {
   impactButton.setAttribute('aria-pressed', String(on));
 }
 const miniButton = flat('mini', t('top.mini'), () => void bridge.invoke('mini'), { 'aria-pressed': 'false' });
-$('top').append(h('div', { class: 'brand' }, logo(), repoButton, repoMenu), find, h('div', { class: 'right' }, updateSlot, flat('bug', t('trace.open'), () => openTrace()), miniButton, impactButton, flat('gear', t('top.settings'), () => openSettings())));
-$('tools').append(flat('plus', t('map.zoomIn'), () => map.zoom(1.4)), flat('minus', t('map.zoomOut'), () => map.zoom(1 / 1.4)), flat('fit', t('map.fit'), () => map.fit()));
+$('top').append(h('div', { class: 'brand' }, logo(), repoButton, repoMenu), find, h('div', { class: 'right' }, updateSlot, flat('bug', t('trace.open'), () => openTrace()), flat('note', t('notes.title'), () => openTab('notes')), miniButton, impactButton, flat('gear', t('top.settings'), () => openSettings())));
+const arrangeButton = flat('move', t('arrange.title'), () => arrange(!map.arranging), { 'aria-pressed': 'false' });
+$('tools').append(arrangeButton, flat('plus', t('map.zoomIn'), () => map.zoom(1.4)), flat('minus', t('map.zoomOut'), () => map.zoom(1 / 1.4)), flat('fit', t('map.fit'), () => map.fit()));
 $('over').setAttribute('aria-label', t('map.label'));
 
 let hits: string[] = [], cursor = 0;
@@ -158,6 +160,39 @@ async function toggleRepoMenu(): Promise<void> {
 document.addEventListener('pointerdown', (e) => {
   if (!repoMenu.hidden && !repoMenu.contains(e.target as Node) && !repoButton.contains(e.target as Node)) repoMenu.hidden = true;
 });
+
+// ---- elle yerleştirme ----
+const arrangeBar = h('div', { id: 'arrange', hidden: true });
+$('stage').append(arrangeBar);
+let undo: Record<string, [number, number]>[] = [];
+function arrange(on: boolean): void {
+  if (on && (!graph.results.size || past.active())) return;
+  map.arranging = on;
+  if (!on) undo = [];
+  arrangeButton.setAttribute('aria-pressed', String(on));
+  arrangeBar.hidden = !on;
+  arrangeBar.replaceChildren(h('span', {}, t('arrange.help')),
+    h('button', { class: 'btn', disabled: !undo.length, onclick: unmove }, t('arrange.undo')),
+    h('button', { class: 'btn', disabled: !Object.keys(map.moves).length, onclick: () => moveTo({}) }, t('arrange.reset')),
+    h('button', { class: 'btn main', onclick: () => arrange(false) }, t('arrange.done')));
+}
+function setMoves(next: Record<string, [number, number]>): void {
+  map.moves = next;
+  if (!graph.results.size) return;
+  map.rebuild(true);
+  if (selected && focusDepth) map.setFocus(around(selected).ids);
+  keep();
+}
+function moveTo(next: Record<string, [number, number]>): void {
+  undo = [...undo.slice(-50), map.moves as Record<string, [number, number]>];
+  setMoves(next);
+  arrange(true);
+}
+function unmove(): void {
+  const last = undo.pop();
+  if (last) (setMoves(last), arrange(true));
+}
+map.onMove = (b, to) => moveTo({ ...(map.moves as Record<string, [number, number]>), [b.id]: to });
 
 // ---- seçim ve yan panel ----
 /** Yerin kendisi ve içindekiler. */
@@ -235,6 +270,7 @@ function select(id: string | null, keep = true): void {
   map.setFocus(near?.ids ?? null);
   map.select(selected, { type: 'links', edges: near?.edges ?? [...by, ...uses] });
   void renderPanel(selected, by, uses);
+  if (tab === 'notes' && !document.activeElement?.closest('.notes textarea, .notes input')) renderLeft();
 }
 function goTo(id: string, keep = true): void {
   select(id, keep);
@@ -334,7 +370,9 @@ async function renderPanel(id: string, by: Edge[], uses: Edge[]): Promise<void> 
   ];
   const code = h('div'), older = h('div', { id: 'evolution' }), partners = h('div', { id: 'partners' }), own = ownOf(id), hidden = fixes.filter((f) => f.do === 'hide' && (own.has(f.from) || own.has(f.to)));
   const depth = h('select', { 'aria-label': t('focus.label'), onchange: () => setFocus(Number(depth.value)) }, [0, 1, 2, 3].map((n) => h('option', { value: String(n), selected: n === focusDepth }, t(`focus.${n}` as Key))));
+  const note = notes.box(id);
   const body = h('div', { class: 'scroll' },
+    note,
     info && !info.analyzed ? h('p', { class: 'note' }, t('panel.notAnalyzed')) : [...sect('panel.usedBy', by, (e) => e.from, 'panel.noUsedBy', 'by'), ...sect('panel.uses', uses, (e) => e.to, 'panel.noUses', '')],
     ...(hidden.length ? [h('h3', { class: 'sect' }, t('fix.hiddenList'), h('span', {}, num(hidden.length))), ...long(hidden.map(fixRow), 10)] : []),
     !s && info && info.unresolved > 0 && h('p', { class: 'note' }, t('panel.unresolved', { n: info.unresolved })),
@@ -355,6 +393,7 @@ async function renderPanel(id: string, by: Edge[], uses: Edge[]): Promise<void> 
         s && !s.parent && flow.routeOf(id) && h('button', { class: 'btn', onclick: () => flow.showRoute(flow.routeOf(id)!) }, icon('route'), t('flow.route')),
         file && info?.analyzed && h('button', { class: 'btn', onclick: () => startLink(id) }, icon('link'), t('fix.add')),
         s && h('button', { class: 'btn', onclick: () => void showEvolution(id) }, icon('history'), t('evo.button')),
+        h('button', { class: 'btn', onclick: () => ((note.hidden = false), body.scrollTo(0, 0), note.querySelector('textarea')!.focus()) }, icon('note'), t('notes.button')),
         h('label', { class: 'btn pick' }, t('focus.label'), depth),
       ),
     ),
@@ -587,12 +626,13 @@ let opened = false, keptText = '';
 /** Yer değiştikçe saklanır; program kapanınca kaldığı yer bilinir. */
 function keep(): void {
   if (!opened || past.active()) return;
-  const now: Kept = { trail: trail.slice(-30), selected, view: map.camera, checks }, text = JSON.stringify(now);
+  const now: Kept = { trail: trail.slice(-30), selected, view: map.camera, checks, notes: notes.notes(), tours: notes.tours(), moves: map.moves as Record<string, [number, number]> }, text = JSON.stringify(now);
   if (text === keptText) return;
   keptText = text;
-  void bridge.invoke('keep', now);
+  void bridge.invoke('keep', repo!.path, now);
 }
 setInterval(keep, 1500);
+addEventListener('pagehide', keep);
 function resume(k: Kept | null): void {
   checks = k?.checks && typeof k.checks === 'object' ? k.checks : {};
   trail = Array.isArray(k?.trail) ? k.trail.filter((x) => typeof x === 'string') : [];
@@ -642,7 +682,7 @@ const flow: FlowTab = flowTab({
 });
 
 // ---- sol panel: etki, yollar, commit riski, sağlık ----
-type Tab = 'impact' | 'flow' | 'risk' | 'health' | 'past';
+type Tab = 'impact' | 'flow' | 'risk' | 'health' | 'past' | 'notes';
 const TABS: readonly Tab[] = ['impact', 'flow', 'risk', 'health', 'past'];
 let tab: Tab = 'impact';
 const tabs = h('div', { class: 'tabs', role: 'tablist' }), side = h('div', { class: 'body', role: 'tabpanel', id: 'side' });
@@ -663,7 +703,7 @@ function openTab(next: Tab): void {
   if (next === 'past' && opened) past.open();
 }
 function renderLeft(): void {
-  tabs.replaceChildren(...TABS.map((x) => h('button', { role: 'tab', 'aria-selected': String(tab === x), 'aria-controls': 'side', tabindex: tab === x ? 0 : -1, onclick: () => openTab(x) }, t(`tab.${x}`))));
+  tabs.replaceChildren(...TABS.map((x) => h('button', { role: 'tab', 'aria-selected': String(tab === x), 'aria-controls': 'side', tabindex: tab === x || (tab === 'notes' && x === 'impact') ? 0 : -1, onclick: () => openTab(x) }, t(`tab.${x}`))));
   left.setAttribute('aria-label', t(`tab.${tab}`));
   const top = side.dataset.tab === tab ? (side.querySelector('.scroll')?.scrollTop ?? 0) : 0;
   side.dataset.tab = tab;
@@ -671,6 +711,7 @@ function renderLeft(): void {
   else if (tab === 'risk') renderRisk();
   else if (tab === 'flow') flow.render(side);
   else if (tab === 'past') past.render(side);
+  else if (tab === 'notes') notes.render(side);
   else health(side, { unused: unusedNow, audit: auditNow, scores: scoresNow, scoring });
   side.querySelector('.scroll')?.scrollTo(0, top);
 }
@@ -772,6 +813,19 @@ async function loadScores(): Promise<void> {
   if (g !== graph) return;
   scoresNow = 'ok' in r ? r.ok : 'error'; // git yoksa geçmiş bölümü hiç görünmez
   if (tab === 'health') renderLeft();
+}
+
+// ---- notlar ve turlar ----
+const notes: Notes = notesTab({
+  stage: $('stage'), has: (id) => graph.has(id) || map.layout.byId.has(id), selected: () => selected, title, row, flat, long, goTo, hint, say,
+  repo: () => repo?.name ?? 'repo', moves: () => map.moves as Record<string, [number, number]>, setMoves,
+  again: () => tab === 'notes' && renderLeft(),
+  changed: () => map.setPins(new Map(Object.entries(notes.notes()).map(([id, n]) => [id, n.tags]))),
+});
+function loadBook(k: Kept | null): void {
+  notes.load(k);
+  map.moves = cleanBook(k).moves;
+  map.setPins(new Map(Object.entries(notes.notes()).map(([id, n]) => [id, n.tags])));
 }
 
 // ---- branch karşılaştırması ----
@@ -1024,8 +1078,9 @@ let refreshTimer = 0;
 function onEvent(e: AppEvent): void {
   switch (e.type) {
     case 'opening':
-      keep();
       opened = false;
+      arrange(false);
+      notes.stop();
       repo = { path: e.path, name: e.name };
       repoButton.firstElementChild!.textContent = e.name;
       stopPath();
@@ -1069,6 +1124,7 @@ function onEvent(e: AppEvent): void {
       shown = null;
       map.light([], false);
       select(null);
+      loadBook(e.kept);
       map.rebuild(false);
       setLayer(layer);
       resume(e.kept);
@@ -1099,7 +1155,8 @@ function onEvent(e: AppEvent): void {
         if (!past.active()) showImpact(e.impact, true);
         say(summary(e.impact));
       }
-      if (selected && panel.querySelector('.step') === null) {
+      // Not yazılırken panel yeniden kurulmaz; imleç kaybolmasın.
+      if (selected && panel.querySelector('.step') === null && !document.activeElement?.closest('.notebox')) {
         const top = panel.querySelector('.scroll')?.scrollTop ?? 0;
         select(selected, false);
         panel.querySelector('.scroll')?.scrollTo(0, top);
@@ -1204,13 +1261,19 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     openSettings(e.key === 'F1' ? t('settings.group.keys') : '');
   } else if (settingsOpen()) return;
-  else if (e.ctrlKey && '12345'.includes(e.key)) {
+  else if (e.ctrlKey && '123456'.includes(e.key)) {
     e.preventDefault();
-    openTab(TABS[Number(e.key) - 1]!);
+    openTab(TABS[Number(e.key) - 1] ?? 'notes');
     tabs.querySelector<HTMLElement>('[aria-selected="true"]')?.focus();
   } else if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
     e.preventDefault();
     travel(e.key === 'ArrowLeft' ? -1 : 1);
+  } else if (e.ctrlKey && e.key === 'z' && map.arranging && !(e.target as HTMLElement).closest?.('input, textarea')) {
+    e.preventDefault();
+    unmove();
+  } else if (notes.playing() && (e.key === 'PageDown' || e.key === 'PageUp')) {
+    e.preventDefault();
+    notes.step(e.key === 'PageDown' ? 1 : -1);
   } else if (e.key === 'F6') {
     e.preventDefault();
     const stops = [input, ...(left.hidden ? [] : [tabs.querySelector<HTMLElement>('[aria-selected="true"]')!]), $('over'), ...(panel.hidden ? [] : [panel.querySelector<HTMLElement>('button')!])];
@@ -1224,6 +1287,8 @@ document.addEventListener('keydown', (e) => {
   } else if (e.key === 'Escape' && !settingsOpen()) {
     if (!repoMenu.hidden) repoMenu.hidden = true;
     else if (pathFrom) stopPath();
+    else if (notes.playing()) notes.stop();
+    else if (map.arranging) arrange(false);
     else if (past.active()) past.leave(), renderLeft();
     else if (!selected && comparing.active()) comparing.leave(), renderLeft();
     else if (selected || flow.open()) select(null);
@@ -1247,4 +1312,4 @@ ready = true;
 for (const e of early.splice(0)) onEvent(e);
 if (sessionStorage.getItem('settings')) (sessionStorage.removeItem('settings'), openSettings());
 // Uçtan uca test ve hız ölçümü için salt okunur erişim.
-(window as unknown as { __fnatlas: unknown }).__fnatlas = { map, openTrace, setFocus, startLink, flow, openTab, fixes: () => fixes, graph: () => graph, shown: () => shown, selected: () => selected, select, goTo, findPath, whatIf, past, audit: () => auditNow, scores: () => scoresNow };
+(window as unknown as { __fnatlas: unknown }).__fnatlas = { map, notes, openTrace, setFocus, startLink, flow, openTab, fixes: () => fixes, graph: () => graph, shown: () => shown, selected: () => selected, select, goTo, findPath, whatIf, past, audit: () => auditNow, scores: () => scoresNow };
