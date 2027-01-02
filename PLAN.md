@@ -381,6 +381,16 @@ LumoraSocial'daki kayıt süresi 0.2.1'deki 174 ms'den uzun; yükten mi yeni kod
 | Kayıttan yanmaya, %95 | 772 ms | 190 ms |
 | Bellek | 313 MB | 725 MB |
 
+0.9.0, LumoraSocial'da 0.6.0 ile art arda ölçüldü (02.01.2027, 1,2 GB boş bellek). İki sürüm arasında belirgin fark yok. Yeniden açma ikisinde de 1 sn hedefini aştı; aynı 0.6.0 paketi önceki ölçümde 0,8 sn'ydi, yani fark bilgisayarın o anki hâlinden. 0.8.0 ayrıca ölçülmedi.
+
+| Art arda | 0.6.0 (2 ölçüm) | 0.9.0 (3 ölçüm) |
+|---|---|---|
+| İlk açılış | 4,1-5,2 sn | 4,0-4,8 sn |
+| Yeniden açma | 2,0 sn | 1,9-2,1 sn |
+| Kayıttan yanmaya, ortanca | 236-239 ms | 219-307 ms |
+| Kayıttan yanmaya, %95 | 517-600 ms | 581-738 ms |
+| Bellek | 451-463 MB | 445-466 MB |
+
 0.5.0'daki uzun LumoraSocial süresi (401 ms) büyük ölçüde o anki yüktenmiş. 0.2.1'deki 174 ms'ye boş bilgisayarda yeniden bakılacak.
 
 ## 8. Yapılamayacak ya da sınırlı kalacaklar
