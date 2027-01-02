@@ -1,4 +1,4 @@
-import type { Audit, Commit, CoverageReport, Pair, Revision, Risk, Score, Timeline, Unused, Violation } from '@fnatlas/core';
+import type { Audit, Branches, Commit, Comparison, CoverageReport, Pair, Revision, Risk, Score, Timeline, Unused, Violation } from '@fnatlas/core';
 import type { FileResult, Fix, Impact } from '@fnatlas/core/model';
 
 /** Arayüz ile ana süreç arasındaki sözleşme. */
@@ -38,6 +38,7 @@ export interface Queries {
   evolution: { args: [id: string]; result: Revision[] };
   scores: { args: []; result: (Commit & { nth: number; score: Score | null; known: boolean })[] };
   coverage: { args: []; result: CoverageReport | null };
+  branches: { args: []; result: Branches };
 }
 export type QueryResult<T> = { ok: T } | { error: string };
 
@@ -82,6 +83,10 @@ export type AppEvent =
   | { type: 'score'; state: 'start' | 'done' | 'stopped' }
   | { type: 'score'; state: 'point'; hash: string; score: Score | null; done: number; total: number }
   | { type: 'score'; state: 'failed'; message: string }
+  /** Kullanıcının başlattığı branch karşılaştırması. */
+  | { type: 'compare'; state: 'step'; done: number; total: number }
+  | { type: 'compare'; state: 'done'; result: Comparison }
+  | { type: 'compare'; state: 'failed'; message: string }
   /** Dışarıdan (terminal, VS Code) istenen yer. */
   | { type: 'goto'; place: string }
   | { type: 'mini'; open: boolean }
@@ -99,7 +104,8 @@ export interface Bridge {
     (method: 'saveSettings', settings: Settings): Promise<void>;
     <N extends keyof Queries>(method: 'query', name: N, ...args: Queries[N]['args']): Promise<QueryResult<Queries[N]['result']>>;
     (method: 'runTests', files: string[]): Promise<void>;
-    (method: 'stopTests' | 'startScores' | 'stopScores'): Promise<void>;
+    (method: 'stopTests' | 'startScores' | 'stopScores' | 'stopCompare'): Promise<void>;
+    (method: 'startCompare', a: string, b: string): Promise<void>;
     /** Dil değişince arayüzü yeniden kurar. */
     (method: 'reload'): Promise<void>;
     /** Terminal komutunun kurulu olup olmadığı; install verilirse kurar ya da kaldırır. */

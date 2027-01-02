@@ -8,6 +8,8 @@ export const TEXT = {
       --staged         Yalnızca git add ile hazırlanan dosyalar
       --fail-on <düzey> Risk bu düzeydeyse (medium, high) çıkış kodu 1 olsun
   impact <yer>         Bu yer değişse nereler etkilenir?
+  without <yer>        Bu yer silinse neler bozulur? Dosyaya dokunmaz
+  compare <a> [b]      İki branch birleşince nerede sorun çıkar? Kesin sorunda çıkış kodu 1
   path <yer> <yer>     İkisi arasındaki en kısa bağlantı yolu
   unused               Kullanılmıyor görünen kod ve dosyalar (yalnızca öneri)
   cycles               Birbirini döngüsel içe aktaran dosyalar
@@ -43,6 +45,9 @@ Ortak seçenekler: --json, --all (listeleri kısaltma), -C <klasör>, --lang tr|
     api: 'API adresleri', tables: 'Tablolar', mode: { read: 'Okuyanlar', write: 'Yazanlar', define: 'Tanımlayanlar' },
     step: { button: 'Düğme', code: 'Kod', request: 'İstek', route: 'Adres', guard: 'Ara katman', table: 'Tablo' },
     alert: { unguarded: 'Korumasız görünen adresler', missing: 'Sunucuda karşılığı olmayan istekler', loop: 'Döngüde sorgu', uncalled: 'Arayüzden çağrılmayan adresler' },
+    breaks: 'Bozulacak yerler', lonely: 'Başka kullananı kalmayacak', free: 'Bunu kullanan başka yer bulunmadı. Dinamik kullanım görülemez.',
+    clash: { gone: 'Silinen yeri kullananlar', call: 'Uymayan çağrılar', same: 'İkisinin de değiştirdiği', touch: 'Göz atılacak yerler' }, noClash: 'Çakışan yer bulunmadı.',
+    side: (c: number, f: number, n: number, i: number) => `${c} commit, ${f} dosyada ${n} değişiklik, ${i} etkilenen yer`,
     maybe: 'olası',
     more: (n: number) => `… ${n} tane daha (--all)`,
     noPath: 'Aralarında bağlantı yolu bulunamadı.',
@@ -67,6 +72,8 @@ Ortak seçenekler: --json, --all (listeleri kısaltma), -C <klasör>, --lang tr|
       --staged         Only files staged with git add
       --fail-on <level> Exit with code 1 at this risk level (medium, high)
   impact <place>       What would a change here affect?
+  without <place>      What would break if this were deleted? Touches no file
+  compare <a> [b]      Where would merging two branches cause trouble? Exit code 1 if certain
   path <place> <place> Shortest chain of connections between the two
   unused               Code and files that look unused (suggestions only)
   cycles               Files that import each other in a cycle
@@ -102,6 +109,9 @@ Common options: --json, --all (don't shorten lists), -C <folder>, --lang tr|en, 
     api: 'API routes', tables: 'Tables', mode: { read: 'Read by', write: 'Written by', define: 'Defined in' },
     step: { button: 'Button', code: 'Code', request: 'Request', route: 'Route', guard: 'Middleware', table: 'Table' },
     alert: { unguarded: 'Routes that look unprotected', missing: 'Requests the server does not answer', loop: 'Queries in loops', uncalled: 'Routes the interface never calls' },
+    breaks: 'Places that would break', lonely: 'Left without other users', free: "Nothing else seems to use this. Dynamic use can't be seen.",
+    clash: { gone: 'Uses of something deleted', call: 'Calls that no longer fit', same: 'Changed by both', touch: 'Worth a look' }, noClash: 'No conflicting places found.',
+    side: (c: number, f: number, n: number, i: number) => `${c} commits, ${n} changes in ${f} files, ${i} places affected`,
     maybe: 'possible',
     more: (n: number) => `… ${n} more (--all)`,
     noPath: 'No chain of connections between them.',

@@ -5,6 +5,8 @@ import { fileOf, nameOf, type Broken, type Edge, type Fix, type Impact, type Imp
 import { affectedTests, callable, cycles, isTest, testedBy } from '@fnatlas/core/reach';
 import { trace, type Frame } from '@fnatlas/core/trace';
 import { CHOICES, type AppEvent, type Bridge, type Kept, type Layer, type Recent, type Settings, type UpdateState } from '../api.ts';
+import { drop, type Drop } from '@fnatlas/core/drop';
+import { compareView, type CompareView } from './compare.ts';
 import { $, h, icon } from './dom.ts';
 import { codeLines } from './highlight.ts';
 import { clock, num, setLang, t, type Key, type Lang } from './i18n.ts';
@@ -34,7 +36,7 @@ let update: UpdateState = start.update;
 let repo: { path: string; name: string } | null = null;
 let impacts: Impact[] = [];
 /** Haritada yanan sonuç: gerçek bir kayıt ya da "değişse ne etkilenir?" denemesi. */
-let shown: { /** Kontrol listesinin anahtarı. */ key: string; impact: Impact | null; title: string; items: ImpactItem[]; removed: string[]; broken: Broken[] } | null = null;
+let shown: { /** Kontrol listesinin anahtarı. */ key: string; impact: Impact | null; title: string; items: ImpactItem[]; removed: string[]; broken: Broken[]; /** "Silsem ne olur?" denemesi. */ drop?: Drop } | null = null;
 let selected: string | null = null;
 let pathFrom: string | null = null;
 /** Yol değil, elle bağlantı eklemek için hedef seçiliyor. */
@@ -348,6 +350,7 @@ async function renderPanel(id: string, by: Edge[], uses: Edge[]): Promise<void> 
       h('div', { class: 'acts' },
         file && h('button', { class: 'btn', onclick: () => void openEditor(file, s?.line ?? 1) }, icon('external'), t('panel.open', { editor: EDITORS[settings.editor] })),
         file && info?.analyzed && h('button', { class: 'btn', onclick: () => whatIf(id) }, icon('spark'), t('panel.whatIf')),
+        (!file || info?.analyzed) && h('button', { class: 'btn', onclick: () => tryDrop(id) }, icon('minus'), t('panel.drop')),
         file && info?.analyzed && h('button', { class: 'btn', onclick: () => startPath(id) }, icon('route'), t('panel.path')),
         s && !s.parent && flow.routeOf(id) && h('button', { class: 'btn', onclick: () => flow.showRoute(flow.routeOf(id)!) }, icon('route'), t('flow.route')),
         file && info?.analyzed && h('button', { class: 'btn', onclick: () => startLink(id) }, icon('link'), t('fix.add')),
@@ -439,15 +442,26 @@ function whatIf(id: string): void {
   map.select(id, { type: 'none' });
   map.reveal(items.filter(allowed).map((i) => i.id));
 }
+function tryDrop(id: string): void {
+  const d = drop(graph, id);
+  showLeft(true);
+  tab = 'impact';
+  map.setFocus(null);
+  // Silinenin adı satırda görünür; yer, kullanan tarafta kalır.
+  const broken = d.uses.map((u): Broken => ({ id: u.id, line: u.line, target: u.target, reason: 'removed', certain: u.certain }));
+  show({ key: 'd:' + id, impact: null, title: t('drop.title', { name: title(id) }), items: d.items, removed: [], broken, drop: d }, true);
+  map.select(id, { type: 'none' });
+  map.reveal(d.items.filter(allowed).map((i) => i.id));
+}
 const summary = (i: Impact): string => {
   const n = i.items.filter((x) => x.depth > 0).length;
   return (n ? t('impact.summary', { changed: i.changed.length, n }) : t('impact.none')) + (i.broken?.length ? ` · ${t('broken.count', { n: i.broken.length })}` : '');
 };
 const heading = (label: string, cls: string, n: number): HTMLElement => h('div', { class: 'group' }, h('i', { class: 'dot ' + cls }), label, h('span', {}, num(n)));
-function brokenRows(list: Broken[]): HTMLElement[] {
+function brokenRows(list: Broken[], label: Key = 'impact.broken'): HTMLElement[] {
   const seen = list.filter((b) => settings.possible || b.certain);
   if (!seen.length) return [];
-  return [heading(t('impact.broken'), 'bad', seen.length), ...long(seen.map((b) => {
+  return [heading(t(label), 'bad', seen.length), ...long(seen.map((b) => {
     const el = row(b.id, () => goTo(b.id), tag(b.certain));
     const [, small] = el.children;
     small!.textContent = `${t(`broken.${b.reason}`, { target: nameOf(b.target), given: b.given ?? 0, min: b.params?.min ?? 0, max: b.params?.max ?? 0, what: b.what ?? '' })} (${fileOf(b.id)}:${b.line})`;
@@ -636,6 +650,7 @@ left.replaceChildren(tabs, side, testDock);
 function openTab(next: Tab): void {
   showLeft(true);
   if (next !== 'past') past.leave();
+  if (next !== 'risk') comparing.leave();
   tab = next;
   renderLeft();
   if (next === 'impact' && !shown && !traceOpen && opened) void loadDirty();
@@ -684,6 +699,7 @@ function lightRisk(r: Risk): void {
   show({ key: 'r:' + r.base, impact: null, title: t('risk.title', { base: r.base }), items: r.items, removed: r.changed.filter((c) => c.change === 'removed').map((c) => c.id), broken: r.broken }, true);
 }
 function renderRisk(): void {
+  if (comparing.active()) return comparing.render(side);
   const base = h('input', { type: 'text', value: riskBase, 'aria-label': t('risk.base'), spellcheck: false, onchange: () => ((riskBase = base.value.trim() || 'HEAD'), void loadRisk(true)) });
   const r = riskNow, parts: (HTMLElement | null)[] = [];
   if (r === 'error') parts.push(h('p', { class: 'note' }, t('risk.error')));
@@ -713,7 +729,7 @@ function renderRisk(): void {
   side.replaceChildren(
     h('div', { class: 'base' }, h('label', {}, t('risk.base'), base), flat('refresh', t('risk.refresh'), () => void loadRisk(true)), r && r !== 'error' && r.items.length > 0 && flat('fit', t('risk.show'), () => (lightRisk(r), map.reveal(r.items.filter(allowed).map((i) => i.id))))),
     riskBusy ? h('progress', { 'aria-label': t('risk.loading') }) : h('div', { class: 'gap' }),
-    h('div', { class: 'scroll' }, parts),
+    h('div', { class: 'scroll' }, parts, h('div', { class: 'run' }, h('button', { class: 'btn', onclick: () => (show(null, false), select(null), comparing.enter()) }, icon('route'), t('compare.open')))),
   );
 }
 
@@ -757,6 +773,19 @@ async function loadScores(): Promise<void> {
   scoresNow = 'ok' in r ? r.ok : 'error'; // git yoksa geçmiş bölümü hiç görünmez
   if (tab === 'health') renderLeft();
 }
+
+// ---- branch karşılaştırması ----
+let comparePaint: ((b: Box) => Tint | null) | null = null;
+const comparing: CompareView = compareView({
+  bridge, graph: () => graph, row, tag, flat, long, goTo, color: (n) => map.color(n),
+  allowed: (certain) => settings.possible || certain,
+  again: () => tab === 'risk' && renderLeft(),
+  paint(f) {
+    comparePaint = f;
+    $('layers').hidden = !!f;
+    paintLayer();
+  },
+});
 
 // ---- geçmiş ----
 let pastGraph: Graph | null = null, pastPaint: ((b: Box) => Tint | null) | null = null, today: { x: number; y: number; z: number; w: number; h: number } | null = null;
@@ -827,7 +856,10 @@ function renderImpact(): void {
     const { removed, impact, broken } = shown, items = shown.items.filter(allowed), cut = shown.items.length - items.length;
     const maybe = items.filter((i) => !i.certain).length, checked = checklist(shown.key, shown.items);
     parts.push(h('div', { class: 'sum' }, h('strong', {}, shown.title), h('span', { class: 'muted' }, impact ? summary(impact) : t('impact.summary', { changed: items.filter((i) => i.depth === 0).length, n: items.filter((i) => i.depth > 0).length }), maybe ? ` (${t('impact.possible', { n: maybe })})` : ''), cut > 0 && h('p', { class: 'muted' }, t('impact.filtered', { n: cut }))), checked.bar);
-    parts.push(...brokenRows(broken), ...ruleRows(impact));
+    const trial = shown.drop;
+    if (trial && !broken.some((b) => settings.possible || b.certain)) parts.push(h('p', { class: 'note' }, t('drop.free')));
+    parts.push(...brokenRows(broken, trial ? 'drop.uses' : 'impact.broken'), ...ruleRows(impact));
+    if (trial?.lonely.length && settings.possible) parts.push(heading(t('drop.lonely'), 'untested', trial.lonely.length), ...long(trial.lonely.map((id) => row(id, () => goTo(id), tag(false))), 10));
     const group = (key: Key, cls: string, list: ImpactItem[], gone: string[] = []): void => {
       if (!list.length && !gone.length) return;
       parts.push(h('div', { class: 'group' }, h('i', { class: 'dot ' + cls }), t(key), h('span', {}, num(list.length + gone.length))));
@@ -839,7 +871,7 @@ function renderImpact(): void {
         ], 30),
       );
     };
-    group('impact.changed', '', items.filter((i) => i.depth === 0), removed);
+    group(trial ? 'drop.gone' : 'impact.changed', '', items.filter((i) => i.depth === 0), removed);
     group('impact.direct', 'h2', items.filter((i) => i.depth === 1));
     group('impact.indirect', 'h3', items.filter((i) => i.depth > 1));
     parts.push(...testButton(affectedTests(graph, shown.items, (impact?.files ?? []).map((path) => ({ path })))));
@@ -969,7 +1001,7 @@ function auditKeys(a: Audit | null, swatch: (cls: string, key: Key, n?: number) 
   return a.rules.exists ? [swatch('untested', 'layer.rules.from', a.rules.violations.length), swatch('churn', 'layer.rules.to')] : [h('span', {}, t('layer.rules.none'))];
 }
 function paintLayer(): void {
-  if (pastGraph) return map.setLayer(pastPaint);
+  if (pastGraph || comparePaint) return map.setLayer(pastGraph ? pastPaint : comparePaint);
   const found = auditNow === 'error' ? null : auditNow;
   map.setLayer(painter(layer, graph, (n) => map.color(n), tested, churnNow ?? {}, report?.files ?? {}, found));
   const swatch = (cls: string, key: Key, n = 0): HTMLElement => h('span', {}, h('i', { class: cls }), t(key, { n }));
@@ -1005,6 +1037,8 @@ function onEvent(e: AppEvent): void {
       broke.clear();
       past.leave();
       past.reset();
+      comparing.leave();
+      comparing.reset();
       reportAsked = traceOpen = false;
       traceText = '';
       dirtyNow = [];
@@ -1112,6 +1146,9 @@ function onEvent(e: AppEvent): void {
       }
       if (tab === 'health') renderLeft();
       break;
+    case 'compare':
+      comparing.on(e);
+      break;
     case 'mini':
       miniButton.setAttribute('aria-pressed', String(e.open));
       break;
@@ -1188,6 +1225,7 @@ document.addEventListener('keydown', (e) => {
     if (!repoMenu.hidden) repoMenu.hidden = true;
     else if (pathFrom) stopPath();
     else if (past.active()) past.leave(), renderLeft();
+    else if (!selected && comparing.active()) comparing.leave(), renderLeft();
     else if (selected || flow.open()) select(null);
     else if (shown) show(null, false);
   }

@@ -30,7 +30,7 @@ async function step(name, fn) {
     console.log(`✗ ${name}\n  ${e.message}`);
   }
 }
-const only = process.argv[2]; // --temel, --gecmis, --diller ya da hepsi
+const only = process.argv[2]; // --temel, --gecmis, --harita, --diller ya da hepsi
 try {
   if (!only || only === '--temel') {
   ui = await launch();
@@ -324,6 +324,53 @@ try {
       assert.match(await text('#evolution .diff'), /\+ {2}let toplam = 3;/);
       assert.deepEqual(ui.errors, []);
     });
+  }
+  if (!only || only === '--harita') {
+    const kod = path.join(work, 'harita'), g = (...a) => execFileSync('git', ['-C', kod, '-c', 'user.name=deneme', '-c', 'user.email=deneme@example.com', '-c', 'core.autocrlf=false', ...a], { encoding: 'utf8', stdio: 'pipe' });
+    const yaz = (f, s) => (mkdirSync(path.dirname(path.join(kod, f)), { recursive: true }), writeFileSync(path.join(kod, f), s));
+    const a = (imza, govde, eski = true) => `export function topla(${imza}) {\n  return ${govde};\n}\n${eski ? 'export function eski() {\n  return yardim();\n}\nfunction yardim() {\n  return 1;\n}\n' : ''}`;
+    const kaydet = (ad) => (g('add', '-A'), g('commit', '-qm', ad));
+    mkdirSync(kod);
+    g('init', '-q', '-b', 'ana');
+    yaz('src/hesap/a.ts', a('x: number', 'x'));
+    yaz('src/ekran/b.ts', `import { eski, topla } from '../hesap/a';\nexport function b() {\n  return topla(1) + eski();\n}\n`);
+    yaz('src/ekran/d.ts', 'export const d = 1;\n');
+    yaz('lib/e.ts', 'export const e = 1;\n');
+    kaydet('ilk');
+    g('checkout', '-qb', 'imza');
+    yaz('src/hesap/a.ts', a('x: number, y: number', 'x + y', false));
+    yaz('src/ekran/b.ts', `import { topla } from '../hesap/a';\nexport function b() {\n  return topla(1, 2);\n}\n`);
+    kaydet('imza');
+    g('checkout', '-q', 'ana');
+    yaz('src/ekran/c.ts', `import { eski, topla } from '../hesap/a';\nexport function c() {\n  return topla(5) + eski();\n}\n`);
+    kaydet('yeni ekran');
+    await ui?.close();
+    ui = await launch({ args: [kod] });
+    await ui.ready();
+    const bas = (sel, ad) => ui.run(`(() => { const x = [...document.querySelectorAll(${JSON.stringify(sel)})].find(x => (x.innerText || x.title).includes(${JSON.stringify(ad)})); if (!x) throw new Error('düğme yok'); x.click(); })()`);
+    await step('"Silsem ne olur?" bozulacak yerleri gösterir, dosyaya dokunmaz', async () => {
+      await ui.run(`__fnatlas.goTo('src/hesap/a.ts#eski')`);
+      await bas('#panel .btn', 'Silsem ne olur?');
+      const side = await text('#side');
+      for (const x of [/eski silinseydi/, /Bozulacak yerler\s+2/, /b\.ts:3/, /c\.ts:3/, /Başka kullananı kalmayacak\s+1/, /yardim/]) assert.match(side, x);
+      assert.equal(g('status', '--porcelain'), '');
+    });
+    await step('iki branch: birleşince kırılacak yerler bulunur, açık branch değişmez', async () => {
+      await ui.run(`__fnatlas.openTab('risk')`);
+      await until('düğme', () => ui.run(`document.querySelectorAll('#side .run .btn').length > 0`));
+      await bas('#side .run .btn', "İki branch'i karşılaştır");
+      await until('liste', () => ui.run(`document.querySelectorAll('.pair select').length === 2`));
+      assert.deepEqual(await ui.run(`[...document.querySelectorAll('.pair select')].map(x => x.value)`), ['ana', 'imza']);
+      await bas('.pair .btn', 'Karşılaştır');
+      await until('sonuç', async () => /2 yerde sorun/.test(await text('#side')), 60000);
+      const side = await text('#side');
+      for (const x of [/Silinen yeri kullananlar\s+1/, /Uymayan çağrılar\s+1/, /ana topla için 1 değer veriyor, imza içinde 2 gerekiyor/]) assert.match(side, x);
+      assert.equal(g('branch', '--show-current').trim(), 'ana');
+      if (process.env.FNATLAS_SHOT) await ui.shot(process.env.FNATLAS_SHOT + '/branch.png');
+      await ui.key('Escape', 27);
+      await until('kapandı', () => ui.run(`!document.querySelector('.pair')`));
+    });
+    await step('arayüzde hata yok', async () => assert.deepEqual(ui.errors, []));
   }
   if (!only || only === '--diller') for (const [dil, dosya, ad, kullanan, eski, yeni] of [
     ['python', 'app/servis/depo.py', 'Depo', 'test_depo.py', 'SINIR = 50', 'SINIR = 60'],

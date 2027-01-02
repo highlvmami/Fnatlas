@@ -1,13 +1,15 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { watch, type FSWatcher } from 'node:fs';
 import path from 'node:path';
-import { audit, churn, coverage, createCompiler7, dirty, Engine, isShown, evolution, isTest, keepScores, keptScores, points, risk, rules, scoreHistory, Store, testRuns, timeline, together, unused, type FileResult, type Fix, type Score } from '@fnatlas/core';
+import { audit, branches, churn, compare, coverage, createCompiler7, dirty, Engine, isShown, evolution, isTest, keepScores, keptScores, points, risk, rules, scoreHistory, Store, testRuns, timeline, together, unused, type FileResult, type Fix, type Score } from '@fnatlas/core';
 import type { AppEvent, Kept } from '../api.ts';
 
 /** Çözümleme arayüzden ayrı bir süreçte yapılır; büyük repoda bile pencere donmaz. */
 export type ToWorker = { type: 'open'; root: string; name: string; db: string; exclude: string[]; compiler: string } | { type: 'source'; id: number; file: string } | { type: 'clearImpacts' } | { type: 'query'; id: number; name: string; args: unknown[] } | { type: 'runTests'; files: string[] } | { type: 'stopTests' } | { type: 'keep'; kept: Kept } | { type: 'setFixes'; fixes: Fix[] } | { type: 'keepScore'; hash: string; score: Score | null };
 /** Ayrı süreçte: seçilmiş commit'lerin puanları. */
 export type ScoreJob = { type: 'scores'; root: string; exclude: string[]; compiler: string; have: Record<string, Score | null> };
+/** Ayrı süreçte: iki branch'in karşılaştırılması. */
+export type CompareJob = { type: 'compare'; root: string; a: string; b: string; exclude: string[]; compiler: string };
 export type FromWorker = AppEvent | { type: 'reply'; id: number; value: unknown };
 
 const port = process.parentPort;
@@ -92,6 +94,7 @@ async function query(name: string, args: unknown[]): Promise<unknown> {
 /** Yalnızca git geçmişine bakan sorular; kayıtların sırasını bekletmez. */
 const PAST: Record<string, (e: Engine, args: unknown[]) => Promise<unknown>> = {
   timeline: (e) => timeline(e.root),
+  branches: (e) => branches(e.root),
   together: (e) => together(e.root, (f) => e.graph.has(f)),
   evolution: (e, [id]) => evolution(e, String(id)),
   scores: async (e) => {
@@ -159,7 +162,17 @@ async function scoreAll(j: ScoreJob): Promise<void> {
   }
 }
 
-port.on('message', ({ data }: { data: ToWorker | ScoreJob }) => {
+async function compareAll(j: CompareJob): Promise<void> {
+  try {
+    const result = await compare(j.root, j.a, j.b, { createCompiler: (root, groups) => createCompiler7(root, groups, j.compiler), exclude: j.exclude, onStep: (done, total) => send({ type: 'compare', state: 'step', done, total }) });
+    send({ type: 'compare', state: 'done', result });
+  } catch (e) {
+    send({ type: 'compare', state: 'failed', message: e instanceof Error ? e.message.split('\n')[0]! : String(e) });
+  }
+}
+
+port.on('message', ({ data }: { data: ToWorker | ScoreJob | CompareJob }) => {
+  if (data.type === 'compare') return void compareAll(data);
   if (data.type === 'scores') return void scoreAll(data);
   if (data.type === 'keepScore') return store && keepScores(store, exclude, { ...keptScores(store, exclude), [data.hash]: data.score });
   if (data.type === 'source') return send({ type: 'reply', id: data.id, value: engine?.source(data.file) ?? null });

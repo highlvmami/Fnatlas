@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { statSync } from 'node:fs';
 import path from 'node:path';
-import { audit, createCompiler7, cycles, Engine, evolution, fileOf, git, keepScores, keptScores, nameOf, risk, rules, RULES_FILE, scoreAt, scoreHistory, Store, testRuns, together, unused, type Risk, type Score } from '@fnatlas/core';
+import { audit, compare, createCompiler7, cycles, drop, Engine, evolution, fileOf, git, keepScores, keptScores, nameOf, risk, rules, RULES_FILE, scoreAt, scoreHistory, Store, testRuns, together, unused, type Risk, type Score } from '@fnatlas/core';
 import { serve } from './serve.ts';
 import { TEXT, type Lang } from './text.ts';
 
@@ -50,11 +50,12 @@ export async function run(argv: string[], host: Host): Promise<number> {
     const cwd = path.resolve(host.cwd, opt.get('-C') ?? '.');
     if (!statSync(cwd, { throwIfNoEntry: false })?.isDirectory()) throw new Stop(T.noPlace(cwd));
     if (command === 'open') return host.open?.(path.resolve(cwd, rest[0] ?? '.')), 0;
-    if (!['risk', 'impact', 'path', 'unused', 'cycles', 'api', 'table', 'alerts', 'tests', 'serve', 'score', 'copies', 'rules', 'packages', 'todos', 'together', 'history'].includes(command)) throw new Stop(T.unknown(command));
+    if (!['risk', 'impact', 'path', 'unused', 'cycles', 'api', 'table', 'alerts', 'tests', 'serve', 'score', 'copies', 'rules', 'packages', 'todos', 'together', 'history', 'without', 'compare'].includes(command)) throw new Stop(T.unknown(command));
     const fail = opt.get('--fail-on');
     if (fail !== undefined && fail !== 'medium' && fail !== 'high') throw new Stop(T.badOption(`--fail-on ${fail}`));
 
-    const root = await git(cwd, ['rev-parse', '--show-toplevel']).then((s) => path.resolve(s.trim()), () => (['risk', 'tests', 'together', 'history'].includes(command) || (command === 'score' && (rest[0] || opt.has('--history'))) ? Promise.reject(new Stop(T.git)) : cwd));
+    const root = await git(cwd, ['rev-parse', '--show-toplevel']).then((s) => path.resolve(s.trim()), () => (['risk', 'tests', 'together', 'history', 'compare'].includes(command) || (command === 'score' && (rest[0] || opt.has('--history'))) ? Promise.reject(new Stop(T.git)) : cwd));
+    if (command === 'compare') return await versus(root, rest, opt, host, T);
     const store = host.db ? new Store(host.db(root)) : undefined;
     let told = false;
     const engine = await Engine.open(root, {
@@ -125,6 +126,17 @@ async function commands(command: string, args: string[], opt: Map<string, string
     host.out(label(id));
     affected(items);
     if (items.length < 2) host.out(T.none);
+    return 0;
+  }
+  if (command === 'without') {
+    const d = drop(graph, place(args[0], '<yer>'));
+    if (json) return print(d);
+    host.out(label(d.id));
+    list(T.breaks, d.uses.map((u) => `${paint(31, `${u.file}:${u.line}`)}  ${nameOf(u.id)} → ${nameOf(u.target)}${maybe(u.certain)}`));
+    list(`${T.lonely} (${T.maybe})`, d.lonely.map(label));
+    list(`${T.affected}, ${T.indirect}`, d.items.filter((i) => i.depth > 1).map((i) => label(i.id) + maybe(i.certain)));
+    list(T.tests, d.tests.map((t) => t.file + maybe(t.certain)));
+    if (!d.uses.length) host.out(T.free);
     return 0;
   }
   if (command === 'path') {
@@ -295,6 +307,26 @@ async function commands(command: string, args: string[], opt: Map<string, string
   list(T.changed, r.changed.map((c) => `${T.change[c.change]} ${label(c.id)}`));
   affected(r.items);
   list(T.tests, r.tests.map((t) => t.file + maybe(t.certain)));
+  return code;
+}
+
+/** İki branch'in karşılaştırılması; açık klasör taranmaz. Kesin sorun varsa çıkış kodu 1. */
+async function versus(root: string, args: string[], opt: Map<string, string>, host: Host, T: (typeof TEXT)[Lang]): Promise<number> {
+  if (!args[0]) throw new Stop(T.need('<branch>'));
+  if (!opt.has('--json')) host.err(T.scanning);
+  const r = await compare(root, args[0], args[1] ?? 'HEAD', { createCompiler: (d, g) => createCompiler7(d, g, host.compiler), exclude: host.exclude ?? [] });
+  const code = r.clashes.some((c) => c.certain && (c.kind === 'gone' || c.kind === 'call')) ? 1 : 0;
+  if (opt.has('--json')) return host.out(JSON.stringify(r, null, 2)), code;
+  const paint = (n: number, s: string): string => (host.color ? `\x1b[${n}m${s}\x1b[0m` : s), max = opt.has('--all') ? Infinity : 12;
+  for (const s of r.sides) host.out(`${paint(1, s.name)}: ${T.side(s.commits, s.files.length, s.changed.length, s.items.filter((i) => i.depth > 0).length)}`);
+  for (const kind of ['gone', 'call', 'same', 'touch'] as const) {
+    const some = r.clashes.filter((c) => c.kind === kind);
+    if (!some.length) continue;
+    host.out(`\n${paint(1, T.clash[kind])} (${some.length})`);
+    for (const c of some.slice(0, max)) host.out(`  ${r.sides[c.side].name}  ${fileOf(c.id)}:${c.line}  ${nameOf(c.id)}${c.kind === 'same' ? '' : ` → ${nameOf(c.target)}`}${c.params ? `  ${T.few(c.given!, need(c.params))}` : ''}${c.certain ? '' : `  ${paint(33, `(${T.maybe})`)}`}`);
+    if (some.length > max) host.out(`  ${paint(90, T.more(some.length - max))}`);
+  }
+  if (!r.clashes.length) host.out(T.noClash);
   return code;
 }
 

@@ -6,7 +6,7 @@ import { autoUpdater } from 'electron-updater';
 import { CHOICES, DEFAULT_SETTINGS, type AppEvent, type Kept, type Last, type Recent, type Settings, type UpdateState } from '../api.ts';
 import { compilerPath, data, readJson, repoDb } from './places.ts';
 import type { Fix } from '@fnatlas/core/model';
-import type { FromWorker, ScoreJob, ToWorker } from './worker.ts';
+import type { CompareJob, FromWorker, ScoreJob, ToWorker } from './worker.ts';
 
 const REPO = 'highlvmami/Fnatlas';
 const hidden = process.env.FNATLAS_HIDDEN === '1'; // testler pencereyi göstermeden çalışır
@@ -108,6 +108,29 @@ async function startScores(): Promise<void> {
   });
   w.postMessage({ type: 'scores', root, exclude: settings.exclude, compiler: compilerPath(), have: Object.fromEntries((known?.ok ?? []).filter((p) => p.known).map((p) => [p.hash, p.score])) } as ScoreJob);
 }
+/** Branch karşılaştırması da ayrı süreçtedir; yenisi başlayınca eskisi bırakılır. */
+let comparer: UtilityProcess | null = null;
+function stopCompare(): void {
+  const c = comparer;
+  comparer = null;
+  c?.kill();
+}
+function startCompare(a: string, b: string): void {
+  if (!root) return;
+  stopCompare();
+  const w = (comparer = utilityProcess.fork(path.join(__dirname, 'worker.mjs'), [], { serviceName: 'Fnatlas karşılaştırma', stdio: hidden ? 'inherit' : 'ignore' }));
+  w.on('message', (m: FromWorker) => {
+    if (comparer !== w || m.type !== 'compare') return;
+    if (m.state !== 'step') stopCompare();
+    send(m);
+  });
+  w.on('exit', () => {
+    if (comparer !== w) return;
+    comparer = null;
+    send({ type: 'compare', state: 'failed', message: 'worker' });
+  });
+  w.postMessage({ type: 'compare', root, a, b, exclude: settings.exclude, compiler: compilerPath() } satisfies CompareJob);
+}
 const post = (m: ToWorker): void => startWorker().postMessage(m);
 
 function openRepo(dir: string): void {
@@ -118,6 +141,7 @@ function openRepo(dir: string): void {
   win?.setTitle(`${name} · Fnatlas`);
   send({ type: 'opening', path: root, name });
   stopScores();
+  stopCompare();
   // Eski çözümleyici sürüyor olabilir; yeni repo temiz bir süreçte açılır.
   const old = worker;
   worker = null;
@@ -177,6 +201,10 @@ const api: Record<string, (...a: unknown[]) => unknown> = {
   stopScores() {
     if (scorer) (stopScores(), send({ type: 'score', state: 'stopped' }));
   },
+  startCompare(a, b) {
+    if ([a, b].every((x) => typeof x === 'string' && x.length > 0 && x.length < 200)) startCompare(a as string, b as string);
+  },
+  stopCompare: () => stopCompare(),
   stopTests: () => worker && post({ type: 'stopTests' }),
   terminal(install) {
     if (install === true && app.isPackaged) writeFileSync(shim(), shimText());
@@ -385,5 +413,6 @@ app.on('before-quit', (e) => {
   }
   root = null;
   stopScores();
+  stopCompare();
   worker?.kill();
 });

@@ -283,3 +283,11 @@ body.mini { grid-template-rows: 34px minmax(0, 1fr); background: var(--panel); b
 .diff { font: 12px/1.5 "Cascadia Mono", Consolas, monospace; overflow-x: auto; max-height: 340px; margin: 2px 16px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--raise); user-select: text; }
 .diff span { display: block; min-width: max-content; padding: 0 8px; height: 1.5em; }
 .diff .plus { background: color-mix(in srgb, var(--layer-tested) 20%, transparent); } .diff .minus { background: color-mix(in srgb, var(--layer-untested) 18%, transparent); } .diff .at { color: var(--muted); }
+
+/* Branch karşılaştırması */
+.pair { display: grid; gap: 8px; padding: 2px 14px 10px; }
+.pair label { display: grid; gap: 3px; color: var(--muted); }
+.pair select { width: 100%; min-width: 0; padding: 5px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--raise); color: var(--ink); }
+.pair .btn { justify-self: start; }
+.sect .swatch { width: 11px; height: 11px; border-radius: 3px; }
+.sect .swatch.churn { background: var(--layer-churn); } .sect .swatch.complexity { background: var(--layer-complexity); }
