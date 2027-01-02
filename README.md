@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img alt="Sürüm: 0.8.0 adayı" src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-0.8.0%20aday%C4%B1-F08700" />
+  <img alt="Sürüm: 0.9.0 adayı" src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-0.9.0%20aday%C4%B1-F08700" />
   <img alt="Platform: Windows" src="https://img.shields.io/badge/platform-Windows%20x64-1C2129" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178C6" />
   <img alt="Kod bilgisayarda kalır" src="https://img.shields.io/badge/kod-bilgisayar%C4%B1nda%20kal%C4%B1r-2E7D5B" />
@@ -18,7 +18,7 @@
 Fnatlas, bir kod reposunu gezilebilir, canlı bir haritaya çevirir. Bir dosyayı kaydedersin; değişen fonksiyon ve onu kullanan her yer haritada yanar.
 
 > [!NOTE]
-> İlk beş aşama ve 6. aşamanın ilk üç sürümü tamamlandı, ama henüz sürüm yayımlanmadı. O zamana kadar [kaynaktan derleyebilirsin](#kurulum). Yapılmamış özellikler aşağıda **planlanan** diye işaretli.
+> İlk altı aşama tamamlandı, ama henüz sürüm yayımlanmadı. O zamana kadar [kaynaktan derleyebilirsin](#kurulum). Yapılmamış özellikler aşağıda **planlanan** diye işaretli.
 
 ![Bir değişikliğin etkisi haritada yanıyor](docs/ekran-etki.png)
 
@@ -44,6 +44,8 @@ Fnatlas, bir kod reposunu gezilebilir, canlı bir haritaya çevirir. Bir dosyay�
 - **Notlar ve etiketler:** Haritadaki her yere not düşersin. Bilgisayarında kalır, istersen tek dosyaya aktarırsın.
 - **Rehberli tur:** Sıralı duraklarla projeyi yeni birine haritada anlatırsın.
 - **Çalışma kaydı:** Programını sen başlatınca çalıştırır, gerçekten çalışan fonksiyonları haritada oynatır. Değişken değerlerini okumaz. Kod analizinin bulamadığı çağrıları da gösterir.
+- **Birden çok repo:** Arayüz, sunucu ve ortak paket ayrı repolardaysa hepsini tek haritada açarsın. Etki repolar arasında da yanar.
+- **PR özeti:** İstediğin repoya eklediğin bir GitHub Action, her PR'ın neye dokunduğunu tek bir yorum olarak yazar.
 - **Paylaşma:** Haritayı tarayıcıda açılan tek bir HTML dosyası ya da görsel olarak kaydedersin. Kaynak kod yalnızca sen istersen girer.
 - **README şeması:** Klasörler arasındaki bağlantıları SVG ya da Mermaid olarak çizer.
 - **Mini pencere:** Üstte kalan küçük bir pencere son kaydın etkisini gösterir (`Ctrl M`).
@@ -75,6 +77,8 @@ Fnatlas, bir kod reposunu gezilebilir, canlı bir haritaya çevirir. Bir dosyay�
 ![Rehberli tur, notlu yerler ve durak açıklaması](docs/ekran-tur.png)
 
 ![Çalışma kaydı: gerçekten çalışan fonksiyonlar adım adım yanıyor](docs/ekran-kayit.png)
+
+![Üç repo tek haritada: ortak paketteki değişiklik sunucuyu ve arayüzü yakıyor](docs/ekran-coklu.png)
 
 Fnatlas'ın kendi kodu, `fnatlas diagram --svg` ile:
 
@@ -111,7 +115,7 @@ Hiçbir kod analizi her bağlantıyı bulamaz. Fnatlas emin olduğu ile tahmin e
 | **Olası** | kesikli çizgi | Birden çok aday var ya da ad çalışma anında kuruluyor |
 | **Çözülemeyen** | dosya başına sayı | Hedef bulunamadı; gizlenmez |
 
-### Ölçülen doğruluk (0.8.0)
+### Ölçülen doğruluk (0.9.0)
 
 18 küçük örnek projede, kod okunarak elle yazılmış 613 bağlantı:
 
@@ -156,7 +160,8 @@ Yol takibi ayrıca bir Express örneğinde ölçüldü: elle yazılmış 54 sat�
 | 6. İleri | 0.6 | "Silsem ne olur?", branch karşılaştırma, elle yerleştirme, notlar, rehberli tur | hazır, yayın bekliyor |
 | 6. aşamanın devamı | 0.7 | README şeması, tek HTML ve görsel olarak paylaşma | hazır, yayın bekliyor |
 | 6. aşamanın devamı | 0.8 | Çalışma anı kaydı | hazır, yayın bekliyor |
-| 6. aşamanın sonu | 0.9 → 1.0 | PR özeti, çoklu repo | planlanan |
+| 6. aşamanın sonu | 0.9 | PR özeti, çoklu repo | hazır, yayın bekliyor |
+| İlk kararlı sürüm | 1.0 | Temiz bir Windows'ta kurulum denemesi, son düzeltmeler | planlanan |
 | Yol takibi | 1.1 | React ve Next.js, Prisma, Drizzle ve Entity Framework, Python, Go ve C# sunucuları; koda yazılmış anahtar uyarısı | planlanan |
 | Güvenlik ve test | 1.2 | Python, Go ve C# testleri, olay ve kuyruk bağlantıları, denetlenmeyen veri, paket lisansları, commit öncesi uyarı | planlanan |
 | Düzenleme | 1.3 | Taşıma denemesi, büyük dosyayı bölme önerisi, ad değiştirme listesi | planlanan |
@@ -237,6 +242,7 @@ Ayarlar > Terminal komutu > Kur dedikten sonra yeni açtığın terminalde:
 | `fnatlas impact <yer>` | Bu yer değişse nereler etkilenir? |
 | `fnatlas without <yer>` | Bu yer silinse neler bozulur? |
 | `fnatlas diagram`, `fnatlas diagram --svg` | README için mimari şeması, Mermaid ya da SVG |
+| `fnatlas pr`, `fnatlas pr --base main` | PR yorumu olarak yazılacak etki özeti, Markdown |
 | `fnatlas compare <a> [b]` | İki branch birleşince çıkacak sorunlar; kesin olan varsa çıkış kodu 1 olur |
 | `fnatlas path <yer> <yer>` | İki yer arasındaki en kısa yol |
 | `fnatlas api <adres>` | Bir API adresinin düğmeden tabloya yolu; adres yazılmazsa bütün liste |
@@ -252,6 +258,31 @@ Ayarlar > Terminal komutu > Kur dedikten sonra yeni açtığın terminalde:
 | `fnatlas open` | Bu klasörün haritasını açar |
 
 `<yer>` bir ad, dosya, `dosya#ad` ya da `dosya:satır` olabilir. `--json` çıktıyı betikler için verir.
+
+### GitHub'da PR özeti
+
+Özet yalnızca bu dosyayı eklediğin repoda çalışır: `.github/workflows/fnatlas.yml`. Uygulamadaki Paylaş penceresinden de kopyalayabilirsin.
+
+```yaml
+name: Fnatlas
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  impact:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: highlvmami/Fnatlas@v0.9.0
+        with:
+          lang: tr
+```
+
+`fail-on: high` eklersen riskli PR'da denetim kalır. Çataldan gelen PR'larda özet yorum yerine iş özetine yazılır. GitHub Actions herkese açık repolarda ücretsizdir, özel repolarda aylık bir kullanım sınırı vardır. Action, 0.9.0 yayımlanınca kullanılabilir ve gerçek bir PR'da henüz denenmedi.
 
 ### Mimari kurallar
 

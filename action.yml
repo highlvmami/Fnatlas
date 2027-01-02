@@ -1,0 +1,39 @@
+name: Fnatlas PR summary
+description: Writes what a pull request touches as one comment. Runs only in repositories that add it by hand.
+author: highlvmami
+branding:
+  icon: map
+  color: orange
+inputs:
+  base:
+    description: Commit or branch to compare with. The default fits actions/checkout on pull_request events with fetch-depth 2.
+    default: HEAD^1
+  lang:
+    description: Language of the comment, tr or en.
+    default: en
+  fail-on:
+    description: Fail the check when the risk is medium or high. Empty never fails.
+    default: ''
+  comment:
+    description: Set to false to write only the job summary.
+    default: 'true'
+  token:
+    description: Token that may write pull request comments.
+    default: ${{ github.token }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: '24'
+    - shell: bash
+      working-directory: ${{ github.action_path }}
+      run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+    - shell: bash
+      run: node "$GITHUB_ACTION_PATH/action/run.mjs"
+      env:
+        FNATLAS_BASE: ${{ inputs.base }}
+        FNATLAS_LANG: ${{ inputs.lang }}
+        FNATLAS_FAIL_ON: ${{ inputs.fail-on }}
+        FNATLAS_COMMENT: ${{ inputs.comment }}
+        FNATLAS_TOKEN: ${{ inputs.token }}

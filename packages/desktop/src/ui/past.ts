@@ -11,6 +11,8 @@ type El = HTMLElement | null;
 type Rgb = [number, number, number];
 interface Deps {
   bridge: Bridge;
+  /** Birden çok repo açık. */
+  many: () => boolean;
   graph: () => Graph;
   row: (id: string, onclick: () => void, ...extra: El[]) => HTMLElement;
   flat: (name: Parameters<typeof icon>[0], label: string, onclick: () => void) => HTMLButtonElement;
@@ -118,7 +120,7 @@ export function pastTab(d: Deps): PastTab {
   }
   function timebox(): El[] {
     if (line === null) return [h('progress', { 'aria-label': t('risk.loading') })];
-    if (line === 'error') return [h('p', { class: 'note' }, t('past.none'))];
+    if (line === 'error') return [h('p', { class: 'note' }, t(d.many() ? 'past.multi' : 'past.none'))];
     const l = line, p = l.points[at], range = h('input', { type: 'range', min: '0', max: String(l.points.length), 'aria-label': t('past.title'), 'aria-valuetext': p ? `${d.day(p.time)}, ${p.subject}` : t('past.now'), oninput: () => (stop(), move(Number(range.value))) });
     range.value = String(at);
     const out: El[] = [

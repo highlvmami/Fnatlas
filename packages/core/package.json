@@ -1,11 +1,12 @@
 {
   "name": "@fnatlas/core",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
   "license": "MIT",
   "exports": {
     ".": "./src/index.ts",
+    "./files": "./src/files.ts",
     "./model": "./src/model.ts",
     "./graph": "./src/graph.ts",
     "./diagram": "./src/diagram.ts",

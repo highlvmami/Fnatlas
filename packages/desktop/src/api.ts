@@ -77,8 +77,11 @@ export interface Last {
 }
 
 export interface Recent {
+  /** Klasör; birden çok repoda klasörlerin ` + ` ile birleşimi. */
   path: string;
   name: string;
+  /** Birden çok repoda klasörler. */
+  dirs?: string[];
 }
 export type UpdateState =
   | { state: 'idle' | 'checking' | 'latest' | 'none' | 'private' | 'dev' }
@@ -87,7 +90,9 @@ export type UpdateState =
   | { state: 'error'; message: string };
 
 export type AppEvent =
-  | { type: 'opening'; path: string; name: string }
+  /** Kısa bir uyarı; key çeviri anahtarıdır. */
+  | { type: 'notice'; key: 'repo.apart' }
+  | { type: 'opening'; path: string; name: string; dirs: string[] }
   | { type: 'progress'; stage: 'list' | 'outline' | 'link' | 'save'; done: number; total: number }
   | { type: 'opened'; path: string; name: string; files: FileResult[]; impacts: Impact[]; fixes: Fix[]; kept: Kept | null; ms: number; cached: boolean }
   /** time: kaydın algılandığı an (Date.now) */
@@ -122,6 +127,9 @@ export interface Bridge {
     (method: 'init'): Promise<{ version: string; locale: string; /** Bir repo açılıyor. */ busy: boolean; settings: Settings; recents: Recent[]; update: UpdateState }>;
     (method: 'pickFolder' | 'checkUpdate' | 'installUpdate' | 'clearImpacts' | 'openReleases'): Promise<void>;
     (method: 'openRecent' | 'forgetRecent', path: string): Promise<void>;
+    /** Açık haritaya bir repo daha ekler; klasörü kullanıcı seçer. */
+    (method: 'addRepo'): Promise<void>;
+    (method: 'dropRepo', dir: string): Promise<void>;
     (method: 'recents'): Promise<Recent[]>;
     (method: 'source', file: string): Promise<string | null>;
     (method: 'openInEditor', file: string, line: number): Promise<boolean>;

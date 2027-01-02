@@ -69,10 +69,13 @@ export function blobs(root: string, names: string[]): Promise<(Buffer | null)[]>
 export interface ScanOptions {
   /** Kullanıcının eklediği .gitignore biçimindeki kalıplar. */
   exclude?: string[];
+  /** Birden çok repo: ortak klasöre göre yolları. Verilmezse kök tek repodur. */
+  repos?: string[];
 }
 
 /** Repodaki gösterilecek dosyalar, sıralı ve göreli. */
 export async function listFiles(root: string, opt: ScanOptions = {}): Promise<string[]> {
+  if (opt.repos) return (await Promise.all(opt.repos.map(async (r) => (await listFiles(path.join(root, r), { exclude: opt.exclude ?? [] })).map((f) => `${r}/${f}`)))).flat().sort();
   const extra = ignore().add(opt.exclude ?? []);
   let files: string[];
   try {
@@ -116,11 +119,26 @@ async function walk(root: string): Promise<string[]> {
 }
 
 /** Tek bir dosya .gitignore kapsamında mı? (Canlı izlemede yeni dosyalar için.) */
-export async function ignoredByGit(root: string, files: string[]): Promise<Set<string>> {
+export async function ignoredByGit(root: string, files: string[], repos?: string[]): Promise<Set<string>> {
+  if (repos) return new Set((await Promise.all(repos.map(async (r) => [...(await ignoredByGit(path.join(root, r), files.filter((f) => f.startsWith(r + '/')).map((f) => f.slice(r.length + 1))))].map((f) => `${r}/${f}`)))).flat());
   if (!files.length) return new Set();
   try {
     return new Set((await git(root, ['check-ignore', '-z', '--', ...files])).split('\0').filter(Boolean));
   } catch {
     return new Set(); // çıkış kodu 1: hiçbiri kapsamda değil
   }
+}
+
+/** Seçilen klasörlerin ortak üst klasörü ve ona göre yolları. Ayrı disklerdeyse ya da biri öbürünün içindeyse null. */
+export function shared(dirs: string[]): { root: string; repos: string[] } | null {
+  const all = [...new Map(dirs.map((d) => [path.resolve(d).toLowerCase(), path.resolve(d)])).values()];
+  if (all.length < 2) return null;
+  const inside = (a: string, b: string): boolean => { const r = path.relative(a, b); return !r.startsWith('..') && !path.isAbsolute(r); };
+  if (all.some((a) => all.some((b) => a !== b && inside(a, b)))) return null;
+  let root = path.dirname(all[0]!);
+  while (!all.every((d) => inside(root, d))) {
+    if (path.dirname(root) === root) return null;
+    root = path.dirname(root);
+  }
+  return { root, repos: all.map((d) => path.relative(root, d).replace(/\\/g, '/')).sort() };
 }

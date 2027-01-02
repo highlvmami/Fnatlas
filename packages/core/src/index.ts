@@ -5,7 +5,7 @@ export type { TableMode } from './sql.ts';
 export { Graph } from './graph.ts';
 export { Store } from './store.ts';
 export { createCompiler7 } from './compiler7.ts';
-export { isSecret, isShown, isCode, listFiles, git } from './files.ts';
+export { isSecret, isShown, isCode, listFiles, git, shared } from './files.ts';
 export { churn, coverage, dirty, testRuns, unused, type CoverageReport, type TestRun, type Unused } from './health.ts';
 export { affectedTests, cycles, isTest, testedBy, type Cycle } from './reach.ts';
 export { risk, type Risk } from './risk.ts';

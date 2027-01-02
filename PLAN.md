@@ -2,7 +2,7 @@
 
 > See what your change touches.
 
-**Durum:** onaylandı. 0.1.0, 0.2.0, 0.2.1, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0 ve 0.8.0 hazır, yayın onayı bekliyor; 6. aşama sürüyor (02.01.2027).
+**Durum:** onaylandı. 0.1.0, 0.2.0, 0.2.1, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0 ve 0.9.0 hazır, yayın onayı bekliyor; 6. aşama sürüyor (02.01.2027).
 
 Fnatlas bir kod reposunu gezilebilir, canlı bir 2B haritaya çeviren ücretsiz bir Windows programıdır. Bir dosya kaydedildiğinde değişikliğin dokunduğu yerler haritada yanar; bir düğmeden veritabanı tablosuna kadar giden yol izlenebilir.
 
@@ -63,9 +63,9 @@ Her aşama çalışan, test edilmiş ve kurulabilir bir sürümle biter. GitHub'
 | F5 | Svelte ve Vue | 4 | Bileşeni satırları kaymadan TypeScript'e eşleme | hazır |
 | G1 | VS Code eklentisi | 2 | Fonksiyon üstünde etki sayısı; "haritada göster" | hazır (0.2.0) |
 | G2 | `fnatlas` terminal komutu | 2 | Aynı çekirdek; programla birlikte kurulur | hazır (0.2.0) |
-| G3 | PR'a etki özeti | 6 | GitHub Action; yalnızca elle eklenen repoda | planlanan |
+| G3 | PR'a etki özeti | 6 | GitHub Action; yalnızca elle eklenen repoda | hazır (0.9.0), GitHub'da denenmedi |
 | G4 | Görsel ya da tek HTML paylaşımı | 6 | Harita PNG ya da HTML, şema SVG; kaynak kod sorusu varsayılan "hayır" | hazır (0.7.0) |
-| G5 | Çoklu repo | 6 | Repo en üst kutu olur; paket adları ve API adresleriyle bağlanır | planlanan |
+| G5 | Çoklu repo | 6 | Repo en üst kutu olur; paket adları ve API adresleriyle bağlanır | hazır (0.9.0) |
 | H1 | Sürüm kontrolü ve güncelleme | 1 | electron-updater ve GitHub Releases; erişilemiyorsa uyarı | hazır (0.1.0) |
 | H2 | Tema ve ayrıntılı ayarlar | 2 | Ayarlarda arama; iskelet ve açık/koyu tema 1. aşamada | hazır (0.2.0) |
 | H3 | Türkçe ve İngilizce arayüz | 2 | Metinler 1. aşamadan itibaren çeviri dosyasında tutulur | hazır (0.2.0) |
@@ -311,6 +311,11 @@ Kurallar düzeltilirken aynı projelere bakıldığı için bu sayılar başka p
 - **Haritaya bağlama:** TypeScript ve derlenmiş dosyalar kaynak haritasıyla asıl satıra götürülür. Tarayıcıdaki betik, içeriği repodaki dosyayla aynıysa bağlanır.
 - **Ne işe yarar:** Oynatmanın yanında iki liste verir: çalıştığı görülen "olası" bağlantılar ve kod analizinin bulamadığı gerçek çağrılar. Haritadaki "kesin" ve "olası" işaretleri kendiliğinden değişmez.
 
+### PR özeti ve çoklu repo (0.9.0)
+
+- **PR özeti (G3):** Repoya elle eklenen bir GitHub Action. PR'ın taban commit'iyle farkını `fnatlas pr` çıkarır, sonuç PR'da tek bir yoruma yazılır ve sonraki gönderimlerde o yorum güncellenir. Repodaki kod çalıştırılmaz. Kod adları yorumda yalnızca kod biçiminde yazılır, böylece bağlantı ya da bahsetme oluşturamaz. Çataldan gelen PR'da GitHub yorum izni vermez; özet o zaman yalnızca iş özetinde görünür.
+- **Çoklu repo (G5):** Açık haritaya repo eklenir ve çıkarılır, en son açılanlarda birlikte durur. Her repo kendi `.gitignore` kurallarıyla okunur; seçilmeyen komşu klasörler girmez. Repolar arası bağ iki yoldan kurulur: package.json'daki ad ve istek adresinin sunucudaki rotayla eşleşmesi. Etki, commit riski ve arama bütün repolarda birlikte çalışır.
+
 ## 7. Hız hedefleri
 
 Ölçüm bilgisayarı: i5-1235U, 8 GB RAM, Intel UHD, 1920×1080, 60 Hz. Gerçek ölçümler her sürümde bu tabloya eklenir.
@@ -439,6 +444,8 @@ LumoraSocial'daki kayıt süresi 0.2.1'deki 174 ms'den uzun; yükten mi yeni kod
 - G1, kurulu programın çözümleyicisini ayrı bir süreçte çalıştırır; program kurulu değilse çalışmaz, ikisi birlikte açıkken bellek kullanımı artar.
 - G1 önce `.vsix` dosyası olarak verilir. VS Code Marketplace yayını için repo sahibinin yayıncı hesabı açması gerekir.
 - **G3 "kotasız" kuralıyla kısmen çelişir:** GitHub Actions herkese açık repolarda ücretsizdir, özel repolarda aylık bir kullanım sınırı vardır. Bu özellik için kod zaten GitHub'dadır ve özet yine GitHub'da kalır.
+- G3 gerçek bir GitHub PR'ında ve Linux'ta henüz denenmedi; yorum yazma ve güncelleme yerel bir deneme sunucusuna karşı sınandı. Action, sürüm etiketi yayımlanınca kullanılabilir.
+- G5'te geçmiş, sağlık puanı geçmişi ve branch karşılaştırma tek repo ister. Repolar aynı diskte olmalı ve iç içe olmamalı.
 - GitHub Actions ile otomatik derleme için `gh` oturumuna `workflow` izni gerekir; o zamana kadar sürümler yerelde derlenir.
 - Yalnızca Windows x64.
 

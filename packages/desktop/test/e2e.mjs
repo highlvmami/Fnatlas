@@ -31,7 +31,7 @@ async function step(name, fn) {
     console.log(`✗ ${name}\n  ${e.message}`);
   }
 }
-const only = process.argv[2]; // --temel, --gecmis, --harita, --diller ya da hepsi
+const only = process.argv[2]; // --temel, --gecmis, --harita, --coklu, --diller ya da hepsi
 try {
   if (!only || only === '--temel') {
   ui = await launch();
@@ -325,6 +325,58 @@ try {
       assert.match(await text('#evolution .diff'), /\+ {2}let toplam = 3;/);
       assert.deepEqual(ui.errors, []);
     });
+  }
+  if (!only || only === '--coklu') {
+    const kok = path.join(work, 'coklu'), yaz = (f, s) => (mkdirSync(path.dirname(path.join(kok, f)), { recursive: true }), writeFileSync(path.join(kok, f), s));
+    yaz('ortak/package.json', '{"name":"@biz/ortak","main":"src/index.js"}');
+    yaz('ortak/src/index.js', 'export function bicim(x) {\n  return String(x);\n}\n');
+    yaz('sunucu/package.json', '{"name":"sunucu","type":"module","dependencies":{"express":"*","@biz/ortak":"*"}}');
+    yaz('sunucu/app.js', "import express from 'express';\nimport { bicim } from '@biz/ortak';\nconst app = express();\nfunction listele(req, res) {\n  res.json(bicim(1));\n}\napp.get('/api/urunler', listele);\napp.listen(3000);\n");
+    yaz('arayuz/src/urunler.js', "export async function yukle() {\n  return (await fetch('http://localhost:3000/api/urunler')).json();\n}\n");
+    yaz('arayuz/src/sayfa.js', "import { yukle } from './urunler.js';\nexport async function ciz() {\n  document.body.textContent = await yukle();\n}\n");
+    yaz('baska/x.js', 'export const x = 1;\n');
+    for (const r of ['ortak', 'sunucu', 'arayuz']) for (const a of [['init', '-q'], ['add', '-A'], ['commit', '-qm', 'ilk']]) execFileSync('git', ['-C', path.join(kok, r), '-c', 'user.name=deneme', '-c', 'user.email=deneme@example.com', ...a], { stdio: 'pipe' });
+    await ui?.close();
+    process.env.FNATLAS_PICK = path.join(kok, 'ortak');
+    ui = await launch({ args: [path.join(kok, 'arayuz'), path.join(kok, 'sunucu')] });
+    const bagli = (x, y) => ui.run(`__fnatlas.graph().allEdges().some(e => e.from === ${JSON.stringify(x)} && e.to === ${JSON.stringify(y)})`);
+    await step('iki repo tek haritada açılır, istek öbür repodaki koda bağlanır', async () => {
+      await ui.ready();
+      assert.ok(await bagli('arayuz/src/urunler.js#yukle', 'sunucu/app.js#listele'));
+      assert.deepEqual(await ui.run(`[...new Set([...__fnatlas.graph().results.keys()].map(f => f.split('/')[0]))].sort()`), ['arayuz', 'sunucu']);
+    });
+    await step('haritaya repo eklenir, paket adıyla bağlanır, kayıtta etkisi üç repoda yanar', async () => {
+      await ui.run(`document.querySelector('#repo').click()`);
+      await until('menü', async () => (await ui.run(`document.body.innerText`)).includes('Bu haritaya repo ekle'));
+      await ui.run(`[...document.querySelectorAll('.opt')].find(x => x.innerText.includes('Bu haritaya repo ekle')).click()`);
+      await until('üçüncü repo', () => ui.run(`__fnatlas.graph().has('ortak/src/index.js#bicim')`));
+      await ui.ready();
+      assert.ok(await bagli('sunucu/app.js#listele', 'ortak/src/index.js#bicim'));
+      await sleep(1500);
+      yaz('ortak/src/index.js', 'export function bicim(x) {\n  return String(x) + "!";\n}\n');
+      await until('etki', () => ui.run(`__fnatlas.map.items.some(i => i.id === 'arayuz/src/sayfa.js#ciz')`));
+      await ui.run(`__fnatlas.map.fit(false)`);
+      await sleep(500);
+      if (process.env.FNATLAS_SHOT) await ui.shot(process.env.FNATLAS_SHOT + '/coklu.png');
+    });
+    await step('commit riski bütün repolara bakar, geçmiş tek repo ister', async () => {
+      const r = await ui.run(`fnatlas.invoke('query', 'risk')`);
+      assert.deepEqual(r.ok.files, [{ path: 'ortak/src/index.js', status: 'changed' }]);
+      await ui.run(`__fnatlas.openTab('past')`);
+      await until('açıklama', async () => (await text('#side')).includes('Geçmiş tek repo açıkken gösterilir'));
+    });
+    await step('repo çıkarılır, açık olan klasör ikinci kez eklenmez', async () => {
+      const yol = JSON.stringify(path.join(kok, 'sunucu'));
+      await ui.run(`fnatlas.invoke('dropRepo', ${yol})`);
+      await until('iki repo', () => ui.run(`__fnatlas.graph().results.size > 0 && ![...__fnatlas.graph().results.keys()].some(f => f.startsWith('sunucu/'))`));
+      await ui.ready();
+      await ui.run(`fnatlas.invoke('dropRepo', ${JSON.stringify(path.join(kok, 'arayuz'))})`);
+      await until('tek repo', () => ui.run(`__fnatlas.graph().results.has('src/index.js')`));
+      await ui.ready();
+      await ui.run(`fnatlas.invoke('addRepo')`);
+      await until('uyarı', async () => (await ui.run(`document.body.innerText`)).includes('Bu klasör eklenemedi'));
+    });
+    await step('arayüzde hata yok', async () => assert.deepEqual(ui.errors, []));
   }
   if (!only || only === '--harita') {
     const kod = path.join(work, 'harita'), g = (...a) => execFileSync('git', ['-C', kod, '-c', 'user.name=deneme', '-c', 'user.email=deneme@example.com', '-c', 'core.autocrlf=false', ...a], { encoding: 'utf8', stdio: 'pipe' });

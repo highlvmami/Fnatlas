@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { brokenCalls, brokenNames } from './contract.ts';
 import type { Engine } from './engine.ts';
 import { git, isCode, isShown } from './files.ts';
@@ -26,7 +27,18 @@ const WIDE = 20;
 /** Çalışma klasörünün (ya da yalnızca hazırlanmış dosyaların) base'e göre etkisi. Hiçbir dosyaya yazılmaz. */
 export async function risk(engine: Engine, base = 'HEAD', staged = false): Promise<Risk> {
   if (!/^[\w./~^@{}-]+$/.test(base) || base.startsWith('-')) throw new Error('geçersiz karşılaştırma noktası');
-  const { root, graph } = engine;
+  const files: Risk['files'] = [], texts = new Map<string, string>();
+  for (const repo of engine.repos ?? ['']) {
+    const root = path.join(engine.root, repo), at = (f: string): string => (repo ? `${repo}/${f}` : f);
+    const shown = (await changedFiles(root, base, staged)).filter((f) => isShown(f.path)).sort((a, b) => a.path.localeCompare(b.path));
+    for (const [f, text] of await oldTexts(root, base, shown)) texts.set(at(f), text);
+    files.push(...shown.map((f) => ({ ...f, path: at(f.path) })));
+  }
+  const { old: _old, ...r } = assess(engine, files, texts);
+  return { base, ...r };
+}
+
+async function changedFiles(root: string, base: string, staged: boolean): Promise<Risk['files']> {
   const lines = async (args: string[]): Promise<string[]> => (await git(root, args)).split('\0').filter(Boolean);
   await git(root, ['rev-parse', '--git-dir']);
   let hasBase = true;
@@ -42,11 +54,7 @@ export async function risk(engine: Engine, base = 'HEAD', staged = false): Promi
     for (let i = 0; i + 1 < raw.length; i += 2) files.push({ status: raw[i] === 'A' ? 'added' : raw[i] === 'D' ? 'removed' : 'changed', path: raw[i + 1]! });
   } else for (const f of await lines(['ls-files', '-z', '--cached'])) files.push({ status: 'added', path: f });
   if (!staged) for (const f of await lines(['ls-files', '-z', '--others', '--exclude-standard'])) files.push({ status: 'added', path: f });
-  const shown = files.filter((f) => isShown(f.path)).sort((a, b) => a.path.localeCompare(b.path));
-
-  const texts = await oldTexts(root, base, shown);
-  const { old: _old, ...r } = assess(engine, shown, texts);
-  return { base, ...r };
+  return files;
 }
 
 /** Dosyaların base'teki hâli. */

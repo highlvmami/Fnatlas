@@ -5,7 +5,7 @@ import { audit, branches, churn, compare, coverage, createCompiler7, dirty, Engi
 import type { AppEvent, Kept } from '../api.ts';
 
 /** Çözümleme arayüzden ayrı bir süreçte yapılır; büyük repoda bile pencere donmaz. */
-export type ToWorker = { type: 'open'; root: string; name: string; db: string; exclude: string[]; compiler: string } | { type: 'source'; id: number; file: string } | { type: 'clearImpacts' } | { type: 'query'; id: number; name: string; args: unknown[] } | { type: 'runTests'; files: string[] } | { type: 'stopTests' } | { type: 'record'; job: RecordJob; recorder: string; hidden: boolean } | { type: 'stopRecord' } | { type: 'keep'; kept: Kept } | { type: 'setFixes'; fixes: Fix[] } | { type: 'keepScore'; hash: string; score: Score | null };
+export type ToWorker = { type: 'open'; root: string; repos: string[] | null; name: string; db: string; exclude: string[]; compiler: string } | { type: 'source'; id: number; file: string } | { type: 'clearImpacts' } | { type: 'query'; id: number; name: string; args: unknown[] } | { type: 'runTests'; files: string[] } | { type: 'stopTests' } | { type: 'record'; job: RecordJob; recorder: string; hidden: boolean } | { type: 'stopRecord' } | { type: 'keep'; kept: Kept } | { type: 'setFixes'; fixes: Fix[] } | { type: 'keepScore'; hash: string; score: Score | null };
 /** Ayrı süreçte: seçilmiş commit'lerin puanları. */
 export type ScoreJob = { type: 'scores'; root: string; exclude: string[]; compiler: string; have: Record<string, Score | null> };
 /** Ayrı süreçte: iki branch'in karşılaştırılması. */
@@ -16,7 +16,7 @@ const port = process.parentPort;
 const send = (m: FromWorker): void => port.postMessage(m);
 let engine: Engine | null = null;
 let store: Store | null = null;
-let watcher: FSWatcher | null = null;
+const watchers: FSWatcher[] = [];
 let queue: Promise<void> = Promise.resolve();
 const run = (job: () => Promise<void>): void => {
   queue = queue.then(job).catch((e: unknown) => {
@@ -86,7 +86,7 @@ async function query(name: string, args: unknown[]): Promise<unknown> {
   if (name === 'unused') return unused(e.root, e.graph, (f) => e.source(f));
   if (name === 'churn') return churn(e.root);
   if (name === 'audit') return audit(e);
-  if (name === 'dirty') return dirty(e.root);
+  if (name === 'dirty') return dirty(e.root, e.repos);
   if (name === 'recordings') return { scripts: scripts(e.root, e.graph), last: lastRecording() };
   if (name === 'coverage') return coverage(e.root, e.graph);
   throw new Error('bilinmeyen soru');
@@ -171,11 +171,11 @@ async function startRecord(job: RecordJob, recorder: string, headless: boolean):
 }
 const stopRecord = (): void => void (live && live !== 'starting' && live.stop());
 
-function follow(root: string): void {
-  watcher = watch(root, { recursive: true }, (event, name) => {
+function follow(root: string, repo = ''): void {
+  const watcher = watch(path.join(root, repo), { recursive: true }, (event, name) => {
     if (name === null) rescan = true; // bildirim kuyruğu taştı
     else {
-      const f = name.replace(/\\/g, '/');
+      const f = (repo && repo + '/') + name.replace(/\\/g, '/');
       if (/(?:^|\/)(?:\.git|node_modules)(?:\/|$)/.test(f)) return;
       if (isShown(f)) changed.add(f);
       else if (event === 'rename' && !/\.[^/]+$/.test(f)) rescan = true; // klasör eklendi, taşındı ya da silindi
@@ -185,6 +185,7 @@ function follow(root: string): void {
     touched();
   });
   watcher.on('error', (e) => send({ type: 'failed', message: e.message }));
+  watchers.push(watcher);
 }
 
 async function scoreAll(j: ScoreJob): Promise<void> {
@@ -225,14 +226,15 @@ port.on('message', ({ data }: { data: ToWorker | ScoreJob | CompareJob }) => {
     const { id, name, args } = data, past = PAST[name];
     if (past && engine) {
       const e = engine;
-      return void past(e, args).then((ok) => ({ ok }), (x: unknown) => ({ error: x instanceof Error ? x.message.split('\n')[0]! : String(x) })).then((value) => send({ type: 'reply', id, value }));
+      // Geçmiş tek bir repoya aittir; ortak klasör başka bir git deposunun içinde olabilir, ona bakılmaz.
+      return void (e.repos ? Promise.reject(new Error('multi')) : past(e, args)).then((ok) => ({ ok }), (x: unknown) => ({ error: x instanceof Error ? x.message.split('\n')[0]! : String(x) })).then((value) => send({ type: 'reply', id, value }));
     }
     // Kayıtla aynı sıraya girer; yarım kalmış bir harita sorgulanmaz.
     queue = queue.then(async () => send({ type: 'reply', id, value: await query(name, args).then((ok) => ({ ok }), (e: unknown) => ({ error: e instanceof Error ? e.message.split('\n')[0]! : String(e) })) }));
     return;
   }
   run(async () => {
-    watcher?.close();
+    for (const w of watchers.splice(0)) w.close();
     engine?.close();
     engine = null;
     const t = performance.now();
@@ -243,13 +245,14 @@ port.on('message', ({ data }: { data: ToWorker | ScoreJob | CompareJob }) => {
       createCompiler: (root, groups) => createCompiler7(root, groups, data.compiler),
       store,
       exclude: data.exclude,
+      ...(data.repos ? { repos: data.repos } : {}),
       onProgress: (p) => {
         scanned ||= p.stage !== 'list';
         send({ type: 'progress', ...p });
       },
     });
     send({ type: 'opened', path: data.root, name: data.name, files: [...engine.graph.results.values()].map(slim), impacts: store.impacts(), fixes: store.fixes(), kept: kept(store), ms: Math.round(performance.now() - t), cached: !scanned });
-    follow(data.root);
+    for (const r of data.repos ?? ['']) follow(data.root, r);
     // Önbellekten açıldıysa derleyici şimdi ısınır; ilk kayıt beklemez.
     setTimeout(() => run(async () => engine?.warm()), 300);
   });

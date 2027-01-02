@@ -246,7 +246,8 @@ export function testRuns(root: string, tests: string[]): { runs: TestRun[]; unkn
 }
 
 /** Son commit'ten beri değişen dosyalar. Git yoksa ya da henüz commit yoksa boş. */
-export async function dirty(root: string): Promise<string[]> {
+export async function dirty(root: string, repos?: string[] | null): Promise<string[]> {
+  if (repos) return (await Promise.all(repos.map(async (r) => (await dirty(path.join(root, r))).map((f) => `${r}/${f}`)))).flat().sort();
   const list = async (args: string[]): Promise<string[]> => (await git(root, args)).split('\0').filter(Boolean);
   try {
     const all = [...(await list(['diff', '--name-only', '-z', '--no-renames', '--no-ext-diff', '--no-textconv', '--relative', 'HEAD', '--'])), ...(await list(['ls-files', '-z', '--others', '--exclude-standard']))];

@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version: 0.8.0 candidate" src="https://img.shields.io/badge/version-0.8.0%20candidate-F08700" />
+  <img alt="Version: 0.9.0 candidate" src="https://img.shields.io/badge/version-0.9.0%20candidate-F08700" />
   <img alt="Platform: Windows" src="https://img.shields.io/badge/platform-Windows%20x64-1C2129" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178C6" />
   <img alt="Code stays on your machine" src="https://img.shields.io/badge/code-stays%20on%20your%20machine-2E7D5B" />
@@ -18,7 +18,7 @@
 Fnatlas turns a code repository into a live map you can explore. Save a file, and the function you changed lights up along with everything that uses it.
 
 > [!NOTE]
-> The first five stages and the first three releases of stage 6 are finished, but no version has been released yet. Until then you can [build it from source](#installation). Anything not built yet is marked **planned** below. The interface is available in English and Turkish; the screenshots show Turkish.
+> The first six stages are finished, but no version has been released yet. Until then you can [build it from source](#installation). Anything not built yet is marked **planned** below. The interface is available in English and Turkish; the screenshots show Turkish.
 
 ![The impact of a change lighting up on the map](docs/ekran-etki.png)
 
@@ -44,6 +44,8 @@ Fnatlas turns a code repository into a live map you can explore. Save a file, an
 - **Notes and tags:** Attach a note to any place on the map. Notes stay on your computer, and you can export them to a single file.
 - **Guided tours:** Walk someone new through the project, stop by stop on the map.
 - **Run recording:** Runs your program when you start it and plays the functions that really ran on the map. It never reads variable values. It also shows calls that code analysis could not find.
+- **Several repositories:** Open the front end, the server and a shared package on one map even if they live in separate repositories. Impact crosses between them.
+- **PR summary:** A GitHub Action you add to a repository writes what each pull request touches as one comment.
 - **Sharing:** Save the map as one HTML file that opens in any browser, or as an image. Source code goes in only if you ask for it.
 - **README diagram:** Draws the connections between folders as SVG or Mermaid.
 - **Mini window:** A small always-on-top window shows the impact of the last save (`Ctrl M`).
@@ -75,6 +77,8 @@ Fnatlas turns a code repository into a live map you can explore. Save a file, an
 ![A guided tour with notes on the map](docs/ekran-tur.png)
 
 ![Run recording: the functions that really ran light up step by step](docs/ekran-kayit.png)
+
+![Three repositories on one map: a change in the shared package lights the server and the front end](docs/ekran-coklu.png)
 
 Fnatlas's own code, drawn with `fnatlas diagram --svg`:
 
@@ -111,7 +115,7 @@ No code analysis finds every connection. Fnatlas separates what it is sure of fr
 | **Possible** | dashed line | There are several candidates, or the name is built at run time |
 | **Unresolved** | a count per file | No target was found, and that is not hidden |
 
-### Measured accuracy (0.8.0)
+### Measured accuracy (0.9.0)
 
 613 connections, written down by hand from reading the code of 18 small sample projects:
 
@@ -156,7 +160,8 @@ The samples are small on purpose, and results on real code can be lower. A real 
 | 6. Advanced | 0.6 | "What if I delete this?", branch comparison, arranging by hand, notes, guided tours | ready, awaiting release |
 | Stage 6, continued | 0.7 | README diagram, sharing as one HTML file or an image | ready, awaiting release |
 | Stage 6, continued | 0.8 | Run recording | ready, awaiting release |
-| Stage 6, final part | 0.9 → 1.0 | PR summary, multiple repos | planned |
+| Stage 6, final part | 0.9 | PR summary, multiple repos | ready, awaiting release |
+| First stable release | 1.0 | Install trial on a clean Windows, final fixes | planned |
 | Path tracing | 1.1 | React and Next.js, Prisma, Drizzle and Entity Framework, Python, Go and C# servers; warnings for keys written in code | planned |
 | Security and tests | 1.2 | Python, Go and C# tests, event and queue links, unchecked input, package licences, pre-commit warning | planned |
 | Editing | 1.3 | Trial moves, suggestions for splitting large files, rename lists | planned |
@@ -237,6 +242,7 @@ Choose Settings > Terminal command > Install, then open a new terminal:
 | `fnatlas impact <place>` | What would a change here affect? |
 | `fnatlas without <place>` | What would break if this were deleted? |
 | `fnatlas diagram`, `fnatlas diagram --svg` | Architecture diagram for a README, as Mermaid or SVG |
+| `fnatlas pr`, `fnatlas pr --base main` | Impact summary to post on a pull request, as Markdown |
 | `fnatlas compare <a> [b]` | Trouble when two branches merge; exit code 1 if any is certain |
 | `fnatlas path <place> <place>` | Shortest path between two places |
 | `fnatlas api <address>` | A route's path from button to table; without an address, the full list |
@@ -252,6 +258,31 @@ Choose Settings > Terminal command > Install, then open a new terminal:
 | `fnatlas open` | Opens this folder's map |
 
 `<place>` can be a name, a file, `file#name` or `file:line`. `--json` prints output for scripts.
+
+### PR summary on GitHub
+
+The summary runs only in repositories where you add this file: `.github/workflows/fnatlas.yml`. You can also copy it from the Share dialog in the app.
+
+```yaml
+name: Fnatlas
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  impact:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: highlvmami/Fnatlas@v0.9.0
+        with:
+          lang: en
+```
+
+Add `fail-on: high` to fail the check on risky pull requests. On pull requests from forks the summary goes to the job summary instead of a comment. GitHub Actions is free for public repositories and has a monthly limit for private ones. The action works once 0.9.0 is released and has not been tried on a real pull request yet.
 
 ### Architecture rules
 

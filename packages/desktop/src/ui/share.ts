@@ -14,10 +14,30 @@ export interface ShareDeps {
   fixes: readonly Fix[];
   book: Notebook;
   title: string;
+  version: string;
   lang: Lang;
   source: (file: string) => Promise<string | null>;
   say: (text: string) => void;
 }
+
+/** PR özetini açan iş akışı. Repoya kullanıcı kendisi ekler. */
+export const workflow = (version: string, lang: Lang): string => `name: Fnatlas
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  impact:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: highlvmami/Fnatlas@v${version}
+        with:
+          lang: ${lang}
+`;
 
 /** Paylaşılacak tek dosya. */
 export async function sharedPage(d: ShareDeps, o: { code: boolean; notes: boolean }): Promise<string> {
@@ -75,6 +95,8 @@ export function openShare(d: ShareDeps): void {
       h('section', {}, h('h3', {}, t('share.scheme')), h('p', {}, t('share.schemeHelp')), preview, h('label', { class: 'check' }, tests, t('share.tests')), h('div', { class: 'acts' },
         button(t('share.copy'), () => void d.bridge.invoke('copy', '```mermaid\n' + mermaid(scheme(), files) + '```\n').then(() => (state.textContent = t('share.copied')))),
         button(t('share.saveSvg'), (b) => void save(b, `${name}-sema.svg`, async () => picture())))),
+      h('section', {}, h('h3', {}, t('share.pr')), h('p', {}, t('share.prHelp')), h('div', { class: 'acts' },
+        button(t('share.prCopy'), () => void d.bridge.invoke('copy', workflow(d.version, d.lang)).then(() => (state.textContent = t('share.prCopied')))))),
     ),
     state,
   );

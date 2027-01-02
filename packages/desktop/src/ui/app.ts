@@ -36,7 +36,7 @@ setLang(langOf(start.settings));
 let graph = new Graph();
 let settings = start.settings;
 let update: UpdateState = start.update;
-let repo: { path: string; name: string } | null = null;
+let repo: { path: string; name: string; dirs: string[] } | null = null;
 let impacts: Impact[] = [];
 /** Haritada yanan sonuç: gerçek bir kayıt ya da "değişse ne etkilenir?" denemesi. */
 let shown: { /** Kontrol listesinin anahtarı. */ key: string; impact: Impact | null; title: string; items: ImpactItem[]; removed: string[]; broken: Broken[]; /** "Silsem ne olur?" denemesi. */ drop?: Drop } | null = null;
@@ -153,6 +153,8 @@ async function toggleRepoMenu(): Promise<void> {
   const close = (f: () => void) => () => ((repoMenu.hidden = true), f());
   repoMenu.replaceChildren(
     h('button', { class: 'opt', onclick: close(() => void bridge.invoke('pickFolder')) }, t('repo.openOther')),
+    ...(repo && opened ? [h('button', { class: 'opt', onclick: close(() => void bridge.invoke('addRepo')) }, t('repo.add'))] : []),
+    ...(repo && repo.dirs.length > 1 ? [h('hr'), ...repo.dirs.map((d) => { const n = d.split(/[\\/]/).pop()!; return h('button', { class: 'opt', title: d, onclick: close(() => void bridge.invoke('dropRepo', d)) }, h('span', {}, t('repo.drop', { name: n })), h('small', {}, '\u200e' + d)); })] : []),
     ...(recents.length ? [h('hr')] : []),
     ...recents.map((r) => h('button', { class: 'opt', title: r.path, onclick: close(() => void bridge.invoke('openRecent', r.path)) }, h('span', {}, r.name), h('small', {}, '\u200e' + r.path))),
   );
@@ -828,7 +830,7 @@ const notes: Notes = notesTab({
   changed: () => map.setPins(new Map(Object.entries(notes.notes()).map(([id, n]) => [id, n.tags]))),
 });
 const sharing = (): ShareDeps => ({
-  bridge, graph, map, fixes, source, say, title: repo?.name ?? 'repo', lang: langOf(settings),
+  bridge, graph, map, fixes, source, say, version: start.version, title: repo?.name ?? 'repo', lang: langOf(settings),
   book: { notes: notes.notes(), tours: notes.tours(), moves: map.moves as Record<string, [number, number]> },
 });
 const runs: RunView = runView({
@@ -858,7 +860,7 @@ const comparing: CompareView = compareView({
 // ---- geçmiş ----
 let pastGraph: Graph | null = null, pastPaint: ((b: Box) => Tint | null) | null = null, today: { x: number; y: number; z: number; w: number; h: number } | null = null;
 const past: PastTab = pastTab({
-  bridge, graph: () => graph, row, flat, long, goTo, day, light: lightPlaces, again: () => {
+  many: () => (repo?.dirs.length ?? 1) > 1, bridge, graph: () => graph, row, flat, long, goTo, day, light: lightPlaces, again: () => {
     if (tab === 'past') renderLeft();
     else if (selected && !selected.includes('#')) renderPartners();
   },
@@ -1091,12 +1093,15 @@ const shape = (f: { symbols: { id: string; line: number; endLine: number }[] } |
 let refreshTimer = 0;
 function onEvent(e: AppEvent): void {
   switch (e.type) {
+    case 'notice':
+      say(t(e.key));
+      return hint(t(e.key), 6000);
     case 'opening':
       opened = false;
       arrange(false);
       notes.stop();
       runs.reset();
-      repo = { path: e.path, name: e.name };
+      repo = { path: e.path, name: e.name, dirs: e.dirs };
       repoButton.firstElementChild!.textContent = e.name;
       stopPath();
       trail = [];

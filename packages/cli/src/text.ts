@@ -24,6 +24,7 @@ export const TEXT = {
   todos                Koddaki TODO, FIXME, HACK ve XXX notları
   together [dosya]     Hep birlikte değişen dosyalar
   diagram [--svg]      README için mimari şeması (Mermaid ya da SVG); --tests testleri de sayar
+  pr [--base HEAD^1]   PR yorumu olarak yazılacak etki özeti (Markdown)
   history <yer>        Fonksiyonun geçmişi; --diff değişen satırları da yazar
   open [klasör]        Haritayı aç
 
@@ -49,6 +50,14 @@ Ortak seçenekler: --json, --all (listeleri kısaltma), -C <klasör>, --lang tr|
     breaks: 'Bozulacak yerler', lonely: 'Başka kullananı kalmayacak', free: 'Bunu kullanan başka yer bulunmadı. Dinamik kullanım görülemez.',
     clash: { gone: 'Silinen yeri kullananlar', call: 'Uymayan çağrılar', same: 'İkisinin de değiştirdiği', touch: 'Göz atılacak yerler' }, noClash: 'Çakışan yer bulunmadı.',
     side: (c: number, f: number, n: number, i: number) => `${c} commit, ${f} dosyada ${n} değişiklik, ${i} etkilenen yer`,
+    pr: {
+      title: 'Bu PR neye dokunuyor', none: 'Kodun davranışını değiştiren bir şey bulunmadı.',
+      level: { none: '', low: 'Risk düşük.', medium: 'Risk orta.', high: 'Risk yüksek.' },
+      why: { broken: 'Yeni tanıma uymayan çağrı var.', 'maybe-broken': 'Yeni tanıma uymuyor olabilecek çağrı var.', untested: 'Testten ulaşılamayan değişiklik var.', wide: 'Etkisi geniş.' },
+      counts: (f: number, c: number, n: number, sure: number, may: number) => `${f} dosyada ${c} fonksiyon ya da tür değişti. ${n} yer etkileniyor (${sure} kesin, ${may} olası).`,
+      broken: 'Kırılan çağrılar', untested: 'Testi bulunamayan değişiklikler', changed: 'Değişenler', affected: 'Etkilenen yerler', tests: 'Çalıştırılması iyi olacak testler', line: 'satır', more: (n: number) => `… ${n} tane daha`,
+      change: { added: 'eklendi', changed: 'değişti', removed: 'silindi' }, foot: 'Fnatlas kodu çalıştırmadan okuyarak çıkardı. Dinamik çağrılar görünmeyebilir.',
+    },
     maybe: 'olası',
     more: (n: number) => `… ${n} tane daha (--all)`,
     noPath: 'Aralarında bağlantı yolu bulunamadı.',
@@ -90,6 +99,7 @@ Ortak seçenekler: --json, --all (listeleri kısaltma), -C <klasör>, --lang tr|
   todos                TODO, FIXME, HACK and XXX notes in the code
   together [file]      Files that keep changing together
   diagram [--svg]      Architecture diagram for a README (Mermaid or SVG); --tests counts tests too
+  pr [--base HEAD^1]   Impact summary to post on a pull request (Markdown)
   history <place>      History of a function; --diff prints the changed lines
   open [folder]        Open the map
 
@@ -115,6 +125,14 @@ Common options: --json, --all (don't shorten lists), -C <folder>, --lang tr|en, 
     breaks: 'Places that would break', lonely: 'Left without other users', free: "Nothing else seems to use this. Dynamic use can't be seen.",
     clash: { gone: 'Uses of something deleted', call: 'Calls that no longer fit', same: 'Changed by both', touch: 'Worth a look' }, noClash: 'No conflicting places found.',
     side: (c: number, f: number, n: number, i: number) => `${c} commits, ${n} changes in ${f} files, ${i} places affected`,
+    pr: {
+      title: 'What this PR touches', none: 'Nothing that changes how the code behaves was found.',
+      level: { none: '', low: 'Low risk.', medium: 'Medium risk.', high: 'High risk.' },
+      why: { broken: 'Some calls no longer match the new definition.', 'maybe-broken': 'Some calls may no longer match the new definition.', untested: 'Some changes are not reached by any test.', wide: 'It reaches many places.' },
+      counts: (f: number, c: number, n: number, sure: number, may: number) => `${c} functions or types changed in ${f} files. ${n} places are affected (${sure} certain, ${may} possible).`,
+      broken: 'Broken calls', untested: 'Changes without a test', changed: 'Changed', affected: 'Affected places', tests: 'Tests worth running', line: 'line', more: (n: number) => `… ${n} more`,
+      change: { added: 'added', changed: 'changed', removed: 'removed' }, foot: 'Fnatlas read the code without running it. Dynamic calls may be missing.',
+    },
     maybe: 'possible',
     more: (n: number) => `… ${n} more (--all)`,
     noPath: 'No chain of connections between them.',

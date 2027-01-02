@@ -119,3 +119,10 @@ Hazırlık (30.12.2026)
 - En uzun süren ve en çok çalışan fonksiyonlar listelenir.
 - Çalıştığı görülen "olası" bağlantılar ve kod analizinin bulamadığı çağrılar ayrı ayrı gösterilir.
 - Değişken değerleri, adres parametreleri ve istek içerikleri kaydedilmez. Son kayıt bilgisayarında saklanır.
+
+0.9.0 (hazırlanıyor)
+- Birden çok repo tek haritada açılır. Soldaki repo menüsünden "Bu haritaya repo ekle" ile eklenir, aynı menüden çıkarılır.
+- Ayrı repolar paket adı ve API adresiyle bağlanır; bir repodaki değişikliğin öbür repolardaki etkisi yanar.
+- Birden çok repo açıkken geçmiş ve branch karşılaştırma çalışmaz; bunlar için tek repo açılır.
+- GitHub'da PR özeti: istediğin repoya eklediğin bir dosyayla, her PR'ın neye dokunduğu tek bir yorum olarak yazılır. Paylaş penceresinden kopyalanır. Kullanılabilmesi için bu sürümün yayımlanması gerekir.
+- Yeni terminal komutu: fnatlas pr

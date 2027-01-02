@@ -558,5 +558,13 @@
   "run.proved": "Çalıştığı görülen olası bağlantılar",
   "run.provedNote": "Haritada \"olası\" görünen bu çağrılar kayıt sırasında gerçekten yapıldı.",
   "run.missed": "Haritada olmayan çağrılar",
-  "run.missedNote": "Kod analizi bunları bulamamış. Kaydedicinin gördüğü gerçek çağrılardır."
+  "run.missedNote": "Kod analizi bunları bulamamış. Kaydedicinin gördüğü gerçek çağrılardır.",
+  "repo.add": "Bu haritaya repo ekle…",
+  "repo.drop": "{name} haritadan çıkar",
+  "repo.apart": "Bu klasör eklenemedi: biri öbürünün içinde, aynı klasör ya da başka bir diskte.",
+  "past.multi": "Geçmiş tek repo açıkken gösterilir. Birden çok repo açıkken harita bugünkü hâliyle gezilir.",
+  "share.pr": "GitHub'da PR özeti",
+  "share.prHelp": "Her PR'a neyin etkilendiğini tek bir yorum olarak yazar. Yalnızca bu dosyayı eklediğin repoda çalışır: .github/workflows/fnatlas.yml",
+  "share.prCopy": "İş akışı dosyasını kopyala",
+  "share.prCopied": "Kopyalandı. Repoda .github/workflows/fnatlas.yml dosyasına yapıştır."
 }

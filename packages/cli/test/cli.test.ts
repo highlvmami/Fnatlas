@@ -1,5 +1,6 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import http from 'node:http';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -110,3 +111,54 @@ test('api, table, alerts ve silinen adres', async () => {
   writeFileSync(f, readFileSync(f, 'utf8').replace("'/users/:id/role'", "'/users/:id/rol'"));
   expect((await at('risk')).out).toContain('PATCH /api/admin/users/…/role isteğinin sunucuda karşılığı kalmadı  (olası)');
 }, 30000);
+test('PR özeti: tek yorum yazılır ve sonra güncellenir, adlar biçimi bozamaz', async () => {
+  const git = (...x: string[]): unknown => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...x], { cwd: dir, stdio: 'pipe' });
+  git('add', '-A'), git('commit', '-qm', 'önce', '--allow-empty');
+  const at = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: dir, encoding: 'utf8' }).trim();
+  write('sil.js', 'export function sil(a) { return a; }\n'), write('kullan.js', "import { sil } from './sil.js';\nexport const kullan = () => sil(1);\n");
+  git('add', '-A'), git('commit', '-qm', 'taban');
+  write('sil.js', "export function sil(a, b) { return a + b; }\nexport class X { '`@biri` <img src=x>'() { return 1; } }\n");
+  git('add', '-A'), git('commit', '-qm', 'pr');
+  const p = await cli('pr');
+  expect(p.code).toBe(0);
+  expect(p.out).toMatch(/^<!-- fnatlas-pr -->\n## Bu PR neye dokunuyor/);
+  expect(p.out).toContain('`kullan` `kullan.js:2`');
+  expect(p.out).not.toContain('<img');
+  expect(p.out).not.toMatch(/`@biri`/);
+  expect((await cli('pr', '--fail-on', 'medium', '--lang', 'en')).code).toBe(1);
+
+  const seen: { method: string; url: string; auth: string | undefined; body: string }[] = [], comments: { id: number; user: { type: string }; body: string }[] = [{ id: 1, user: { type: 'User' }, body: '<!-- fnatlas-pr --> taklit' }];
+  let refuse = false;
+  const server = http.createServer((q, s) => {
+    let body = '';
+    q.on('data', (d) => (body += d)).on('end', () => {
+      seen.push({ method: q.method!, url: q.url!, auth: q.headers.authorization, body });
+      if (refuse && q.method !== 'GET') return void s.writeHead(403).end('{}');
+      if (q.method === 'POST') comments.push({ id: 2, user: { type: 'Bot' }, body: JSON.parse(body).body });
+      s.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(q.method === 'GET' ? comments : {}));
+    });
+  });
+  await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
+  const event = path.join(dir, '.git', 'olay.json'), sum = path.join(dir, '.git', 'ozet.md');
+  writeFileSync(event, '{"pull_request":{"number":7}}');
+  const action = (fail = ''): Promise<{ code: number | null; out: string }> => new Promise((ok) => {
+    const c = spawn(process.execPath, [path.resolve(import.meta.dirname, '../../../action/run.mjs')], { cwd: dir, env: { ...process.env, GITHUB_WORKSPACE: dir, GITHUB_REPOSITORY: 'a/b', GITHUB_EVENT_PATH: event, GITHUB_STEP_SUMMARY: sum, GITHUB_API_URL: `http://127.0.0.1:${(server.address() as net.AddressInfo).port}`, FNATLAS_TOKEN: 'deneme', FNATLAS_LANG: 'tr', FNATLAS_FAIL_ON: fail } });
+    let out = '';
+    c.stdout.on('data', (d) => (out += d)), c.stderr.on('data', (d) => (out += d));
+    c.on('close', (code) => ok({ code, out }));
+  });
+  try {
+    expect(await action()).toMatchObject({ code: 0 });
+    expect(await action('medium')).toMatchObject({ code: 1 });
+    expect(seen.filter((x) => x.method !== 'GET').map((x) => `${x.method} ${x.url}`)).toEqual(['POST /repos/a/b/issues/7/comments', 'PATCH /repos/a/b/issues/comments/2']);
+    expect(seen.every((x) => x.auth === 'Bearer deneme')).toBe(true);
+    refuse = true;
+    const r = await action();
+    expect(r.code).toBe(0);
+    expect(r.out).toContain('::warning::');
+    expect(readFileSync(sum, 'utf8')).toContain('Bu PR neye dokunuyor');
+  } finally {
+    server.close();
+    git('reset', '-q', '--hard', at);
+  }
+}, 60_000);

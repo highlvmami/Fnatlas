@@ -53,6 +53,10 @@ export class Engine {
     this.keep = opt.store ?? null;
   }
 
+  get repos(): string[] | null {
+    return this.opt.repos ?? null;
+  }
+
   static async open(root: string, opt: EngineOptions): Promise<Engine> {
     const e = new Engine(root, opt);
     await e.scan();
@@ -223,7 +227,7 @@ export class Engine {
     this.start();
     const rel = [...new Set(paths.map((p) => p.replace(/\\/g, '/')))].filter(isShown);
     const maybeNew = rel.filter((f) => !this.known.has(f) && existsSync(path.join(this.root, f)));
-    const ignored = await ignoredByGit(this.root, maybeNew);
+    const ignored = await ignoredByGit(this.root, maybeNew, this.opt.repos);
     const allowed = new Set(maybeNew.length ? await listFiles(this.root, this.opt) : []);
     const created = maybeNew.filter((f) => !ignored.has(f) && allowed.has(f));
     const deleted: string[] = [], changed: string[] = [];

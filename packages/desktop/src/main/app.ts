@@ -5,6 +5,7 @@ import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, net,
 import { autoUpdater } from 'electron-updater';
 import { CHOICES, DEFAULT_SETTINGS, type AppEvent, type Kept, type Last, type Recent, type Settings, type UpdateState } from '../api.ts';
 import { compilerPath, data, readJson, repoDb } from './places.ts';
+import { shared } from '@fnatlas/core/files';
 import type { RecordJob } from '@fnatlas/core';
 import type { Fix } from '@fnatlas/core/model';
 import type { CompareJob, FromWorker, ScoreJob, ToWorker } from './worker.ts';
@@ -94,7 +95,7 @@ function stopScores(): void {
   s?.kill();
 }
 async function startScores(): Promise<void> {
-  if (scorer || !root) return;
+  if (scorer || !root || multi()) return;
   const at = root, known = (await ask({ type: 'query', name: 'scores', args: [] })) as { ok?: { hash: string; score: unknown; known: boolean }[] } | null;
   if (scorer || root !== at) return;
   const w = (scorer = utilityProcess.fork(path.join(__dirname, 'worker.mjs'), [], { serviceName: 'Fnatlas puan geçmişi', stdio: hidden ? 'inherit' : 'ignore' }));
@@ -120,7 +121,7 @@ function stopCompare(): void {
   c?.kill();
 }
 function startCompare(a: string, b: string): void {
-  if (!root) return;
+  if (!root || multi()) return;
   stopCompare();
   const w = (comparer = utilityProcess.fork(path.join(__dirname, 'worker.mjs'), [], { serviceName: 'Fnatlas karşılaştırma', stdio: hidden ? 'inherit' : 'ignore' }));
   w.on('message', (m: FromWorker) => {
@@ -137,13 +138,20 @@ function startCompare(a: string, b: string): void {
 }
 const post = (m: ToWorker): void => startWorker().postMessage(m);
 
-function openRepo(dir: string): void {
-  root = path.resolve(dir);
-  const name = path.basename(root) || root;
-  recents = [{ path: root, name }, ...recents.filter((r) => r.path.toLowerCase() !== root!.toLowerCase())].slice(0, 10);
+/** Açık repolar; birden çoksa root ortak klasörleridir. */
+let dirs: string[] = [];
+const multi = (): boolean => dirs.length > 1;
+const openRepo = (dir: string): void => openRepos([dir]);
+function openRepos(list: string[]): void {
+  const many = list.length > 1 ? shared(list) : null;
+  if (list.length > 1 && !many) return send({ type: 'notice', key: 'repo.apart' });
+  root = many ? many.root : path.resolve(list[0]!);
+  dirs = many ? many.repos.map((r) => path.join(many.root, r)) : [root];
+  const at = dirs.join(' + '), name = dirs.map((d) => path.basename(d) || d).join(' + ');
+  recents = [{ path: at, name, ...(many ? { dirs } : {}) }, ...recents.filter((r) => r.path.toLowerCase() !== at.toLowerCase())].slice(0, 10);
   writeJson('recents.json', recents);
   win?.setTitle(`${name} · Fnatlas`);
-  send({ type: 'opening', path: root, name });
+  send({ type: 'opening', path: at, name, dirs });
   stopScores();
   stopCompare();
   // Eski çözümleyici sürüyor olabilir; yeni repo temiz bir süreçte açılır.
@@ -153,7 +161,7 @@ function openRepo(dir: string): void {
   old?.postMessage({ type: 'stopTests' } satisfies ToWorker);
   if (old) setTimeout(() => old.kill(), testing || recording ? 600 : 0);
   testing = recording = false;
-  post({ type: 'open', root, name, db: repoDb(root), exclude: settings.exclude, compiler: compilerPath() });
+  post({ type: 'open', root, repos: many?.repos ?? null, name, db: repoDb(at), exclude: settings.exclude, compiler: compilerPath() });
 }
 /** Çözümleyiciye sorar ve cevabını bekler. */
 const ask = (m: { type: 'source'; file: string } | { type: 'query'; name: string; args: unknown[] }): Promise<unknown> =>
@@ -183,8 +191,16 @@ const api: Record<string, (...a: unknown[]) => unknown> = {
   },
   openRecent(p) {
     const known = recents.find((r) => r.path === p);
-    if (known && isDir(known.path)) openRepo(known.path);
+    if (known && there(known)) openRepos(known.dirs ?? [known.path]);
     else if (known) send({ type: 'failed', message: 'missing' });
+  },
+  async addRepo() {
+    if (!root) return;
+    const r = hidden ? { canceled: false, filePaths: [process.env.FNATLAS_PICK ?? ''] } : await dialog.showOpenDialog(win!, { properties: ['openDirectory'] });
+    if (!r.canceled && r.filePaths[0]) openRepos([...dirs, r.filePaths[0]]);
+  },
+  dropRepo(p) {
+    if (multi() && dirs.includes(p as string)) openRepos(dirs.filter((d) => d !== p));
   },
   forgetRecent(p) {
     recents = recents.filter((r) => r.path !== p);
@@ -256,7 +272,7 @@ const api: Record<string, (...a: unknown[]) => unknown> = {
     nativeTheme.themeSource = settings.theme;
     win?.webContents.setZoomFactor(settings.scale / 100);
     send({ type: 'settings', settings });
-    if (root && old.exclude.join('\n') !== settings.exclude.join('\n')) openRepo(root);
+    if (root && old.exclude.join('\n') !== settings.exclude.join('\n')) openRepos(dirs);
   },
   keep(repo, kept) {
     // Repo değişirken gelen eski kayıt yenisinin üstüne yazılmasın.
@@ -304,18 +320,19 @@ async function checkUpdate(): Promise<void> {
   }
 }
 
-/** Komut satırında verilen klasör: Fnatlas.exe C:\repo */
-const folderArg = (argv: string[]): string | null => argv.slice(app.isPackaged ? 1 : 2).find((a) => !a.startsWith('-') && isDir(path.resolve(a))) ?? null;
+/** Komut satırında verilen klasörler: Fnatlas.exe C:\repo C:\obur */
+const folderArgs = (argv: string[]): string[] => argv.slice(app.isPackaged ? 1 : 2).filter((a) => !a.startsWith('-') && isDir(path.resolve(a))).map((a) => path.resolve(a));
+const there = (r: Recent): boolean => (r.dirs ?? [r.path]).every(isDir);
 
 /** --goto=dosya:satır ya da --goto=dosya#ad */
 const goalArg = (argv: string[]): string | null => argv.find((a) => a.startsWith('--goto='))?.slice(7, 500) || null;
 function openFrom(argv: string[]): boolean {
-  const dir = folderArg(argv), place = goalArg(argv);
-  if (dir && path.resolve(dir).toLowerCase() !== root?.toLowerCase()) {
+  const list = folderArgs(argv), place = goalArg(argv);
+  if (list.length && list.map((d) => d.toLowerCase()).sort().join() !== dirs.map((d) => d.toLowerCase()).sort().join()) {
     goal = place;
-    openRepo(path.resolve(dir));
+    openRepos(list);
   } else if (place && root) send({ type: 'goto', place });
-  return !!dir;
+  return list.length > 0;
 }
 
 function createWindow(): void {
@@ -391,7 +408,7 @@ app.on('window-all-closed', () => app.quit());
 
 void app.whenReady().then(() => {
   settings = cleanSettings(readJson('settings.json', {}));
-  recents = readJson<Recent[]>('recents.json', []).filter((r) => typeof r?.path === 'string' && typeof r.name === 'string');
+  recents = readJson<Recent[]>('recents.json', []).filter((r) => typeof r?.path === 'string' && typeof r.name === 'string' && (r.dirs === undefined || (Array.isArray(r.dirs) && r.dirs.every((d) => typeof d === 'string'))));
   nativeTheme.themeSource = settings.theme;
   Menu.setApplicationMenu(null);
   session.defaultSession.setPermissionRequestHandler((_w, _p, cb) => cb(false));
@@ -420,9 +437,9 @@ void app.whenReady().then(() => {
   }
   let loaded = false;
   win!.webContents.on('did-finish-load', () => {
-    if (loaded) return void (root && openRepo(root)); // dil değişince pencere yeniden yüklenir
+    if (loaded) return void (root && openRepos(dirs)); // dil değişince pencere yeniden yüklenir
     loaded = true;
-    if (!openFrom(process.argv) && settings.reopen && recents[0] && isDir(recents[0].path)) openRepo(recents[0].path);
+    if (!openFrom(process.argv) && settings.reopen && recents[0] && there(recents[0])) openRepos(recents[0].dirs ?? [recents[0].path]);
   });
   if (settings.checkUpdates) setTimeout(() => void checkUpdate(), 4000);
 });

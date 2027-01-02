@@ -558,5 +558,13 @@
   "run.proved": "Possible connections seen running",
   "run.provedNote": "These calls are marked \"possible\" on the map and really happened during the recording.",
   "run.missed": "Calls missing from the map",
-  "run.missedNote": "Code analysis did not find these. They are real calls seen by the recorder."
+  "run.missedNote": "Code analysis did not find these. They are real calls seen by the recorder.",
+  "repo.add": "Add a repository to this map…",
+  "repo.drop": "Remove {name} from the map",
+  "repo.apart": "This folder cannot be added: one contains the other, it is the same folder, or it is on another drive.",
+  "past.multi": "History is shown when a single repository is open. With several open, the map shows today.",
+  "share.pr": "PR summary on GitHub",
+  "share.prHelp": "Writes what each pull request touches as one comment. It runs only in repositories where you add this file: .github/workflows/fnatlas.yml",
+  "share.prCopy": "Copy the workflow file",
+  "share.prCopied": "Copied. Paste it into .github/workflows/fnatlas.yml in your repository."
 }

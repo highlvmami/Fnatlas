@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { statSync } from 'node:fs';
 import path from 'node:path';
 import { audit, compare, createCompiler7, cycles, diagram, drop, Engine, evolution, fileOf, git, keepScores, keptScores, mermaid, nameOf, risk, rules, RULES_FILE, scoreAt, scoreHistory, Store, svg, testRuns, together, unused, type Risk, type Score } from '@fnatlas/core';
+import { summary } from './pr.ts';
 import { serve } from './serve.ts';
 import { TEXT, type Lang } from './text.ts';
 
@@ -50,11 +51,11 @@ export async function run(argv: string[], host: Host): Promise<number> {
     const cwd = path.resolve(host.cwd, opt.get('-C') ?? '.');
     if (!statSync(cwd, { throwIfNoEntry: false })?.isDirectory()) throw new Stop(T.noPlace(cwd));
     if (command === 'open') return host.open?.(path.resolve(cwd, rest[0] ?? '.')), 0;
-    if (!['risk', 'impact', 'path', 'unused', 'cycles', 'api', 'table', 'alerts', 'tests', 'serve', 'score', 'copies', 'rules', 'packages', 'todos', 'together', 'history', 'without', 'compare', 'diagram'].includes(command)) throw new Stop(T.unknown(command));
+    if (!['risk', 'impact', 'path', 'unused', 'cycles', 'api', 'table', 'alerts', 'tests', 'serve', 'score', 'copies', 'rules', 'packages', 'todos', 'together', 'history', 'without', 'compare', 'diagram', 'pr'].includes(command)) throw new Stop(T.unknown(command));
     const fail = opt.get('--fail-on');
     if (fail !== undefined && fail !== 'medium' && fail !== 'high') throw new Stop(T.badOption(`--fail-on ${fail}`));
 
-    const root = await git(cwd, ['rev-parse', '--show-toplevel']).then((s) => path.resolve(s.trim()), () => (['risk', 'tests', 'together', 'history', 'compare'].includes(command) || (command === 'score' && (rest[0] || opt.has('--history'))) ? Promise.reject(new Stop(T.git)) : cwd));
+    const root = await git(cwd, ['rev-parse', '--show-toplevel']).then((s) => path.resolve(s.trim()), () => (['risk', 'pr', 'tests', 'together', 'history', 'compare'].includes(command) || (command === 'score' && (rest[0] || opt.has('--history'))) ? Promise.reject(new Stop(T.git)) : cwd));
     if (command === 'compare') return await versus(root, rest, opt, host, T);
     const store = host.db ? new Store(host.db(root)) : undefined;
     let told = false;
@@ -286,7 +287,7 @@ async function commands(command: string, args: string[], opt: Map<string, string
     return 0;
   }
 
-  const r = await risk(engine, opt.get('--base') ?? 'HEAD', opt.has('--staged'));
+  const r = await risk(engine, opt.get('--base') ?? (command === 'pr' ? 'HEAD^1' : 'HEAD'), opt.has('--staged'));
   if (command === 'tests') {
     const { runs, unknown } = testRuns(root, r.tests.map((t) => t.file));
     if (json) return print({ tests: r.tests, runs, unknown });
@@ -304,6 +305,7 @@ async function commands(command: string, args: string[], opt: Map<string, string
   const over = opt.get('--fail-on');
   const code = (over === 'high' && r.level === 'high') || (over === 'medium' && (r.level === 'high' || r.level === 'medium')) ? 1 : 0;
   if (json) return print(r), code;
+  if (command === 'pr') return host.out(summary(r, graph, T === TEXT.tr ? 'tr' : 'en')), code;
   if (r.level === 'none') return host.out(T.noChange(r.files.length)), 0;
   host.out(`${paint(1, T.risk)}: ${paint(r.level === 'high' ? 31 : r.level === 'medium' ? 33 : 32, T.level[r.level])}`);
   for (const w of r.why) host.out(`  • ${T.why[w]}`);
